@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정도검사 현장기록</title>
+<meta name="theme-color" content="#18212d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="정도검사">
+<style>
+:root{
+  --bg:#f2f4f7; --card:#fff; --ink:#18212d; --sub:#5b6676; --line:#e1e5eb;
+  --water:#1d6fb8; --water-soft:#e6f0fa;
+  --drink:#0e8a68; --drink-soft:#e3f5ef;
+  --warn:#c26a00; --warn-soft:#fff2df; --bad:#c62f2f; --bad-soft:#fde8e8;
+  --ok:#2c7a3f; --ok-soft:#e5f4e9; --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1}
+header .back{background:none;border:0;color:#fff;font-size:22px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+header .tag{font-size:11px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px}
+main{padding:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:14px;margin:0 0 12px;color:var(--sub);font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .n{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;display:grid;place-items:center}
+.req{color:var(--bad);font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px 8px;font-weight:700;font-size:16px;cursor:pointer}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:2px}
+.seg button.on.water{border-color:var(--water);background:var(--water-soft);color:var(--water)}
+.seg button.on.drink{border-color:var(--drink);background:var(--drink-soft);color:var(--drink)}
+.seg.small button{padding:10px 6px;font-size:15px}
+.seg button.on.okc{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.seg button.on.badc{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:9px 16px;font-weight:600;cursor:pointer;user-select:none}
+.chip.on{color:#fff}
+.water .chip.on{background:var(--water);border-color:var(--water)}
+.drink .chip.on{background:var(--drink);border-color:var(--drink)}
+.hint{font-size:12.5px;color:var(--sub);margin-top:6px}
+.empty-hint{font-size:13px;color:var(--sub);padding:6px 0}
+label.f{display:block;margin-bottom:12px;position:relative}
+label.f>span{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
+input[type=text],input[type=date],input[type=search],select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;outline:none}
+input:focus,select:focus{border-color:var(--ink)}
+input.err{border-color:var(--bad);background:#fffafa}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.itemcard{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.itemcard .ih{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.itemcard label.f{margin-bottom:10px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.badge.water{background:var(--water-soft);color:var(--water)}
+.badge.drink{background:var(--drink-soft);color:var(--drink)}
+.linkbtn{background:none;border:0;color:var(--sub);font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:4;background:#fff;border:1.5px solid var(--ink);border-radius:10px;margin-top:2px;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:9px 12px;cursor:pointer}
+.sug button:last-child{border-bottom:0}
+.sug b{font-size:14px}.sug small{display:block;color:var(--sub);font-size:12px}
+.info{font-size:12.5px;border-radius:9px;padding:8px 10px;margin-top:-4px;margin-bottom:10px}
+.info.ok{background:var(--ok-soft);color:#1f5a2e}.info.warn{background:var(--warn-soft);color:#7a4300}.info.bad{background:var(--bad-soft);color:#8a1f1f}.info.n{background:#f4f6f8;color:var(--sub)}
+.calc{background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:2px}
+.calc .v{font-size:17px;font-weight:800;margin-bottom:2px}
+.calc .why{color:var(--sub)}
+.calc.warn{background:var(--warn-soft)}
+.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:0;border-radius:12px;padding:13px 14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;border:1.5px solid var(--line)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.status{font-size:12.5px;margin-top:10px;padding:8px 10px;border-radius:9px;background:#f6f7f9;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.grid .ph{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#dde2e8;cursor:pointer}
+.grid .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.grid .ph .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer;line-height:1}
+.grid .ph .g{position:absolute;left:4px;bottom:4px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:1px 6px;border-radius:6px}
+.grid .ph.busy{display:grid;place-items:center;font-size:12px;color:var(--sub)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(242,244,247,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.bar .in{max-width:560px;margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.bar .btn{flex:1;font-size:16px;padding:15px}
+.mode{display:grid;grid-template-columns:1fr 1fr;background:#e3e7ec;border-radius:12px;padding:4px;margin-bottom:12px}
+.mode button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:var(--sub);cursor:pointer}
+.mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rec{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;display:block;width:100%;text-align:left}
+.rec .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rec .top .dev{font-weight:700;flex:1;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .meta{font-size:13px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap}
+.rec .its{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.mini{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;background:#eef1f4;color:#3a4553}
+.dday{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.dday.ok{background:var(--ok-soft);color:var(--ok)}
+.dday.warn{background:var(--warn-soft);color:var(--warn)}
+.dday.bad{background:var(--bad-soft);color:var(--bad)}
+.dday.n{background:#eef1f4;color:var(--sub)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--sub)} .kv dd{margin:0;font-weight:600}
+table.it{width:100%;border-collapse:collapse;font-size:13.5px}
+table.it th,table.it td{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line);vertical-align:top}
+table.it th{font-size:12px;color:var(--sub);font-weight:600}
+table.it small{color:var(--sub);font-weight:400}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,15,22,.6);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%}
+.modal .box p{margin:0 0 16px}
+.modal .box .acts{display:flex;gap:8px}.modal .box .acts .btn{flex:1}
+.viewer{background:rgba(0,0,0,.92);flex-direction:column}
+.viewer img{max-width:100%;max-height:78vh;border-radius:6px}
+.viewer .cap{color:#dfe5ec;font-size:13px;margin-top:10px;text-align:center}
+.viewer .close{position:absolute;top:12px;right:14px;background:none;border:0;color:#fff;font-size:28px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.search{margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:12px;color:var(--sub)}
+.note{font-size:12.5px;color:var(--sub);margin:4px 2px 12px}
+.hidden{display:none!important}
+.pgroup{border:1.5px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.pgh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f6f8fb;cursor:pointer}
+.pgh .cnt{margin-left:auto;font-size:12.5px;font-weight:700}
+.pslot{padding:10px 12px;border-top:1px solid var(--line)}
+.pslot .top{display:flex;align-items:center;gap:8px}
+.pslot .nm{flex:1;min-width:0}.pslot .nm b{font-size:14px}.pslot .nm small{display:block;color:var(--sub);font-size:11.5px}
+.pslot .acts{display:flex;gap:6px}
+.pslot .acts button{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:7px 9px;cursor:pointer;font-size:14px}
+.pslot .acts button.cam{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pslot.done .nm b::after{content:" ✓";color:var(--ok)}
+.pslot.na{opacity:.55}
+.pslot .na-t{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px;margin-top:6px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs .ph{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:#dde2e8;cursor:pointer}
+.thumbs .ph img{width:100%;height:100%;object-fit:cover}
+.thumbs .ph .x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1;cursor:pointer}
+.thumbs .ph.busy{display:grid;place-items:center;font-size:11px;color:var(--sub)}
+.calib{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:8px}
+.calib input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 9px;font-size:14px}
+.calib label{font-size:11.5px;color:var(--sub)}
+.tchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+.tchip{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:6px;background:#eef1f4;color:var(--sub)}
+.tchip.p{background:var(--ok-soft);color:var(--ok)}.tchip.f{background:var(--bad-soft);color:var(--bad)}
+.tcard h3{margin:0 0 4px;font-size:15.5px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tcard .d{font-size:12.5px;color:var(--sub);margin-bottom:10px}
+.ins{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.ins label{font-size:12px;color:var(--sub)}
+.ins input{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;outline:none;font-variant-numeric:tabular-nums}
+.ins input:focus{border-color:var(--ink)}
+.rbox{margin-top:12px;background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:13px}
+.rbox .rr{display:flex;justify-content:space-between;gap:10px;color:var(--sub);font-variant-numeric:tabular-nums}
+.rbox .main{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px dashed #d6dbe2;font-weight:700;color:var(--ink);font-size:14.5px}
+.rbox.p{background:var(--ok-soft)}.rbox.f{background:var(--bad-soft)}
+.vsum{position:sticky;top:52px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.vsum b{font-size:18px}.vsum.p{background:var(--ok)}.vsum.f{background:var(--bad)}
+.skip{font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.itemgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.itemgrid button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px 6px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
+    <h1 id="title">정도검사 현장기록</h1>
+    <span class="tag">v0.6</span>
+    <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
+  </header>
+
+  <!-- 목록 -->
+  <main id="vList">
+    <div class="mode" id="modeSeg" style="grid-template-columns:1fr 1fr 1fr"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button></div>
+    <div id="recPane">
+      <div class="stats">
+        <div><b id="stAll">0</b><span>전체 기록</span></div>
+        <div><b id="stWarn" style="color:var(--warn)">0</b><span>30일 내 만료</span></div>
+        <div><b id="stBad" style="color:var(--bad)">0</b><span>유효기간 경과</span></div>
+      </div>
+      <div class="tabs" id="listTabs">
+        <button data-f="all" class="on">전체</button><button data-f="water">수질</button><button data-f="drink">먹는물</button>
+      </div>
+      <input type="search" class="search" id="q" placeholder="기기번호 · 형식승인번호 · 시설명 검색">
+      <div id="recList"></div>
+    </div>
+    <div id="calcPane" class="hidden">
+      <div class="note">국립환경과학원 고시 제2026-30호 기준 Raw data 양식(2026.07.27)의 계산식을 그대로 옮겼습니다. 저장하지 않고 결과만 확인할 때 쓰세요. 검사 기록에 남기려면 검사 기록의 항목 카드에서 입력하세요.</div>
+      <section class="card"><h2>수질 (WTMS)</h2><div class="itemgrid" id="calcW"></div></section>
+      <section class="card"><h2>먹는물 (DWMS)</h2><div class="itemgrid" id="calcD"></div></section>
+    </div>
+    <div id="dbPane" class="hidden">
+      <div class="note" id="dbNote"></div>
+      <div class="tabs" id="dbTabs">
+        <button data-f="all" class="on">전체</button><button data-f="soon">60일 내 만료</button><button data-f="water">수질</button><button data-f="drink">먹는물</button>
+      </div>
+      <input type="search" class="search" id="dq" placeholder="기기번호 · 시설명 · 형식승인번호 · 모델">
+      <div id="dbList"></div>
+    </div>
+  </main>
+
+  <!-- 입력 -->
+  <main id="vForm" class="hidden">
+    <section class="card">
+      <h2><span class="n">1</span>검사 분야 <span class="req">*</span></h2>
+      <div class="seg" id="catSeg">
+        <button data-c="water" class="water">수질<small>수질 측정기기</small></button>
+        <button data-c="drink" class="drink">먹는물<small>먹는물 측정기기</small></button>
+      </div>
+    </section>
+
+    <section class="card" id="itemSec">
+      <h2><span class="n">2</span>측정 항목 <span class="req">*</span> <span style="font-weight:400;font-size:12px">(여러 개 선택)</span></h2>
+      <div class="chips" id="chips"><div class="empty-hint">검사 분야를 먼저 선택하세요.</div></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span>검사 정보</h2>
+      <label class="f"><span>시설명</span><input type="text" id="fFac" placeholder="기기를 불러오면 자동 입력됩니다"></label>
+      <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">4</span>항목별 기기 정보 · 검사결과 · 유효기간</h2>
+      <div id="itemCards"><div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">5</span>현장 사진 <span style="font-weight:400;font-size:12px">(항목별 8종 촬영 여부 확인 · 일시 · GPS 자동 기입)</span></h2>
+      <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="inAlbum" accept="image/*" multiple class="hidden">
+      <div class="status" id="gpsStatus">위치: 촬영 버튼을 누르면 위치를 확인합니다.</div>
+      <div id="photoList" style="margin-top:12px"></div>
+    </section>
+  </main>
+
+  <main id="vDetail" class="hidden"></main>
+  <main id="vDev" class="hidden"></main>
+  <main id="vCalc" class="hidden"></main>
+  <main id="vSet" class="hidden">
+    <section class="card"><h2>기기 DB (정도검사 실적)</h2>
+      <div id="setDbInfo" class="note" style="margin:0 0 10px"></div>
+      <button class="btn dark" style="width:100%" id="btnDbLoad">기기 DB 파일 불러오기 (jeongdo-db.json)</button>
+      <input type="file" id="inDb" accept=".json,application/json" class="hidden">
+      <div class="hint">기기 DB는 사업장 정보가 들어 있어 앱 코드와 따로 보관합니다. 한 번 불러오면 이 휴대폰에 저장됩니다.</div>
+    </section>
+    <section class="card"><h2>검사 기록 백업</h2>
+      <div class="note" style="margin:0 0 10px">검사 기록과 사진은 이 휴대폰 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 휴대폰을 바꾸기 전에 백업하세요.</div>
+      <div class="photo-actions"><button class="btn dark" id="btnBackup">백업 파일 내려받기</button><button class="btn ghost" id="btnRestore">백업 불러오기</button></div>
+      <input type="file" id="inRestore" accept=".json,application/json" class="hidden">
+      <div class="hint" id="setRecInfo"></div>
+    </section>
+    <section class="card"><h2>앱 정보</h2><div class="note" style="margin:0" id="setAppInfo"></div></section>
+  </main>
+</div>
+
+<div class="bar" id="barList"><div class="in"><button class="btn dark" id="btnNew">＋ 새 정도검사 기록</button></div></div>
+<div class="bar hidden" id="barCalc"><div class="in">
+  <button class="btn ghost" id="btnCalcReset" style="flex:0 0 32%">값 지우기</button>
+  <button class="btn dark" id="btnCalcDone">완료</button>
+</div></div>
+<div class="bar hidden" id="barForm"><div class="in">
+  <button class="btn ghost" id="btnCancel" style="flex:0 0 32%">취소</button>
+  <button class="btn dark" id="btnSave">저장</button>
+</div></div>
+
+<div class="modal" id="confirmM"><div class="box"><p id="confirmText"></p><div class="acts">
+  <button class="btn ghost" id="cNo">취소</button><button class="btn danger" id="cYes">확인</button></div></div></div>
+<div class="modal viewer" id="viewer"><button class="close" id="vClose">×</button><img id="vImg" alt=""><div class="cap" id="vCap"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="application/json" id="seed">{"A":[["water","DO","제WTMS-DO-2002-12호","COM253","한국 엔드레스하우저(주)","","","2002-01-10","만료","유효기간 만료"],["water","DO","제WTMS-DO-2002-13호","YSI 6600","동문과학상사","","","2002-03-08","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2002-4호","CA70AM","한국 엔드레스하우저(주)","","","2002-04-12","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2002-5호","CA70ANI","한국 엔드레스하우저(주)","","","2002-04-12","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2002-4호","CA70PH","한국 엔드레스하우저(주)","","","2002-04-12","만료","유효기간 만료"],["water","DO","제WTMS-DO-2002-14호","SIPAN34","(주)코엔텍","","","2002-06-12","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2002-6호","Trescon-Pges","동영무역상사","","","2002-08-01","만료","유효기간 만료"],["water","COD","제WTMS-COD-2002-16호","nanoCHEM5200","유일정공(주)","","","2002-08-14","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2002-6호","nanoCHEM8100","유일정공(주)","","","2002-08-14","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2002-7호","nanoCHEM8200","유일정공(주)","","","2002-08-14","만료","유효기간 만료"],["water","COD","제WTMS-COD-2002-17호","K-COD-LAB200","이세코퍼레이션","","","2002-09-13","만료","유효기간 만료"],["water","DO","제WTMS-DO-2002-15호","MIQ/S184-H3","동영무역상사","","","2002-11-01","만료","유효기간 만료"],["water","DO","제WTMS-DO-2002-16호","OXI170","동영무역상사","","","2002-11-01","만료","유효기간 만료"],["water","DO","제WTMS-DO-2002-17호","Minisonde4a","신한과학(주)","","","2002-11-14","만료","유효기간 만료"],["water","DO","제WTMS-DO-2003-18호","ECOSYS 2001DO","팬지아이십일(주)","","","2003-01-21","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-18호","PHENIX 1010","성보수질관리(주)","","","2003-02-13","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2003-8호","M90S TP","브랑루베kk 한국지점","","","2003-02-13","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-19호","COD-201-1","유림상사(주)","","","2003-03-12","만료","유효기간 만료"],["water","기타","제WTMS-MULTI-2003-2호","TPN 6200","한국TEK(주)","","","2003-03-26","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-20호","CE-COD200","(주)유천","","","2003-04-25","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-21호","HACA-1000","한국바이오시스템(주)","","","2003-05-02","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2003-8호","NUTRILYS","한국 엔드레스하우저(주)","","","2003-05-15","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2003-9호","NUTRILYS","한국 엔드레스하우저(주)","","","2003-05-15","만료","유효기간 만료"],["water","DO","제WTMS-DO-2003-19호","WZ-DO(옥내용)","(주)대신피아이씨","","","2003-05-27","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-22호","SCOD-2000","십자성마을회(주)","","","2003-06-18","만료","유효기간 만료"],["water","기타","제WTMS-MULTI-2003-3호","TNPC-4110","동일시마즈(주)","","","2003-06-18","만료","유효기간 만료"],["water","기타","제WTMS-MULTI-2003-4호","TNP-4110","동일시마즈(주)","","","2003-06-18","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-23호","DIGS-310","(주)동일그린시스","","","2003-07-07","만료","유효기간 만료"],["water","기타","제WTMS-BOD-2003-3호","Bio 100","한성그린(주)","","","2003-08-07","만료","유효기간 만료"],["water","기타","제WTMS-MULTI-2003-5호","VS-6010","극동기모도(주)","","","2003-08-07","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-24호","EcoSyS ECOD 2001","(주)팬지아21","","","2003-11-04","만료","유효기간 만료"],["water","COD","제WTMS-COD-2003-25호","SOWA COD200Mn","(주)이스텍","","","2003-11-21","만료","유효기간 만료"],["water","DO","제WTMS-DO-2004-20호","WZ-DO300(옥내용)","한국제어기술","","","2004-01-20","만료","유효기간 만료"],["water","COD","제WTMS-COD-2004-26호","Seres 2000","(주)신한기술","","","2004-06-29","만료","유효기간 만료"],["water","DO","제WTMS-DO-2004-21호","ODM-136A/JOC-711B","한솔엔지니어링","","","2004-08-24","만료","유효기간 만료"],["water","DO","제WTMS-DO-2004-22호","WPM-108SK","영동야나코","","","2004-09-17","만료","유효기간 만료"],["water","DO","제WTMS-DO-2004-23호","WPM-8800SK","영동야나코","","","2004-09-17","만료","유효기간 만료"],["water","COD","제WTMS-COD-2004-27호","VS-3951PLUS","(주)동일그린시스","","","2004-11-12","만료","유효기간 만료"],["water","DO","WTMS-D -2004-24호","DataSnode 4X/SURVEYOR 4e","신한기술(주)","","","2004-11-29","만료","유효기간 만료"],["water","COD","제WTMS-COD-2004-28호","nanoCHEM 5300","유일정공(주)","","","2004-11-29","만료","유효기간 만료"],["water","COD","제WTMS-COD-2004-29호","DIGS310AL","(주)동일그린시스","","","2004-11-29","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2004-9호","VS-5010","(주)동일그린시스","","","2004-11-29","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2005-6호","NPW-150","유림상사(주)","","","2005-06-08","만료","유효기간 만료"],["water","DO","제WTMS- DO-2005-25호","MINISONDE5","신한기술(주)","","","2005-09-27","만료","유효기간 만료"],["water","COD","제WTMS-COD-2005-30호","VS-6020","케이디케이시스템(주)","","","2005-12-20","만료","유효기간 만료"],["water","COD","제WTMS-COD-2005-31호","HACA-2000","한국바이오시스템(주)","","","2005-12-23","만료","유효기간 만료"],["water","DO","제WTMS-DO-2006-26호","APE700/AP720","(주)세기정밀","","","2006-01-19","만료","유효기간 만료"],["water","COD","제WTMS-COD-2006-32호","HACA-3000","한국바이오시스템(주)","","","2006-03-20","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2006-10호","RoboChem TN","백년기술","","","2006-03-30","만료","유효기간 만료"],["water","COD","제WTMS-COD-2006-33호","RoboChem COD","백년기술","","","2006-05-30","만료","유효기간 만료"],["water","COD","제WTMS-COD-2006-34호","DIGS-400","(주)동일그린시스","","","2006-09-04","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2006-7호","QUICKTNP","에프코","","","2006-09-04","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2006-8호","WPA-58","동양시스템전자(주)","","","2006-09-28","만료","유효기간 만료"],["water","COD","제WTMS-COD-2006-35호","COD-203","유림상사(주)","","","2006-11-08","만료","유효기간 만료"],["water","DO","제WTMS-DO-2006-27호","DWA-3000A","대윤계기산업(주)","","","2006-11-22","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2006-11호","HATN-2000","한국바이오시스템(주)","","","2006-12-07","만료","유효기간 만료"],["water","COD","제WTMS-COD-2006-36호","ENVA K602 COD","한국엔바테크","","","2006-12-28","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2006-9호","TPNA-300","호리바코리아(주)","","","2006-12-28","만료","유효기간 만료"],["water","COD","제WTMS-COD-2007-37호","SCOD-2000M","십자성마을회(주)","","","2007-02-05","만료","유효기간 만료"],["water","COD","제WTMS-COD-2007-38호","CODA-211","호리바코리아(주)","","","2007-03-08","만료","유효기간 만료"],["water","DO","제WTMS-DO-2007-28호","O2x/BB2","(주)그리텍아이엔씨","","","2007-03-13","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2007-10호","TPN-508","영동야나코","","","2007-03-21","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2007-11호","SUNNY-TN/TP","정우이엔티(주)","","","2007-04-25","만료","유효기간 만료"],["water","COD","제WTMS-COD-2007-39호","EcoSys ecod","(주)팬지아21","","","2007-06-19","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2007-1호","TOC-2010K","동일시마즈(주)","동일시마즈㈜","대한민국","2007-07-23","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-1호","pHX","(주)그린텍아이엔씨","","","2007-07-30","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2007-2호","protoc 300","동문과학상사","PPM","영국","2007-07-31","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-2호","6600EDS","동문과학상사","","","2007-07-31","만료","유효기간 만료"],["water","DO","제WTMS-DO-2007-29호","6600EDS","동문과학상사","","","2007-07-31","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-1호","6600EDS","동문과학상사","","","2007-07-31","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2007-3호","TOC-4110","동일시마즈(주)","SHIMADZU Corp.","일본","2007-07-31","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2007-12호","PowerMon Kolorimeter","비엘프로세스(주)","","","2007-08-10","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-3호","HBM-160(S)","유림상사(주)","","","2007-08-28","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-2호","SSD-310(S)","유림상사(주)","","","2007-09-06","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2007-13호","SUNNY-TP","정우이엔티(주)","","","2007-09-06","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2007-12호","SUNNY-TN","정우이엔티(주)","","","2007-09-06","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2007-4호","TNPC-4110","동일시마즈(주)","SHIMADZU Corp","일본","2007-09-06","만료","유효기간 만료"],["water","pH","WTMS-MULTI-2007-12","DIQ/S182,ViSolid700IQ,SensoLyt700IQ","(주)에프코이엔티","","","2007-09-18","만료","유효기간 만료"],["water","pH","WTMS-MULTI-2007-13","MiQ/T2020,ViSolid 700IQ,SensoLyt 700IQ","(주)에프코이엔티","","","2007-09-18","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-4호","DWA-3000A-pH","대윤계기산업(주)","","","2007-09-19","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-3호","DWA-3000A-SS","대윤계기산업(주)","","","2007-09-19","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-4호","DIGS-7, DIGS-71-HMS-2","(주)동일그린시스","","","2007-10-11","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-5호","DIGS-10, DIGS-11-HPS-P2","(주)동일그린시스","","","2007-10-11","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-5호","7110MTF-FG","세창인스트루먼트(주)","","","2007-10-23","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-6호","SOWA pH910 BP635","(주)이스텍","","","2007-11-02","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-7호","SC100 DPD1P1","(주)한국플루크","","","2007-11-05","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2007-13호","DiaMon TN","비엘프로세스(주)","","","2007-11-05","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2007-14호","DiaMon TP","비엘프로세스(주)","","","2007-11-19","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2007-15호","VS-5010P","(주)동일그린시스","","","2007-11-30","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2007-14호","DiaMon TN(Cd-Cu)","비엘프로세스(주)","","","2007-11-30","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2007-14호","VS-5010M","(주)동일그린시스","","","2007-12-03","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-6호","HASS-7000","한국바이오시스템(주)","","","2007-12-07","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-8호","HAPH-6000","한국바이오시스템(주)","","","2007-12-07","만료","유효기간 만료"],["water","SS","제WTMS-SS-2007-7호","SS-2000, SMS-2","십자성마을회(주)","","","2007-12-07","만료","유효기간 만료"],["water","pH","제WTMS-pH-2007-9호","SP-2000, SPS-P2","십자성마을회(주)","","","2007-12-07","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2007-15호","SMA-2000, SPS-P2, SDS-1","십자성마을회(주)","","","2007-12-07","만료","유효기간 만료"],["water","COD","제WTMS-COD-2007-40호","COD-203","유림상사","","","2007-12-28","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-11호","S-line/COSMOS-25","(주)노바바이오그린텍","","","2008-01-04","만료","유효기간 만료"],["water","DO","제WTMS-DO-2008-11호","DC-5000, HDS-1","한창기전(주)","","","2008-01-09","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2008-11호","MULTI-5000, HDS-1, HPS-P2, HMS-2","한창기전(주)","","","2008-01-09","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-13호","SC100, solitax sc","(주)한국플루크","","","2008-01-09","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-12호","NANOCHEM 3000,NANO-P2","(주)나노하이텍","","","2008-01-29","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-14호","NANOCHEM 7000,NANO-S1","(주)나노하이텍","","","2008-01-29","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-15호","CUM 740, CUS65-D","한국엔드레스하우저(주)","","","2008-02-05","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-13호","CPM 253, CPS 11D","한국엔드레스하우저(주)","","","2008-02-05","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-14호","600XL","동문과학상사","","","2008-02-11","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2008-11호","SERES 2000","(주)신한기술","","","2008-02-20","만료","유효기간 만료"],["water","COD","제WTMS-COD-2008-11호","SUNNY-COD","정우이엔티(주)","","","2008-02-25","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-15호","E-COWA-PH","(주)하나인스엔텍","","","2008-02-28","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-16호","E-COWA-SS","(주)하나인스엔텍","","","2008-02-28","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-17호","DIQ/S182 ViSolid 700IQ","(주)에프티이엔티","","","2008-03-07","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-16호","ENVA-3016","한국엔바트로닉스","","","2008-03-14","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2008-12호","DIGS-7010","(주)동일그린시스","","","2008-03-25","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2008-13호","WA-200DS, WA-201,         SensoLyt 700IQ","호리바코리아(주)","","","2008-03-27","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-17호","PH400G, PH8EFP","(주)한성그린","","","2008-04-04","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-18호","TB400G","(주)한성그린","","","2008-04-04","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-18호","JD-PH-100, JDPHS","재다INS","","","2008-04-07","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2008-14호","SMA-2000, SPS-P2, SMS-2","십자성마을회(주)","","","2008-04-17","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-19호","YSI6600","동문과학상사","","","2008-04-25","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-20호","SC 100, DPD1R1","(주)에스비워터","","","2008-04-28","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-21호","GFPH-5000","삼성계기공업","","","2008-05-14","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-20호","GFSS-6000","삼성계기공업","","","2008-05-14","만료","유효기간 만료"],["water","COD","제WTMS-COD-2008-12호","GFCOD-2000","삼성계기공업","","","2008-05-14","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2008-12호","GFTP-4000","삼성계기공업","","","2008-05-14","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2008-11호","GFTN-3000","삼성계기공업","","","2008-05-14","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-22호","DWA-3000B-PH, 8504","대윤계기산업(주)","","","2008-05-21","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-21호","BB2, ITX20","(주)그린텍아이엔씨","","","2008-05-26","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2008-11호","QUICK TOC TMS","에프코이엔티","LAR","독일","2008-05-27","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2008-12호","QUICK TOC","에프코이엔티","LAR","독일","2008-05-27","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2008-13호","Web TOC","일호기전(주)","일호기전㈜","대한민국","2008-05-28","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2008-15호","Web TNP","일호기전(주)","","","2008-05-28","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2008-16호","SC 100, DPD1R1, Solitax sc","(주)에스비워터","","","2008-06-10","만료","유효기간 만료"],["water","DO","제WTMS-DO-2008-12호","SD-2000, SDS-1","십자성마을회","","","2008-06-20","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2008-17호","DIGS-80M, DIGS-11M-HPS-P2, DIGS-71M-HMS-2","(주)동일그린시스","","","2008-07-01","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-23호","JD-SS-100, JD-SSS-100","재다INS","","","2008-08-13","만료","유효기간 만료"],["water","DO","제WTMS-DO-2008-13호","D53A4A2N, 5540DOA","(주)에스비워터","","","2008-08-14","만료","유효기간 만료"],["water","DO","제WTMS-DO-2008-14호","DO-3300, DDS-1","(주)에프에이 대원","","","2008-08-19","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-24호","ss-3300, DMS-2","(주)에프에이 대원","","","2008-08-19","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-24호","pH-3300, DPS-P2","(주)에프에이 대원","","","2008-08-19","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2008-18호","Monitor V TN-TP","비엘텍코리아(주)","","","2008-08-25","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2008-14호","Sievers 900","영인과학(주)","GE Analytical Instruments, Inc","미국","2008-09-16","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-25호","SS-5000, uS-2","유일엔지니어링(주)","","","2008-09-19","만료","유효기간 만료"],["water","pH","제WTMS-pH-2008-25호","pH-5000, uP-2","유일엔지니어링(주)","","","2008-09-19","만료","유효기간 만료"],["water","DO","제WTMS-DO-2008-15호","DO-5000, uD-1","유일엔지니어링(주)","","","2008-09-19","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-26호","WA-200DS, ViSolid700IQ","호리바코리아(주)","","","2008-10-21","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2008-19호","i-RoboChem Statioin","(주)백년기술","","","2008-10-24","만료","유효기간 만료"],["water","SS","제WTMS-SS-2008-27호","DWA-3000A-SS, TCSS-200","대윤계기산업(주)","","","2008-10-28","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2009-1호","WA-200DS,ViSolid700IQ, SensoLyt700IQ","호리바코리아(주)","","","2009-01-16","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-1호","pH-100, LPS-P2","(주)리테크","","","2009-01-19","만료","유효기간 만료"],["water","DO","제WTMS-DO-2009-1호","DO-100, LDS-1","(주)리테크","","","2009-01-19","만료","유효기간 만료"],["water","SS","제WTMS-SS-2009-1호","SS-100, LMS-2","(주)리테크","","","2009-01-19","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-2호","OPM 253. M-70-PT100","(주)평보싸이언스","","","2009-02-16","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2009-2호","RTMS-H8, 6600EDS","동문과학상사","","","2009-03-31","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2009-1호","SPYDER Ⅱ, PROTOC WEB","동문과학상사","Pollution & Process Monitoring","영국","2009-03-31","만료","유효기간 만료"],["water","SS","제WTMS-SS-2009-2호","EcoSyS SS,  EcoSEN-SS","(주)팬지아21","","","2009-04-06","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-3호","EcoSyS pH,  EcoSEN-PH","(주)팬지아21","","","2009-04-06","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2009-2호","StarTOC UV","비엘프로세스(주)","TOC Systems, inc.","미국","2009-04-10","만료","유효기간 만료"],["water","DO","제WTMS-DO-2009-2호","DIQ/S182                TriOxmatic® 701 IQ","(주)에프코이엔티","","","2009-05-04","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2009-3호","EPW-2000","(주)에너피아","FUJI Electric Systems Co. Ltd.","일본","2009-05-06","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-4호","WPM-108SK","(주)야나코 코리아","","","2009-05-21","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2009-4호","TOC-708","(주)야나코 코리아","Yanaco","일본","2009-05-21","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2009-3호","RoboChem TM TN·TP","(주)백년기술","","","2009-06-12","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2009-4호","STPN-2000","십자성마을회","","","2009-06-15","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2009-5호","WA-300K,WA-301K, WA-302K","호리바코리아(주)","","","2009-06-16","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2009-5호","BioTector® TOC Analyzer","정우이엔티(주)","BioTector Analytical Systems Ltd.","아일랜드","2009-08-05","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-5호","DAQ Water pH3, S400-GT","세창인스트루먼트(주)","","","2009-09-02","만료","유효기간 만료"],["water","COD","제WTMS-COD-2009-1호","COD-203A","유림상사(주)","","","2009-11-05","만료","유효기간 만료"],["water","pH","제WTMS-pH-2009-6호","DIQ/S182, SensoLyt 700IQ","(주)에프코이엔티","","","2009-11-18","만료","유효기간 만료"],["water","SS","제WTMS-SS-2009-4호","DWA-3000A-SSN/TCSS-200","대윤계기산업(주)","","","2009-11-30","만료","유효기간 만료"],["water","COD","제WTMS-COD-2010-1호","CODA-212","호리바코리아(주)","","","2010-01-19","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2010-1호","PowerMon TN","비엘프로세스(주)","","","2010-03-12","만료","유효기간 만료"],["water","SS","제WTMS-SS-2010-1호","RTMS-H8(지시부)/600 OMS(검출부)","동문이엔티㈜","","","2010-03-24","만료","유효기간 만료"],["water","DO","제WTMS-DO-2010-1호","Qualilog-16 KOR(검출부)/컴퓨터(지시부)","한국바이오시스템(주)","","","2010-03-29","만료","유효기간 만료"],["water","pH","제WTMS-pH-2010-1호","Qualilog-16 KOR(검출부)/컴퓨터(지시부)","한국바이오시스템(주)","","","2010-03-29","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2010-1호","HATA-3000","한국바이오시스템(주)","TRE-ESSE s.r.l","이탈리아","2010-03-31","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2010-1호","RoboChem TM STORM","(주)백년기술","","","2010-04-13","만료","유효기간 만료"],["water","pH","제WTMS-pH-2010-2호","LPS-2121(검출부)/DWA-3000A-pHN(지시부)","대윤계기산업(주)","","","2010-04-22","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2010-2호","TNP 4000","(주)휴마스","","","2010-07-05","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2010-3호","i-Water Multi S(지시변환부)/EcoSEN-pH(pH검출부)/EcoSEN-DO(DO검출부)","(주)팬지아21","","","2010-07-14","만료","유효기간 만료"],["water","pH","제WTMS-MULTI-2010-4호","DWA-3000T(지시변환부)/LDO-120P(pH검출부)/LPSA-2121(DO검출부)","대윤계기산업(주)","","","2010-07-26","만료","유효기간 만료"],["water","DO","제WTMS-DO-2010-2호","MXD 73(지시변환부), BJ probe(검출부)","에스엔엘 코리아","","","2010-09-01","만료","유효기간 만료"],["water","COD","제WTMS-COD-2010-2호","DIGS-300","(주)동일그린시스","","","2010-11-05","만료","유효기간 만료"],["water","T-N","제WTMS-MULTI-2010-5호","PowerMon TNTP","비엘프로세스(주)","","","2011-01-04","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2011-1호","Moni TN","비엘프로세스(주)","","","2011-02-01","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2011-1호","Moni TP","비엘프로세스(주)","","","2011-02-01","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2011-1호","HATA-2000","한국바이오시스템(주)","TRE-ESSE s.r.l","이탈리아","2011-05-16","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2011-3호","KPW-150(S)-P","유림테크","","","2011-09-14","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2011-3호","KPW-151(S)-N","유림테크","","","2011-09-14","만료","유효기간 만료"],["water","COD","제WTMS-COD-2011-3호","KEMLG-880","(주)켐엘지","","","2011-09-27","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2011-5호","TPN-508","(주)야나코 코리아","","","2011-10-06","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2011-5호","TPN-508","(주)야나코 코리아","","","2011-10-06","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2011-6호","Monitor V TP","비엘텍 코리아(주)","","","2011-11-10","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2011-7호","DIGS-7010NM","(주)동일그린시스","","","2011-11-29","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2011-2호","Star TOC","비엘프로세스(주)","비엘프로세스㈜","대한민국","2011-12-06","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2011-8호","Monitor V TN","비엘텍 코리아(주)","","","2011-12-14","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2011-9호","Monitor V TP(H)","비엘텍 코리아(주)","","","2011-12-14","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2012-1호","Micromac C TP-L","동문이엔티㈜","","","2012-03-12","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2012-2호","TresCON-TP","(주)에프코이엔티","","","2012-03-19","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2012-1호","VS-6010N","(주)동일그린시스","","","2012-04-02","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2012-4호","DIGS-7010PS","(주)동일그린시스","","","2012-05-30","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2012-5호","M90 TP","비엘프로세스(주)","","","2012-07-10","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2012-2호","TN 4000","(주) 휴마스","","","2012-07-24","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2012-6호","TP 4000","(주) 휴마스","","","2012-07-24","만료","유효기간 만료"],["water","pH","제WTMS-pH-2012-2호","SOWA MP-9100/Manta2 sub2","(주)이스텍","","","2012-10-23","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2013-1호","TOC4000","(주)휴마스","㈜휴마스","대한민국","2013-03-15","만료","유효기간 만료"],["water","COD","제WTMS-COD-2013-1호","COD-203A","유림테크(주)","DKK-TOA CORPORATION","일본","2013-05-07","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2013-2호","WPA-58P","동양시스템전자(주)","동앙시스템전자㈜","대한민국","2013-06-10","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2013-3호","VS-6010P","(주)동일그린시스","(주)동일그린시스","대한민국","2013-06-25","만료","유효기간 만료"],["water","pH","제WTMS-pH-2013-1호","CUBE-PH1000","(주)다올이엔지","㈜다올이엔지","대한민국","2013-06-26","만료","유효기간 만료"],["water","pH","제WTMS-pH-2013-2호","AP38M(지시변환부)/Aqua2000-DPH(검출부)","(주)썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2013-08-13","만료","유효기간 만료"],["water","SS","제WTMS-SS-2013-2호","Aquapro38(지시변환부)/Aqua2000-RTS(검출부)","(주)썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2013-09-06","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2013-2호","TOC-4200","동일시마즈(주)","SHIMADZU","일본","2013-10-14","만료","유효기간 만료"],["water","pH","제WTMS-pH-2013-3호","MP-9135(지시·변환부)/MANTA2-35(검출부)","(주)이스텍","㈜이스텍,EUREKA","대한민국,미국","2013-10-14","만료","유효기간 만료"],["water","pH","제WTMS-pH-2013-4호","MP-9135(지시변환부)/MANTA2-30(검출부)","(주)이스텍","㈜이스텍,EUREKA","대한민국,미국","2013-10-14","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2002-5호","μMAC1000C","동문과학상사","SYSTEA","이탈리아","2013-11-08","만료","유효기간 만료, 변경(2002.07.12)"],["water","T-N","제WTMS-TN-2003-7호","μMAC1000C","동문과학상사","SYSTEA","이탈리아","2013-11-08","만료","유효기간 만료, 변경(2003.05.02)"],["water","pH","제WTMS-pH-2013-5호","HITEC-13016(지시·변환부)/12187(검출부)","코리아하이텍","코리아하이텍","대한민국","2013-11-15","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2013-4 호","GENTP","(주)엘가","㈜엘가","대한민국","2013-12-17","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-1호","CODA-500B","호리바코리아(주)","HORIBA Ltd.","일본","2014-03-07","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2014-1 호","TPNA-300P","호리바코리아(주)","HORIBA Ltd.","일본","2014-03-14","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2014-1 호","TPNA-300N","호리바코리아(주)","HORIBA Ltd.","일본","2014-03-14","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-2호","KEM-880","켐엘지(주)","KEMLG Co. Ltd","대한민국","2014-04-10","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2014-1호","GGTOC","(주)엘가","㈜엘가","대한민국","2014-06-05","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-1호","PH450G(지시변환부)/PH8EFP(검출부)","한국요꼬가와전기(주)","한국요꼬가와전기㈜","일본","2014-06-05","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-6호","AW-5111","동양시스템전자(주)","동앙시스템전자㈜","대한민국","2014-06-26","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-7호","AW-5115","동양시스템전자(주)","동앙시스템전자㈜","대한민국","2014-06-26","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-8호","COD-380A","(주)야나코 코리아","㈜엘가","대한민국","2014-07-21","만료","유효기간 만료"],["water","SS","제WTMS-SS-2014-1호","DISP/M-1000U(지시변환부),SS(검출부)","기술과환경(주)","기술과환경㈜","대한민국","2014-08-04","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-2호","DISP/M-1000U(지시변환부),pH(검출부)","기술과환경(주)","기술과환경㈜","대한민국","2014-08-04","만료","유효기간 만료"],["water","DO","제WTMS-DO-2014-1호","DISP/M-1000U(지시변환부),DO(검출부)","기술과환경(주)","기술과환경㈜","대한민국","2014-08-04","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-3호","DISP/M-100(지시변환부),pH(검출부)","기술과환경(주)","기술과환경㈜","대한민국","2014-08-04","만료","유효기간 만료"],["water","DO","제WTMS-DO-2014-2호","DISP/+E245+E262","기술과환경(주)","기술과환경㈜","대한민국","2014-08-04","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2014-2호","Moni-TP 3000","비엘프로세스(주)","비엘프로세스㈜","대한민국","2014-08-05","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2014-2호","Moni-TN 5000","비엘프로세스(주)","비엘프로세스㈜","대한민국","2014-08-05","만료","유효기간 만료"],["water","SS","제WTMS-SS-2014-2호","WINS-WSS-100(지시·변환부)/GTSS-200(검출부)","(주)윈스테크","㈜윈스테크","대한민국","2014-09-04","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-4호","WINS-WpH-100(지시·변환부)/LPS-200(검출부)","(주)윈스테크","㈜윈스테크","대한민국","2014-09-04","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2014-3호","WINS-TP-100","(주)윈스테크","㈜윈스테크","대한민국","2014-09-04","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2014-3호","WINS-TN-100","(주)윈스테크","㈜윈스테크","대한민국","2014-09-04","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-5호","WZ-PH400(지시변환부)/WP-13(검출부)","(주)피엔아이이노텍","㈜피엔아이이노텍","대한민국","2014-10-22","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-9호","GGCOD","(주)엘가","㈜엘가","대한민국","2014-10-30","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2014-2호","GENTOC","(주)엘가","㈜엘가","대한민국","2014-10-30","만료","유효기간 만료"],["water","pH","제WTMS-pH-2014-6호","HP-200(지시변환부)/6109-50B(검출부)","(주)호리바코리아","㈜호리바코리아","일본","2014-11-05","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2014-4호","Moni-TP 3100","비엘프로세스(주)","비엘프로세스㈜","대한민국","2014-11-11","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2014-4호","Moni-TN 5100","비엘프로세스(주)","비엘프로세스㈜","대한민국","2014-11-11","만료","유효기간 만료"],["water","COD","제WTMS-COD-2014-10호","EcoSyS COD Mn","(주)팬지아이십일","(주)팬지아이십일","대한민국","2014-12-08","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2014-5호","ENVA K2000 TP","한국엔바테크","한국엔바테크","대한민국","2014-12-24","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2014-5호","ENVA K1000 TN","한국엔바테크","한국엔바테크","대한민국","2014-12-24","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2014-3호","Metrohm-Applikon","(주)동서라인텍교역","Metrohm-Applikon","대한민국","2014-12-30","만료","유효기간 만료"],["water","COD","제WTMS-COD-2015-2호","DIGS-310","(주)동일그린시스","(주)동일그린시스","대한민국","2015-01-14","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2015-1호","Sievers InnovOx TOC Analyzer","영인과학(주)","GE Analytical Instruments","미국","2015-01-14","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2015-2호","GENTNUV","(주)엘가","(주)엘가","대한민국","2015-02-13","만료","유효기간 만료"],["water","pH","제WTMS-pH-2015-1호","MU-5000(지시변환부)/MU5000P(검출부)","㈜피앤아이휴먼코리아","㈜피앤아이휴먼코리아","대한민국","2015-04-27","만료","유효기간 만료"],["water","DO","제WTMS-DO-2015-1호","SOWA M 9000(지시·변환부)/Manta-DO(검출부)","㈜이스텍","㈜이스텍,Eureka Water Probes","대한민국,미국","2015-06-16","만료","유효기간 만료"],["water","COD","제WTMS-COD-2015-3호","nanoCHEM5000","㈜나노하이텍","㈜나노하이텍","대한민국","2015-07-08","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2015-2호","TOC-708R","(주)야나코 코리아","Yanaco","대한민국","2015-08-10","만료","유효기간 만료"],["water","COD","제WTMS-COD-2015-4호","RoboChem A2-COD","㈜백년기술","㈜백년기술","대한민국","2015-09-03","만료","유효기간 만료"],["water","COD","제WTMS-COD-2015-5호","EPW-9951-COD","오선이엔아이","오선이엔아이","대한민국","2015-09-22","만료","유효기간 만료"],["water","pH","제WTMS-pH-2015-2호","AMI Ph-Redox(지시변환부)/Swansensor Ph(검출부)","㈜스와아나리티칼코리아","㈜스와아나리티칼코리아","스위스","2015-11-11","만료","유효기간 만료"],["water","pH","제WTMS-pH-2016-2호","MUL-5000(지시변환부),HPS-P2(검출부)","한창기전㈜","한창기전(주)","대한민국","2016-04-22","만료","유효기간 만료"],["water","SS","제WTMS-SS-2016-1호","MUL-5000(지시변환부),HMS-2(검출부)","한창기전㈜","한창기전(주)","대한민국","2016-04-22","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2016-1호","HATA-4000","㈜코비","㈜코비","대한민국","2016-04-25","만료","유효기간 만료"],["water","DO","제WTMS-DO-2016-1호","DWS-7000B-DO(지시변환부),DDO-G100(검출부)","대윤계기산업㈜","대윤계기산업(주)","대한민국","2016-05-18","만료","유효기간 만료"],["water","pH","제WTMS-pH-2016-3호","DWS-7000B-PH(지시변환부),N8504P(검출부)","대윤계기산업㈜","대윤계기산업(주)","대한민국","2016-05-18","만료","유효기간 만료"],["water","pH","제WTMS-pH-2016-4호","KNTEC-CPH-10(지시변환부),KNTEC-P-010(검출부)","㈜케이엔텍","㈜케이엔텍","대한민국","2016-05-30","만료","유효기간 만료"],["water","T-N","제WTMS-TN-2016-1호","DIGS-7010MN","(주)동일그린시스","(주)동일그린시스","대한민국","2016-07-13","만료","유효기간 만료"],["water","T-P","제WTMS-TP-2016-1호","DIGS-7010MP","(주)동일그린시스","(주)동일그린시스","대한민국","2016-07-13","만료","유효기간 만료"],["water","DO","제WTMS-DO-2016-2호","DO-7000(지시변환부)/HITEC-D-7(검출부)","코리아하이텍","코리아하이텍","대한민국","2016-08-09","만료","유효기간 만료"],["water","SS","제WTMS-SS-2016-3호","DWS-7000B-SS(지시변환부)/DSS-S100(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2016-08-30","만료","유효기간 만료"],["water","DO","제WTMS-DO-2016-3호","DWS-7000B-DO(지시변환부)/DDO-G100N(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2016-08-30","만료","유효기간 만료"],["water","TOC","제WTMS-TOC-2016-2호","Sievers M9 TOC Analyzer","영인에스티","GE Water & Process Technologies Analytical Instruments","미국","2016-09-13","만료","유효기간 만료"],["water","pH","제WTMS-pH-2016-5호","pH-7000(A)(지시변환부)/HITEC-BA(검출부)","코리아하이텍","코리아하이텍","대한민국","2016-11-22","유효",""],["water","TOC","제WTMS-TOC-2017-1호","TOC 4035 WT","㈜휴마스","㈜휴마스","대한민국","2017-01-17","유효",""],["water","COD","제WTMS-COD-2017-1호","KDT-3952H","㈜케이디티엠에스","㈜케이티디엠에스","대한민국","2017-02-07","유효",""],["water","COD","제WTMS-COD-2014-4호","KD-2951H","(주)케이디티엠에스","(주)케이디티엠에스","대한민국","2017-02-16","유효",""],["water","T-P","제WTMS-TP-2006-10호","RoboChem TP","백년기술","","","2017-02-21","유효",""],["water","COD","제WTMS-COD-2017-2호","WEKO-COD","㈜위코테크","㈜위코테크","대한민국","2017-03-10","유효",""],["water","T-N","제WTMS-TN-2017-1호","TN 4200","㈜휴마스","㈜휴마스","대한민국","2017-04-13","유효",""],["water","SS","제WTMS-SS-2008-12호","SC-5000, HMS-2","한창기전(주)","","","2017-05-02","유효",""],["water","pH","제WTMS-pH-2008-11호","PC-5000, HPS-P2","한창기전(주)","","","2017-05-02","유효",""],["water","T-N","제WTMS-TN-2013-1호","RoboChem A2-TN","(주)백년기술","","","2017-05-30","유효",""],["water","T-N","제WTMS-TN-2017-2호","ELGEN-TN","㈜엘가","(주)엘가","대한민국","2017-06-05","유효",""],["water","COD","제WTMS-COD-2012-1호","KDT-3952","(주)케이디티엠에스","","","2017-06-29","유효",""],["water","COD","제WTMS-COD-2014-3호","KD-2951","(주)케이디티엠에스","(주)케이디티엠에스","대한민국","2017-06-29","유효",""],["water","COD","제WTMS-COD-2011-1호","KDT-3951","(주)극동티엠에스","","","2017-07-06","유효",""],["water","pH","제WTMS-pH-2017-3호","HBM-160D(S)","유림테크㈜","DKK-TOA CORPORATION","일본","2017-07-18","유효",""],["water","T-N","제WTMS-TN-2011-6호","NPW-160(S)","유림테크","","","2017-08-02","유효",""],["water","T-P","제WTMS-TP-2011-8호","NPW-160(S)","유림테크","","","2017-08-02","유효",""],["water","T-P","제WTMS-TP-2017-2호","PowerMon NG TP","비엘프로세스㈜","SPXFLOW Bran+Luebbe","독일","2017-08-03","유효",""],["water","COD","제WTMS-COD-2017-4호","ELGEN-COD","㈜엘가","㈜엘가","대한민국","2017-08-04","유효",""],["water","COD","제WTMS-COD-2017-5호","nanoCHEM T5000","㈜나노하이텍","㈜나노하이텍","대한민국","2017-08-11","유효",""],["water","T-N","제WTMS-TN-2017-3호","PowerMon NG TN","비엘프로세스㈜","SPXFLOW Bran+Luebbe","독일","2017-08-21","유효",""],["water","T-P","제WTMS-TP-2015-2호","ECO::WATCH TP","동문이엔티㈜","동문이엔티㈜","대한민국","2017-08-22","유효",""],["water","SS","제WTMS-SS-2017-4호","HU-200TB-IM(지시변환부)/SS-150(검출부)","호리바코리아㈜","HORIBA Ltd.","일본","2017-09-06","유효",""],["water","COD","제WTMS-COD-2011-2호","COD-380","(주)야나코 코리아","","","2017-09-25","유효",""],["water","T-N","제WTMS-TN-2015-1호","ECO::WATCH TN","동문이엔티㈜","동문이엔티㈜","대한민국","2017-10-23","유효",""],["water","T-P","제WTMS-TP-2017-5호","ECO : : WATCH TP- H","동문이엔티㈜","동문이엔티㈜","대한민국","2017-10-23","유효",""],["water","SS","제WTMS-SS-2017-6호","DWS-7000A-SS(지시변환부)/ DSS-S100(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2017-10-23","유효",""],["water","COD","제WTMS-COD-2017-6호","WINS-COD-100","㈜윈스테크","㈜윈스테크","대한민국","2017-11-02","유효",""],["water","COD","제WTMS-COD-2017-7호","HACA-4000","㈜코비","㈜코비","대한민국","2017-11-02","유효",""],["water","SS","제WTMS-SS-2017-7호","SC-5000H(지시변환부)/HMS-2H(검출부)","한창기전㈜","한창기전㈜","대한민국","2017-11-02","유효",""],["water","SS","제WTMS-SS-2013-1호","SSD-1610","유림테크(주)","DKK-TOA CORPORATION","일본","2017-12-07","유효",""],["water","COD","제WTMS-COD-2014-5호","DIGS-7020","(주)동일그린시스","(주)동일그린시스","대한민국","2017-12-07","유효",""],["water","COD","제WTMS-COD-2011-4호","CODA-500A","호리바코리아(주)","","","2017-12-27","유효",""],["water","T-P","제WTMS-TP-2013-1호","RoboChem A2-TP","(주)백년기술","","","2017-12-27","유효",""],["water","pH","제WTMS-pH-2016-1호","HP-200(지시변환부), #8300(검출부)","호리바코리아(주)","HORIBA. Ltd","일본","2017-12-27","유효",""],["water","COD","제WTMS-COD-2016-1호","RoboChem A3-COD","(주)백년기술","㈜백년기술","대한민국","2017-12-27","유효",""],["water","T-P","제WTMS-TP-2012-3호","HATP-2000L","㈜코비","㈜코비","대한민국","2018-04-23","유효",""],["water","pH","제WTMS-pH-2018-1호","PH 100(지시변환부)/HUPS-2(검출부)","㈜후엔지니어링","㈜후엔지니어링","대한민국","2018-04-23","유효",""],["water","pH","제WTMS-pH-2018-2호","SWA-PH 100(지시변환부)/SPS-2(검출부)","태양이엠씨㈜","태양이엠씨㈜","대한민국","2018-04-24","유효",""],["water","T-P","제WTMS-TP-2018-2호","PowerMon NG TP06","㈜비엘이엔아이","SPXFLOW Bran+Luebbe","독일","2018-05-02","유효",""],["water","COD","제WTMS-COD-2018-1호","DHE-5000","㈜동화이엔지","㈜나노하이텍","대한민국","2018-05-24","유효",""],["water","pH","제WTMS-pH-2018-3호","HCT-pH(지시변환부)/HCT-P2(검출부)","한창테크놀러지㈜","한창테크놀러지㈜","대한민국","2018-05-24","유효",""],["water","COD","제WTMS-COD-2018-2호","HACA-3000","㈜코비","㈜코비","대한민국","2018-05-30","만료","이전 형식승인 번호 제WTMS-COD-2006-32호/유효기간 만료가 도래하여 신규발급함 "],["water","T-P","제WTMS-TP-2018-3호","HATP-3000","㈜코비","㈜코비","대한민국","2018-06-12","유효",""],["water","T-N","제WTMS-TN-2018-3호","WINS-TN-100D","㈜윈스테크","㈜윈스테크","대한민국","2018-06-12","유효",""],["water","T-N","제WTMS-TN-2018-4호","PowerMon NG TN80","㈜비엘이엔아이","SPXFLOW Bran+Luebbe","독일","2018-06-21","유효",""],["water","COD","제WTMS-COD-2015-1호","DIGS-7020AL","(주)동일그린시스","(주)동일그린시스","대한민국","2018-06-28","유효","변경"],["water","COD","제WTMS-COD-2017-3호","COD-203A(S)","유림테크㈜","DKK-TOA CORPORATION","일본","2018-07-16","유효","변경"],["water","SS","제WTMS-SS-2018-1호","CLASSIC-SS-7A(지시변환부)/KSS-899(검출부)","이엠씨㈜","이엠씨㈜","대한민국","2018-07-20","유효",""],["water","pH","제WTMS-pH-2018-4호","CLASSIC-PH-7A(지시변환부)/KPH-304(검출부)","이엠씨㈜","이엠씨㈜","대한민국","2018-07-20","유효",""],["water","T-N","제WTMS-TN-2018-5호","WPA-58NA","동양시스템전자㈜","교또전자공업㈜","일본","2018-08-27","유효",""],["water","T-P","제WTMS-TP-2018-4호","WPA-58PA","동양시스템전자㈜","교또전자공업㈜","일본","2018-08-27","유효",""],["water","TOC","제WTMS-TOC-2018-1호","Moni-TOC 2000","비엘프로세스㈜","비엘프로세스㈜","대한민국","2018-08-27","유효",""],["water","COD","제WTMS-COD-2019-1호","LIA-100","주식회사 한국환경시스템","주식회사 한국환경시스템","대한민국","2019-01-16","유효",""],["water","COD","제WTMS-COD-2019-2호","COD 4000MN","주식회사 휴마스","주식회사 휴마스","대한민국","2019-01-24","유효",""],["water","T-N","제WTMS-TN-2019-1호","RoboChem A3-TN","㈜백년기술","㈜백년기술","대한민국","2019-01-24","유효",""],["water","T-P","제WTMS-TP-2019-1호","ECO::WATCH 4200","동문이엔티㈜","동문이엔티㈜","대한민국","2019-02-01","유효",""],["water","pH","제WTMS-pH-2019-1호","PH-3000(지시변환부)/GPS-S1(검출부)","㈜그린플로우","㈜그린플로우","대한민국","2019-03-04","유효",""],["water","SS","제WTMS-SS-2019-1호","SS-3000(지시변환부)/GSS-S1(검출부)","㈜그린플로우","㈜그린플로우","대한민국","2019-03-04","유효",""],["water","T-N","제WTMS-TN-2019-2호","GF-TN","㈜그린플로우","㈜그린플로우","대한민국","2019-03-25","유효",""],["water","T-P","제WTMS-TP-2019-2호","GF-TP","㈜그린플로우","㈜그린플로우","대한민국","2019-03-25","유효",""],["water","T-N","제WTMS-TN-2019-3호","ECO : WATCH 4100","동문이엔티㈜","동문이엔티㈜","대한민국","2019-06-24","유효",""],["water","T-N","제WTMS-TN-2019-4호","MONI-TN(CD) 5000","비엘프로세스㈜","비엘프로세스㈜","대한민국","2019-09-02","유효",""],["water","COD","제WTMS-COD-2019-3호","AW-5111A","동양시스템전자㈜","동양시스템전자㈜","대한민국","2019-10-18","유효",""],["water","T-N","제WTMS-TN-2019-7호","ENVA K1100 TN","한국엔바테크","한국엔바테크","대한민국","2019-11-12","유효",""],["water","T-P","제WTMS-TP-2020-1호","ENVA K2100 TP","한국엔바테크","한국엔바테크","대한민국","2020-04-03","유효",""],["water","T-P","제WTMS-TP-2020-3호","HC-TP","한창기전㈜","한창기전㈜","대한민국","2020-09-02","유효",""],["water","TOC","제WTMS-TOC-2020-3호","RoboChem TOC-2100","㈜백년기술","㈜백년기술","대한민국","2020-10-20","유효",""],["water","pH","제WTMS-pH-2020-2호","DWS-9000B(지시변환부)/pH-9000(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2020-10-28","유효",""],["water","pH","제WTMS-pH-2020-3호","pH-6000(지시/변환부)/uP-1(검출부)","유일엔지니어링㈜","유일엔지니어링㈜","대한민국","2020-11-24","유효",""],["water","SS","제WTMS-SS-2020-2호","SS-6000(지시/변환부)/uS-2(검출부)","유일엔지니어링㈜","유일엔지니어링㈜","대한민국","2020-11-24","유효",""],["water","TOC","제WTMS-TOC-2020-5호","ECO::WATCH TOC-810","동문이엔티㈜","LFE","독일","2020-11-24","유효",""],["water","T-P","제WTMS-TP-2020-1호","RoboChem A4-TP","㈜백년기술","㈜백년기술","대한민국","2020-12-15","유효","변경(2020.01.14)"],["water","T-N","제WTMS-TN-2020-1호","RoboChem A4-TN","㈜백년기술","㈜백년기술","대한민국","2020-12-15","유효","변경(2020.02.17)"],["water","T-P","제WTMS-TP-2017-1호","TP 4200","㈜휴마스","㈜휴마스","대한민국","2021-01-05","유효","변경(2017.04.13)"],["water","T-N","제WTMS-TN-2021-1호","RoboChem A5-TN","㈜백년기술","㈜백년기술","대한민국","2021-01-05","유효",""],["water","T-P","제WTMS-TP-2021-1호","PowerMon NG TP10","㈜비엘이엔아이","SPXFLOW Bran+Luebbe","독일","2021-02-24","유효",""],["water","T-N","제WTMS-TN-2021-2호","PowerMon NG TN100","㈜비엘이엔아이","SPXFLOW Bran+Luebbe","독일","2021-02-24","유효",""],["water","pH","제WTMS-pH-2021-2호","PH-300(지시변환부)/CT-BA(검출부)","주식회사 씨에이테크","주식회사 씨에이테크","대한민국","2021-03-02","유효",""],["water","pH","제WTMS-pH-2021-3호","pH-7000(지시변환부)/KPS-S2(검출부)","주식회사 케이엠콘트롤","주식회사 케이엠콘트롤","대한민국","2021-03-16","유효",""],["water","SS","제WTMS-SS-2021-2호","SS-7000(지시변환부)/KSS-2(검출부)","주식회사 케이엠콘트롤","주식회사 케이엠콘트롤","대한민국","2021-03-16","유효",""],["water","TOC","제WTMS-TOC-2021-4호","TOC-380D","㈜야나코 코리아","Yanaco","일본","2021-04-21","유효",""],["water","TOC","제WTMS-TOC-2021-5호","TOCA-500","호리바코리아㈜","호리바코리아㈜","대한민국","2021-04-26","유효",""],["water","SS","제WTMS-SS-2016-2호","SS-7000(지시변환부)/HITEC-S-7(검출부)","코리아하이텍","코리아하이텍","대한민국","2021-05-06","유효","변경(2016.08.09)"],["water","pH","제WTMS-pH-2017-5호","pH-7000(S)(지시변환부)/HITEC-BA(S)(검출부)","코리아하이텍","코리아하이텍","대한민국","2021-05-06","유효","변경(2017.10.23)"],["water","T-N","제WTMS-TN-2020-2호","HC-TN","한창기전㈜","한창기전㈜","대한민국","2021-05-13","유효","변경(2020.07.06)"],["water","SS","제WTMS-SS-2021-3호","HKU-200(지시변환부), SS-150(검출부)","호리바코리아㈜","HORIBA KOREA","대한민국","2021-05-13","유효",""],["water","pH","제WTMS-pH-2021-4호","HKP-200(지시변환부), #6155(검출부)","호리바코리아㈜","HORIBA KOREA","대한민국","2021-05-13","유효",""],["water","SS","제WTMS-SS-2017-3호","RoboChem S200-SS/CT-S-7","㈜백년기술","㈜백년기술","대한민국","2021-05-27","유효","변경(2017.08.21)"],["water","pH","제WTMS-pH-2017-4호","RoboChem S200-pH/CT-BA","㈜백년기술","㈜백년기술","대한민국","2021-05-27","유효","변경(2017.08.21)"],["water","T-N","제WTMS-TN-2015-3호","TPNA-500N","호리바코리아(주)","HORIBA. Ltd","일본","2021-06-04","유효","변경(2017.12.07)"],["water","T-P","제WTMS-TP-2015-1호","TPNA-500P","호리바코리아(주)","HORIBA. Ltd","일본","2021-06-04","유효","변경(2017.12.07)"],["water","T-P","제WTMS-TP-2018-1호","WINS-TP-100D","㈜윈스테크","㈜윈스테크","대한민국","2021-06-15","유효","변경(2018.05.02)"],["water","T-P","제WTMS-TP-2021-2호","WINS-TP-1000","㈜윈스테크","㈜윈스테크","대한민국","2021-06-15","유효",""],["water","T-N","제WTMS-TN-2018-3호","WINS-TN-100D","㈜윈스테크","㈜윈스테크","대한민국","2021-06-15","유효",""],["water","T-P","제WTMS-TP-2011-4호","TP-580","(주)야나코 코리아","YANACO","일본","2021-06-28","유효","변경(2017.09.25)"],["water","T-N","제WTMS-TN-2011-4호","TN-580","(주)야나코 코리아","YANACO","일본","2021-06-28","유효","변경(2017.09.25)"],["water","T-P","제WTMS-TP-2019-4호","MoniLyzer TP3100","비엘프로세스㈜","비엘프로세스㈜","대한민국","2021-06-28","유효","변경(2019.10.18)"],["water","T-N","제WTMS-TN-2019-6호","MoniLyzer TN5100","비엘프로세스㈜","비엘프로세스㈜","대한민국","2021-06-28","유효","변경(2019.10.18)"],["water","pH","제WTMS-pH-2020-1호","ECO::WATCH RTU(지시/변환부) YSI EX02(검출부)","동문이엔티㈜","동문이엔티㈜, YSI","대한민국,미국","2021-06-28","유효","변경(2020.05.01)"],["water","SS","제WTMS-SS-2021-4호","HASS-4000H(지시변환부)/HAS61-012-N1-B(검출부)","㈜에이치코비","㈜에이치코비","","2021-07-20","유효",""],["water","TOC","제WTMS-TOC-7호","Classic TOC","이엠씨 주식회사","이엠씨 주식회사","","2021-07-20","유효",""],["water","TOC","제WTMS-TOC-2021-8호","TOC-4200K L","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","","2021-07-23","유효",""],["water","T-P","제WTMS-TP-2021-3호","HATP-4000H","㈜에이치코비","㈜에이치코비","대한민국","2021-08-03","유효",""],["water","pH","제WTMS-pH-2019-2호","HC9000pH(지시/변환부)\nHPS-S2(검출부)","한창기전㈜","한창기전㈜","대한민국","2021-08-31","유효","변경(2019.07.22)"],["water","SS","제WTMS-SS-2020-1호","HC9000SS(지시/변환부)\nHMS-2(검출부)","한창기전㈜","한창기전㈜","대한민국","2021-08-31","유효","변경(2020.01.14)"],["water","pH","제WTMS-pH-2017-1호","DWS-7000A-pH(지시변환부)/ LPS-2121(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2021-09-02","유효","변경(2017.04.13)"],["water","SS","제WTMS-SS-2017-1호","DWS-7000A-SS(지시변환부)/ TCSS-200(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2021-09-02","유효","변경(2017.04.13)"],["water","SS","제WTMS-SS-2009-3호","SS-208","(주)야나코 코리아","YANACO","일본","2021-09-07","유효","변경(2017.12.27)"],["water","SS","제WTMS-SS-2017-5호","SS-7000(H)(지시변환부)/HITEC-S-7(검출부)","코리아하이텍","코리아하이텍","대한민국","2021-09-13","유효","변경(2017.10.23)"],["water","T-N","제WTMS-TN-2011-2호","DIGS-7010N","(주)동일그린시스","㈜동일그린시스","대한민국","2021-10-19","유효","변경(2017.12.07)"],["water","T-P","제WTMS-TP-2011-2호","DIGS-7010P","(주)동일그린시스","㈜동일그린시스","대한민국","2021-10-19","유효","변경(2018.01.02)"],["water","T-P","제WTMS-TP-2011-7호","DIGS-7010PM","(주)동일그린시스","㈜동일그린시스","대한민국","2021-10-19","유효","변경(2011.11.21)"],["water","TOC","제WTMS-TOC-2021-11호","Robochem TOC-3100","㈜백년기술","㈜백년기술","대한민국","2021-10-19","유효",""],["water","pH","제WTMS-pH-2021-5호","SWPH-1801(지시변환부)/PH Sensor PSW-01(검출부)","㈜성우시스텍","㈜성우시스텍","대한민국","2021-10-19","유효",""],["water","T-N","제WTMS-TN-2021-4호","WINS-TN-100D","주식회사 윈스테크","주식회사 윈스테크","대한민국","2021-11-03","유효",""],["water","T-P","제WTMS-TP-2017-3호","ELGEN-TP","㈜엘가","㈜엘가","대한민국","2021-11-24","유효","변경(2017.08.23)"],["water","TOC","제WTMS-TOC-2022-1호","TOC-6000","유일엔지니어링㈜","유일엔지니어링㈜","대한민국","2022-01-19","유효",""],["water","pH","제WTMS-pH-2022-1호","ATP-200,#6155","에이티티 주식회사","에이티티 주식회사","대한민국","2022-02-07","유효",""],["water","SS","제WTMS-SS-2022-1호","ATS-200,SS-150","에이티티 주식회사","에이티티 주식회사","대한민국","2022-02-07","유효",""],["water","TOC","제WTMS-TOC-2022-2호","ATOC-5000","에이티티 주식회사","에이티티 주식회사","대한민국","2022-02-07","유효",""],["water","TOC","제WTMS-TOC-2022-3호","B3500C","하크코리아 유한회사","HACH Company","아일랜드","2022-03-23","유효",""],["water","TOC","제WTMS-TOC-2022-5호","RS-1200","영인에스티 주식회사","영인에스티 주식회사","대한민국","2022-05-30","유효",""],["water","TOC","제WTMS-TOC-2022-6호","DIGS-7050","㈜동일그린시스","㈜동일그린시스","대한민국","2022-06-14","유효",""],["water","TOC","제WTMS-TOC-2022-7호","ECO::WATCH TOC-703","동문이엔티㈜","동문이엔티㈜","대한민국","2022-07-07","유효",""],["water","pH","제WTMS-pH-2022-2호","DPH-1000","㈜동국일렉콘스","㈜동국일렉콘스","대한민국","2022-07-27","유효",""],["water","TOC","제WTMS-TOC-2022-9호","ECO::WATCH TOC-703S","동문이엔티 ㈜","동문이엔티㈜","대한민국","2022-09-21","유효",""],["water","DO","제WTMS-DO-2022-1호","DWS-7100B-DO(변환기), DO-7100(검출기)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2022-10-26","유효",""],["water","pH","제WTMS-PH-2022-3호","DWS-7100B-pH(변환기), pH-7100(검출기)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2022-10-26","유효",""],["water","TOC","제WTMS-TOC-2022-10호","Moni-TOC 2040","비엘프로세스㈜","비엘프로세스㈜","대한민국","2022-11-01","유효",""],["water","T-N","제WTMS-TN-2022-1호","PowerMon NG TN200","(주)비엘이엔아이","SPX FLOW Bran+Luebbe","독일","2022-11-23","유효",""],["water","T-P","제WTMS-TP-2022-1호","PowerMon NG TP20","(주)비엘이엔아이","SPX FLOW Bran+Luebbe","독일","2022-11-23","유효",""],["water","TOC","제WTMS-TOC-2022-11호","TOC-200K","도레이엔지니어링 코리아㈜","Toray Enginnering D Solutions CO.,Ltd","일본","2022-12-08","유효",""],["water","TOC","제WTMS-TOC-2023-1호","ITOCA","주식회사 아이티에이","주식회사 아이티에이","대한민국","2023-01-10","유효",""],["water","TOC","제WTMS-TOC-2023-3호","ATOC-3000H","에이티티 주식회사","에이티티 주식회사","대한민국","2023-02-08","유효",""],["water","pH","제WTMS-PH-2023-1호","OPI9000(지시변환부), TPS-S2(검출부)","탑인터스트리㈜","탑인터스트리㈜","대한민국","2023-02-08","유효",""],["water","T-N","제WTMS-TN-2023-1호","NPW-400","유림테크㈜","DKK-TOA CORPORATION","일본","2023-03-31","유효",""],["water","TOC","제WTMS-TOC-2021-10호","HATA-4000C","(주)에이치코비","(주)에이치코비","대한민국","2023-03-31","유효","변경(2021.09.02)"],["water","T-N","제WTMS-TN-2023-2호","TN-500","주식회사 오라테크","주식회사 오라테크","대한민국","2023-04-13","유효",""],["water","T-P","제WTMS-TP-2023-1호","TP-500","주식회사 오라테크","주식회사 오라테크","대한민국","2023-04-13","유효",""],["water","TOC","제WTMS-TOC-2023-7호","Robochem TOC-3025","주식회사 백년기술","주식회사 백년기술","대한민국","2023-04-28","유효",""],["water","T-P","제WTMS-TP-2021-4호","Robochem TP-2002","(주)백년기술","(주)백년기술","대한민국","2023-04-28","유효","변경(2021.10.19.)"],["water","TOC","제WTMS-TOC-2021-1호","Moni-TOC 2100","비엘프로세스㈜","비엘프로세스㈜","대한민국","2023-06-08","유효","변경(2021.01.05)"],["water","pH","제WTMS-PH-2023-2호","PH-500(변환기), OT-pH-BA(검출기)","주식회사 오라테크","주식회사 오라테크","대한민국","2023-06-22","유효",""],["water","SS","제WTMS-SS-2023-1호","SS-500(변환기), OT-SS-7(검출기)","주식회사 오라테크","주식회사 오라테크","대한민국","2023-06-22","유효",""],["water","T-N","제WTMS-TN-2023-3호","J-TN100","정은엔텍","정은엔텍","대한민국","2023-06-30","유효",""],["water","T-P","제WTMS-TP-2023-2호","J-TP100","정은엔텍","정은엔텍","대한민국","2023-06-30","유효",""],["water","T-N","제WTMS-TN-2019-5호","TN 2200","이엔아이","이엔아이","대한민국","2023-07-12","유효","변경(2019.09.20)"],["water","TOC","제WTMS-TOC-2021-6호","TOC 2200","이엔아이","이엔아이","대한민국","2023-07-12","유효","변경(2021.07.08)"],["water","pH","제WTMS-PH-2023-3호","J-pH100 (지시/변환부), JNT-BA (검출부)","정은엔텍","정은엔텍","대한민국","2023-07-19","유효",""],["water","SS","제WTMS-SS-2023-2호","J-SS100 (지시/변환부), JNT-S-7 (검출부)","정은엔텍","정은엔텍","대한민국","2023-07-19","유효",""],["water","T-P","제WTMS-TP-2023-3호","NPW-400(S)","유림테크㈜","DKK-TOA CORPORATION","일본","2023-08-08","유효",""],["water","T-N","제WTMS-TN-2023-4호","ENVA K1200 TN","한국엔바테크","한국엔바테크","대한민국","2023-09-01","유효",""],["water","T-P","제WTMS-TP-2023-4호","ENVA K2200 TP","한국엔바테크","한국엔바테크","대한민국","2023-09-01","유효",""],["water","pH","제WTMS-PH-2023-4호","LIA-PH-100(변환기), LIA-BA(검출기)","(주) 한국환경시스템","㈜한국환경시스템","대한민국","2023-09-20","유효",""],["water","SS","제WTMS-SS-2023-3호","LIA-SS-100(변환기), LIA-S-7(검출기)","(주) 한국환경시스템","㈜한국환경시스템","대한민국","2023-09-20","유효",""],["water","TOC","제WTMS-TOC-2023-8호","J-TOC100","정은엔텍","정은엔텍","대한민국","2023-10-13","유효",""],["water","TOC","제WTMS-TOC-2023-9호","ENVA K3000 TOC","한국엔바테크","한국엔바테크","대한민국","2023-10-19","유효",""],["water","TOC","제WTMS-TOC-2023-10호","TOC-500","주식회사 오라테크","주식회사 오라테크","대한민국","2023-11-13","유효",""],["water","TOC","제WTMS-TOC-2022-8호","RS-1200N","영인에스티 주식회사","영인에스티 주식회사","대한민국","2023-12-06","유효","변경(2022.07.22)"],["water","T-P","제WTMS-TP-2019-3호","TP 2200","이엔아이","이엔아이","대한민국","2023-12-12","유효","변경(2019.09.20)"],["water","T-N","제WTMS-TN-2021-3호","RoboChem TN-2060","(주)백년기술","(주)백년기술","대한민국","2024-01-19","유효","변경(2021.06.15)"],["water","TOC","제WTMS-TOC-2024-1호","iTOC","주식회사 인테크워터","주식회사 인테크워터","대한민국","2024-01-24","유효",""],["water","T-N","제WTMS-TN-2024-1호","ATN-3000","에이티티 주식회사","에이티티 주식회사","일본","2024-02-13","유효",""],["water","T-P","제WTMS-TP-2024-1호","ATP-3000","에이티티 주식회사","에이티티 주식회사","일본","2024-02-13","유효",""],["water","TOC","제WTMS-TOC-2020-7호","HATA-4000B","(주)에이치코비","(주)에이치코비","대한민국","2024-02-13","유효","변경(2020.12.03)"],["water","T-N","제WTMS-TN-2024-2호","TN-4200K","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2024-02-27","유효",""],["water","T-P","제WTMS-TP-2024-2호","TP-4200K","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2024-02-27","유효",""],["water","TOC","제WTMS-TOC-2023-4호","LAS-TOC-850","주식회사 라스칼라코리아","주식회사 라스칼라코리아","대한민국","2024-03-08","유효","변경(2023.2.8)"],["water","DO","제WTMS-DO-2024-1호","ECO::WATCH RTU(지시변환부), YSI EXO2(검출부)","동문이엔티㈜","동문이엔티(주) / YSI","대한민국/미국","2024-03-18","유효",""],["water","T-N","제WTMS-TN-2020-3호","TN 4500","㈜휴마스","㈜휴마스","대한민국","2024-04-30","유효","변경(2020.09.24)"],["water","T-P","제WTMS-TP-2020-4호","TP 4500","㈜휴마스","㈜휴마스","대한민국","2024-04-30","유효","변경(2020.09.24)"],["water","TOC","제WTMS-TOC-2020-1호","TOC 4500WT","㈜휴마스","㈜휴마스","대한민국","2024-04-30","유효","변경(2020.09.24)"],["water","TOC","제WTMS-TOC-2024-2호","TOC4500WTL","㈜휴마스","㈜휴마스","대한민국","2024-04-30","유효",""],["water","TOC","제WTMS-TOC-2024-3호","TOC4500WTM","㈜휴마스","㈜휴마스","대한민국","2024-04-30","유효",""],["water","DO","제WTMS-DO-2024-2호","ECO::WATCH RTU-A(지시변환부), YSI EXO2-DO(검출부)","동문이엔티㈜","동문이엔티(주) / YSI","대한민국/미국","2024-05-08","유효",""],["water","pH","제WTMS-pH-2024-1호","ECO::WATCH RTU-A(지시변환부), YSI EXO2-pH(검출부)","동문이엔티㈜","동문이엔티(주) / YSI","대한민국/미국","2024-05-08","유효",""],["water","DO","제WTMS-DO-2024-3호","DISP(지시변환부), M-100U-ODO(검출부)","기술과환경주식회사","기술과환경주식회사","대한민국","2024-06-04","유효",""],["water","pH","제WTMS-pH-2024-2호","DISP(지시변환부), M-100U-pH(검출부)","기술과환경주식회사","기술과환경주식회사","대한민국","2024-06-04","유효",""],["water","DO","제WTMS-DO-2024-4호","DISP(지시변환부), M-3000U-ODO(검출부)","기술과환경주식회사","기술과환경주식회사","대한민국","2024-06-04","유효",""],["water","pH","제WTMS-pH-2024-3호","DISP(지시변환부), M-3000U-pH(검출부)","기술과환경주식회사","기술과환경주식회사","대한민국","2024-06-04","유효",""],["water","SS","제WTMS-SS-2024-1호","DISP(지시변환부), M-3000U-SS(검출부)","기술과환경주식회사","기술과환경주식회사","대한민국","2024-06-04","유효",""],["water","TOC","제WTMS-TOC-2024-4호","LAS-TOC-850LR","주식회사 라스칼라코리아","주식회사 라스칼라코리아","대한민국","2024-06-11","유효",""],["water","T-N","제WTMS-TN-2018-1호","WEKO–TN-H","㈜위코테크","㈜위코테크","대한민국","2024-06-18","유효","변경(2018.04.24)"],["water","T-P","제WTMS-TP-2006-11호","HATP-2000","㈜에이치코비","㈜에이치코비","대한민국","2024-06-24","유효","변경(2006.12.07)"],["water","DO","제WTMS-DO-2024-5호","SOWA M9500(지시변환부),  Manta+35-DO(검출부)","㈜이스텍","㈜이스텍(지시변환부), Eureka Water Probes(검출부)","대한민국/미국","2024-07-09","유효",""],["water","pH","제WTMS-pH-2024-4호","SOWA M9500(지시변환부),  Manta+35-pH(검출부)","㈜이스텍","㈜이스텍(지시변환부), Eureka Water Probes(검출부)","대한민국/미국","2024-07-09","유효",""],["water","T-P","제WTMS-TP-2024-3호","MIRO-TP10","마이크로어낼리시스㈜","마이크로어낼리시스㈜","대한민국","2024-07-09","유효",""],["water","DO","제WTMS-DO-2024-6호","ECO::WATCH RTU-A(지시변환부), YSI EXO2S-DO(검출부)","동문이엔티㈜","동문이엔티(주) / YSI","대한민국/미국","2024-07-25","유효",""],["water","pH","제WTMS-pH-2024-5호","ECO::WATCH RTU-A(지시변환부), YSI EXO2S-pH(검출부)","동문이엔티㈜","동문이엔티(주) / YSI","대한민국/미국","2024-07-25","유효",""],["water","TOC","제WTMS-TOC-2024-5호","RS-1200P","영인에스티 주식회사","영인에스티 주식회사","대한민국","2024-08-08","유효",""],["water","T-N","제WTMS-TN-2023-5호","Robochem A6-TN","주식회사 백년기술","주식회사 백년기술","대한민국","2024-08-08","유효","변경(2023.10.13)"],["water","T-P","제WTMS-TP-2023-5호","Robochem A6-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2024-08-08","유효","변경(2023.10.13)"],["water","DO","제WTMS-DO-2024-7호","ECO::WATCH RTU-A(지시변환부)/ YSI EXO3S-DO(검출부)","동문이엔티㈜","동문이엔티㈜, YSI","대한민국, 미국","2024-08-29","유효",""],["water","pH","제WTMS-pH-2024-6호","ECO::WATCH RTU-A(지시변환부)/ YSI EXO3S-pH(검출부)","동문이엔티㈜","동문이엔티㈜, YSI","대한민국, 미국","2024-08-29","유효",""],["water","pH","제WTMS-pH-2017-2호","HAPH-4000(지시변환부)/OCPF81(검출부)","㈜코비","㈜코비","대한민국","2024-08-29","유효","변경(2017.07.18)"],["water","SS","제WTMS-SS-2017-2호","HASS-4000(지시변환부)/ HAS60-012-N1-B(검출부)","㈜코비","㈜코비","대한민국","2024-08-29","유효","변경(2017.05.15)"],["water","T-N","제WTMS-TN-2024-4호","TN4500M","㈜휴마스","㈜휴마스","대한민국","2024-10-17","유효",""],["water","DO","제WTMS-DO-2024-8호","DWS-7100B-DO, LDO-7100","대윤계기산업㈜","대윤계기산업㈜","대한민국","2024-10-17","유효",""],["water","DO","제WTMS-DO-2024-9호","AMI-RTU, AMI-M-4003-DO","피씨에스 주식회사","피씨에스 주식회사","대한민국","2024-12-06","유효",""],["water","pH","제WTMS-pH-2024-7호","AMI-RTU, AMI-M-4003-Ph","피씨에스 주식회사","피씨에스 주식회사","대한민국","2024-12-06","유효",""],["water","T-N","제WTMS-TN-2024-5호","MIRO-TN 100","마이크로어낼리시스㈜","마이크로어낼리시스㈜","대한민국","2024-12-06","유효",""],["water","T-N","제WTMS-TN-2018-2호","HATN-2000","㈜에이치코비","㈜코비","대한민국","2024-12-06","유효","변경(2018.05.30)"],["water","pH","제WTMS-pH-2024-8호","J-PH1000","정은엔텍","정은엔텍","대한민국","2024-12-20","유효",""],["water","SS","제WTMS-SS-2024-2호","J-SS1000","정은엔텍","정은엔텍","대한민국","2024-12-20","유효",""],["water","T-N","제WTMS-TN-2024-6호","ClassicTN","이엠씨 주식회사","이엠씨 주식회사","대한민국","2024-12-20","유효",""],["water","T-P","제WTMS-TP-2024-5호","ClassicTP","이엠씨 주식회사","이엠씨 주식회사","대한민국","2024-12-20","유효",""],["water","SS","제WTMS-SS-2025-1호","DWS-7100B-SS, SS-7100","대윤계기산업 ㈜","대윤계기산업㈜","대한민국","2025-01-31","유효",""],["water","pH","제WTMS-pH-2008-23호","DIGS-10N(지시변환부)/DIGS-11N-HPS-P2(검출부)","(주)동일그린시스","㈜동일그린시스","대한민국","2025-01-31","유효","변경(2008.07.01)"],["water","TOC","제WTMS-TOC-2023-5호","ECO::WATCH TOC-703B","동문이엔티㈜","동문이엔티㈜","대한민국","2025-02-03","유효","변경(2023.2.22)"],["water","TOC","제WTMS-TOC-2025-1호","LAS-TOC-850MR","주식회사 라스코리아","주식회사 라스코리아","대한민국","2025-02-03","유효",""],["water","T-N","제WTMS-TN-2025-1호","S-TN60","유한회사 세움이엔지","유한회사 세움이엔지","대한민국","2025-03-14","유효",""],["water","T-P","제WTMS-TP-2025-1호","S-TP10","유한회사 세움이엔지","유한회사 세움이엔지","대한민국","2025-03-14","유효",""],["water","TOC","제WTMS-TOC-2025-2호","S-TOC100","유한회사 세움이엔지","유한회사 세움이엔지","대한민국","2025-03-14","유효",""],["water","DO","제WTMS-DO-2025-1호","AMI-RTU (지시변환부)/AMI-M-4005-DO (검출부)","피씨에스 주식회사","피씨에스 주식회사","대한민국","2025-04-07","유효",""],["water","pH","제WTMS-pH-2025-1호","AMI-RTU (지시변환부)/AMI-M-4005-pH (검출부)","피씨에스 주식회사","피씨에스 주식회사","대한민국","2025-04-07","유효",""],["water","TOC","제WTMS-TOC-2021-9호","ATOC-3000","에이티티㈜","에이티티㈜","대한민국","2025-04-10","유효","변경(2021.09.02)"],["water","TOC","제WTMS-TOC-2023-2호","ECO::WATCH TOC-703A","동문이엔티㈜","동문이엔티㈜","대한민국","2025-04-10","유효","변경(2023.01.26)"],["water","pH","제WTMS-pH-2025-2호","K-Analyzer-pH(지시변환부)/ K-Analyzer-pH-S(검출부)","㈜우리기술","㈜우리기술","대한민국","2025-04-30","유효",""],["water","SS","제WTMS-SS-2008-22호","DIGS-70N(지시변환부)/DIGS-71N-HMS-2(검출부)","㈜동일그린시스","㈜동일그린시스","대한민국","2025-04-30","유효","변경(2008.07.01)"],["water","T-P","제WTMS-TP-2025-2호","ITOPA","주식회사 아이티에이","주식회사 아이티에이","대한민국","2025-06-24","유효",""],["water","TOC","제WTMS-TOC-2025-3호","TOC-4200K","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","일본","2025-07-16","유효",""],["water","T-N","제WTMS-TN-2024-3호","ECO::WATCH 3100","동문이엔티㈜","동문이엔티㈜","대한민국","2025-07-16","유효","변경(2024.8.29)"],["water","T-P","제WTMS-TP-2024-4호","ECO::WATCH 3200","동문이엔티㈜","동문이엔티㈜","대한민국","2025-07-16","유효","변경(2024.8.29)"],["water","pH","제WTMS-pH-2025-3호","CT815 Sensor Controller (지시변환부)/CT815 pH (검출부)","주식회사 백년기술","주식회사 백년기술","대한민국","2025-07-17","유효",""],["water","DO","제WTMS-DO-2025-2호","CT815 Sensor Controller (지시변환부)/CT815 DO (검출부)","주식회사 백년기술","주식회사 백년기술","대한민국","2025-07-17","유효",""],["water","TOC","제WTMS-TOC-2023-6호","KD-100","주식회사 케이디티엠에스","주식회사 케이디티엠에스","대한민국","2025-08-04","유효","변경(2023.3.31)"],["water","TOC","제WTMS-TOC-2020-6호","KD-225","주식회사 케이디티엠에스","주식회사 케이디티엠에스","대한민국","2025-08-04","유효","변경(2020.12.01)"],["water","pH","제WTMS-pH-2025-4호","KFT-7000-pH(지시변환부)/KPS-S2(검출부)","한국유체기술㈜","한국유체기술㈜","대한민국","2025-08-29","유효",""],["water","SS","제WTMS-SS-2025-2호","KFT-7000-SS(지시변환부)/KMS-2(검출부)","한국유체기술㈜","한국유체기술㈜","대한민국","2025-08-29","유효",""],["water","pH","제WTMS-pH-2025-5호","ICON-pH(지시변환부)/IDpH101(검출부)","주식회사 인테크워터","주식회사 인테크워터","대한민국","2025-08-29","유효",""],["water","SS","제WTMS-SS-2025-3호","ICON-SS(지시변환부)/IDSS101(검출부)","주식회사 인테크워터","주식회사 인테크워터","대한민국","2025-08-29","유효",""],["water","T-N","제WTMS-TN-2025-2호","ITONA","주식회사 아이티에이","주식회사 아이티에이","대한민국","2025-11-26","유효",""],["water","pH","제WTMS-pH-2025-6호","ECO::WATCH SD-1000(지시변환부)/AMI-S-532-A(검출부)","동문이엔티㈜","동문이엔티㈜","대한민국","2025-12-12","유효",""],["water","T-N","제WTMS-TN-2025-3호","Moni-TN(Cd)1100","비엘프로세스㈜","비엘프로세스㈜","대한민국","2025-12-12","유효",""],["water","TOC","제WTMS-TOC-2021-2호","TOC-4200K S","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2025-12-22","유효","변경(2021.02.25)"],["water","T-N","제WTMS-TN-2026-1호","Moni-TN2100","비엘프로세스㈜","비엘프로세스㈜","대한민국","2026-03-05","유효",""],["water","T-P","제WTMS-TP-2026-1호","Moni-TP1010","비엘프로세스㈜","비엘프로세스㈜","대한민국","2026-03-05","유효",""],["water","DO","제WTMS-DO-2026-1호","ECO::WATCH RTU-A (지시변환부)/MSpectro-DO (검출부)","동문이엔티㈜","동문이엔티(주) / shenzhen Ulik technology","대한민국/중국","2026-04-23","유효",""],["water","pH","제WTMS-pH-2026-1호","ECO::WATCH RTU-A (지시변환부)/MSpectro-pH (검출부)","동문이엔티㈜","동문이엔티(주) / shenzhen Ulik technology","대한민국/중국","2026-04-23","유효",""],["water","DO","제WTMS-DO-2026-2호","DC-5000 (지시변환부)/HDS-S4 (검출부)","한창기전㈜","한창기전㈜","대한민국","2026-04-30","유효",""],["water","TOC","제WTMS-TOC-2026-1호","WINS-TOC-225","주식회사 윈스테크","주식회사 윈스테크","대한민국","2026-05-15","유효",""],["water","T-N","제WTMS-TN-2026-2호","KD-100N","주식회사 케이디티엠에스","주식회사 케이디티엠에스","대한민국","2026-06-17","유효",""],["water","T-P","제WTMS-TP-2026-2호","KD-10P","주식회사 케이디티엠에스","주식회사 케이디티엠에스","대한민국","2026-06-17","유효",""],["water","SS","제WTMS-SS-2026-1호","WBE1100-MS(지시변환부)/SS-1100(검출부)","주식회사 우보환경시스템","주식회사 우보환경시스템","대한민국","2026-06-22","유효",""],["water","pH","제WTMS-pH-2026-2호","SM-3000-pH(지시변환부)/pH-3000(검출부)","주식회사 이에프아이","주식회사 이에프아이","대한민국","2026-06-22","유효",""],["water","SS","제WTMS-SS-2026-2호","SM-3000-SS(지시변환부)/SS-3000(검출부)","주식회사 이에프아이","주식회사 이에프아이","대한민국","2026-06-22","유효",""],["water","TOC","제WTMS-TOC-2026-2호","S, ECO TOC-2000","주식회사 에스에코","주식회사 에스에코","대한민국","2026-07-06","유효",""],["water","T-N","제WTMS-TN-2026-3호","S, ECO TN-2000","주식회사 에스에코","주식회사 에스에코","대한민국","2026-07-06","유효",""],["water","T-P","제WTMS-TP-2026-3호","S, ECO TP-2000","주식회사 에스에코","주식회사 에스에코","대한민국","2026-07-06","유효",""],["water","pH","제WTMS-pH-2026-3호","WEKO-IOT-CON-pH (지시변환부)/WEKO-pH (검출부)","주식회사 위코테크","주식회사 위코테크","대한민국","2026-07-06","유효",""],["water","SS","제WTMS-SS-2026-3호","WEKO-IOT-CON-SS (지시변환부)/WEKO-SS (검출부)","주식회사 위코테크","주식회사 위코테크","대한민국","2026-07-06","유효",""],["water","T-N","제WTMS-TN-2023-5호-1","Robochem A6-TN","주식회사 백년기술","주식회사 백년기술","대한민국","2026-07-08","유효","파생(2024-08-08)"],["water","T-P","제WTMS-TP-2023-5호-1","RoboChem A6-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-07-08","유효","파생(2024-08-08)"],["water","T-P","제WTMS-TP-2023-5호-2","RoboChem A6-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-07-08","유효","파생(2024-08-08)"],["water","T-P","제WTMS-TP-2023-5호-3","RoboChem A6-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-07-08","유효","파생(2024-08-08)"],["water","T-P","제WTMS-TP-2026-4호","CNTP-500","유한회사 씨앤솔루션","유한회사 씨앤솔루션","대한민국","2026-07-13","유효",""],["water","T-N","제WTMS-TN-2026-4호","CNTN-500","유한회사 씨앤솔루션","유한회사 씨앤솔루션","대한민국","2026-07-13","유효",""],["water","DO","제WTMS-DO-2026-3호","ECO::WATCH SD-1000 (지시변환부)/AMI-M-504-D-T (검출부)","동문이엔티㈜","동문이엔티㈜","대한민국","2026-07-13","유효",""],["water","T-N","제WTMS-TN-2026-5호","ETSTN-100","한국이티에스 주식회사","한국이티에스 주식회사","대한민국","2026-07-16","유효",""],["water","T-P","제WTMS-TP-2026-5호","ETSTP-100","한국이티에스 주식회사","한국이티에스 주식회사","대한민국","2026-07-16","유효",""],["water","T-N","제WTMS-TN-2011-2호-1","DIGS-7010N","㈜동일그린시스","㈜동일그린시스","대한민국","2026-07-21","유효","파생(2021-10-19)"],["water","SS","제WTMS-SS-2008-22호-1","DIGS-70N, DIGS-71N-HMS-2","㈜동일그린시스","㈜동일그린시스","대한민국","2026-07-21","유효","파생(2025-04-30)"],["water","TOC","제WTMS-TOC-2020-4호","HATA-4000A","㈜에이치에스코리아","㈜에이치에스코리아","대한민국","2026-07-21","유효","변경(2020-10-27)"],["water","T-N","제WTMS-TN-2017-4호","HATN-4000","㈜에이치에스코리아","㈜에이치에스코리아","대한민국","2026-07-21","유효","변경(2017-08-25)"],["water","T-P","제WTMS-TP-2017-4호","HATP-4000","㈜에이치에스코리아","㈜에이치에스코리아","대한민국","2026-07-21","유효","변경(2017-08-28)"],["water","TOC","제WTMS-TOC-2021-3호","TOC-4200K Ex","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2026-07-28","유효","변경(2021-04-15)"],["water","TOC","제WTMS-TOC-2022-4호","TOC 4500WT H","(주)휴마스","㈜휴마스","대한민국","2026-07-28","유효","변경(2022-03-31)"],["water","SS","제WTMS-SS-2016-2호-1","SS-7000, HITEC-S-7","코리아하이텍","코리아하이텍","대한민국","2026-07-28","유효","파생(2021-05-06)"],["water","SS","제WTMS-SS-2016-2호-2","SS-7000, HITEC-S-7","코리아하이텍","코리아하이텍","대한민국","2026-07-28","유효","파생(2021-05-06)"],["water","SS","제WTMS-SS-2017-5호-1","SS-7000(H), HITEC-S-7","코리아하이텍","코리아하이텍","대한민국","2026-07-28","유효","파생(2021-09-13)"],["water","SS","제WTMS-SS-2017-5호-2","SS-7000(H), HITEC-S-7","코리아하이텍","코리아하이텍","대한민국","2026-07-28","유효","파생(2021-09-13)"],["water","SS","제WTMS-SS-2017-5호-3","SS-7000(H), HITEC-S-7","코리아하이텍","코리아하이텍","대한민국","2026-07-28","유효","파생(2021-09-13)"],["water","T-N","제WTMS-TN-2020-1호-1","RoboChem A4-TN","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2020-12-15)"],["water","T-P","제WTMS-TP-2020-1호-1","RoboChem A4-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2020-12-15)"],["water","T-P","제WTMS-TP-2020-1호-2","RoboChem A4-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2020-12-15)"],["water","T-P","제WTMS-TP-2020-1호-3","RoboChem A4-TP","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2020-12-15)"],["water","TOC","제WTMS-TOC-2021-11호-1","RoboChem TOC-3100","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2021-10-19)"],["water","TOC","제WTMS-TOC-2021-11호-2","RoboChem TOC-3100","주식회사 백년기술","주식회사 백년기술","대한민국","2026-08-12","유효","파생(2021-10-19)"],["water","TOC","제WTMS-TOC-2020-6호-1","KD-225","주식회사 케이티디엠에스","주식회사 케이티디엠에스","대한민국","2026-08-12","유효","파생(2025-08-04)"],["water","TOC","제WTMS-TOC-2020-6호-2","KD-225","주식회사 케이티디엠에스","주식회사 케이티디엠에스","대한민국","2026-08-12","유효","파생(2025-08-04)"],["water","TOC","제WTMS-TOC-2020-6호-3","KD-225","주식회사 케이티디엠에스","주식회사 케이티디엠에스","대한민국","2026-08-12","유효","파생(2025-08-04)"],["water","T-N","제WTMS-TN-2020-3호-1","TN-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-N","제WTMS-TN-2020-3호-2","TN-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-1","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-2","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-3","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-4","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-5","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","T-P","제WTMS-TP-2020-4호-6","TP-4500","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","TOC","제WTMS-TOC-2020-1호-1","TOC 4500WT","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","TOC","제WTMS-TOC-2020-1호-2","TOC 4500WT","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","TOC","제WTMS-TOC-2020-1호-3","TOC 4500WT","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2024-04-30)"],["water","TOC","제WTMS-TOC-2022-4호-1","TOC 4500WT H","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2026-07-28)"],["water","TOC","제WTMS-TOC-2022-4호-2","TOC 4500WT H","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2026-07-28)"],["water","TOC","제WTMS-TOC-2022-4호-3","TOC 4500WT H","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2026-07-28)"],["water","TOC","제WTMS-TOC-2022-4호-4","TOC 4500WT H","(주)휴마스","(주)휴마스","대한민국","2026-08-12","유효","파생(2026-07-28)"],["water","T-N","제WTMS-TN-2016-2호","WEKO-TN","주식회사 위코테크","주식회사 위코테크","대한민국","2026-08-21","유효","변경(2016.11.29)"],["water","T-P","제WTMS-TP-2016-2호","WEKO-TP","주식회사 위코테크","주식회사 위코테크","대한민국","2026-08-21","유효","변경(2016.11.29)"],["water","TOC","제WTMS-TOC-2020-8호","WEKO-TOC","주식회사 위코테크","주식회사 위코테크","대한민국","2026-08-21","유효","변경(2020.12.23)"],["water","T-N","제WTMS-TN-2017-4호-1","HATN-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-N","제WTMS-TN-2017-4호-2","HATN-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-N","제WTMS-TN-2017-4호-3","HATN-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-P","제WTMS-TP-2017-4호-1","HATP-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-P","제WTMS-TP-2017-4호-2","HATP-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-P","제WTMS-TP-2017-4호-3","HATP-4000","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","T-P","제WTMS-TP-2021-3호-1","HATP-4000H","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2021-08-03)"],["water","T-P","제WTMS-TP-2021-3호-2","HATP-4000H","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2021-08-03)"],["water","T-P","제WTMS-TP-2021-3호-3","HATP-4000H","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2021-08-03)"],["water","TOC","제WTMS-TOC-2020-4호-1","HATA-4000A","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","TOC","제WTMS-TOC-2020-4호-2","HATA-4000A","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2026-07-21)"],["water","TOC","제WTMS-TOC-2021-10호-1","HATA-4000C","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2023-03-31)"],["water","TOC","제WTMS-TOC-2021-10호-2","HATA-4000C","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-08-24","유효","파생(2023-03-31)"],["water","T-N","제WTMS-TN-2024-2호-1","TN-4200K","주식회사 시마즈 사이언티픽 코리아","주식회사 시마즈 사이언티픽 코리아","중국","2026-08-24","유효","파생(2024-02-27)"],["water","TOC","제WTMS-TOC-2023-9호-1","ENVA K3000 TOC","(주)한국엔바테크","(주)한국엔바테크","대한민국","2026-09-07","유효","파생(2023-10-19)"],["water","TOC","제WTMS-TOC-2023-9호-2","ENVA K3000 TOC","(주)한국엔바테크","(주)한국엔바테크","대한민국","2026-09-07","유효","파생(2023-10-19)"],["water","T-N","제WTMS-TN-2026-6호","ECO::WATCH 3300","동문이엔티(주)","동문이엔티(주)","대한민국","2026-09-07","유효",""],["water","T-P","제WTMS-TP-2026-6호","ECO::WATCH 3400","동문이엔티(주)","동문이엔티(주)","대한민국","2026-09-07","유효",""],["water","pH","제WTMS-pH-2026-4호","PH-01, UV-T10","주식회사 유앤유","주식회사 유앤유","대한민국","2026-09-07","유효",""],["water","T-N","제WTMS-TN-2019-5호-1","TN 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-07-12)"],["water","T-P","제WTMS-TP-2019-3호-1","TP 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-12-12)"],["water","T-P","제WTMS-TP-2019-3호-2","TP 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-12-12)"],["water","T-P","제WTMS-TP-2019-3호-3","TP 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-12-12)"],["water","T-P","제WTMS-TP-2019-3호-4","TP 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-12-12)"],["water","TOC","제WTMS-TOC-2021-6호-1","TOC 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-07-12)"],["water","TOC","제WTMS-TOC-2021-6호-2","TOC 2200","이엔아이","이엔아이","대한민국","2026-09-11","유효","파생(2023-07-12)"],["water","pH","제WTMS-pH-2026-3호","PH-2200, PHS-E1","이엔아이","이엔아이","대한민국","2026-09-11","유효",""],["water","SS","제WTMS-SS-2026-3호","SS-2200, SSS-E1","이엔아이","이엔아이","대한민국","2026-09-11","유효",""],["water","DO","제WTMS-DO-2026-4호","HAMX-4000, HAMP-4000-DO","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효",""],["water","pH","제WTMS-pH-2026-6호","HAMX-4000, HAMP-4000-pH","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효",""],["water","SS","제WTMS-SS-2017-2호-1","HASS-4000, HAS60-012-N1-B","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효","파생(2024-08-29)"],["water","SS","제WTMS-SS-2021-4호-1","HASS-4000H, HAS61-012-N1-B","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효","파생(2021-07-20)"],["water","SS","제WTMS-SS-2021-4호-2","HASS-4000H, HAS61-012-N1-B","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효","파생(2021-07-20)"],["water","TOC","제WTMS-TOC-2020-7호-1","HATA-4000B","주식회사 에이치에스코리아","주식회사 에이치에스코리아","대한민국","2026-09-17","유효","파생(2024-02-13)"],["water","T-P","제WTMS-TP-2015-1호-1","TPNA-500P","호리바코리아 ㈜","HORIBA LTD.","일본","2026-09-17","유효","파생(2021-06-04)"],["water","T-P","제WTMS-TP-2015-1호-2","TPNA-500P","호리바코리아 ㈜","HORIBA LTD.","일본","2026-09-17","유효","파생(2021-06-04)"],["water","T-P","제WTMS-TP-2015-1호-3","TPNA-500P","호리바코리아 ㈜","HORIBA LTD.","일본","2026-09-17","유효","파생(2021-06-04)"],["water","T-P","제WTMS-TP-2015-1호-4","TPNA-500P","호리바코리아 ㈜","HORIBA LTD.","일본","2026-09-17","유효","파생(2021-06-04)"],["water","SS","제WTMS-SS-2026-5호","ECO::WATCH SD-1000, AMI-S-511-A","동문이엔티㈜","동문이엔티㈜","대한민국","2026-09-29","유효",""],["water","TOC","제WTMS-TOC-2021-2호-1","TOC-4200K S","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2026-09-29","유효","파생(2025-12-22)"],["water","TOC","제WTMS-TOC-2021-3호-1","TOC-4200K Ex","주식회사 시마즈 사이언티픽 코리아","SHIMADZU","중국","2026-09-29","유효","파생(2026-07-28)"],["water","pH","제WTMS-pH-2021-1호","PC-7000, HPS-S2","한창기전㈜","한창기전㈜","대한민국","2026-09-29","유효","변경(2021.01.05)"],["water","SS","제WTMS-SS-2021-1호","SC-7000, HMS-2","한창기전㈜","한창기전㈜","대한민국","2026-09-29","유효","변경(2021.01.05)"],["water","TOC","제WTMS-TOC-2020-2호","HC-TOC","한창기전㈜","한창기전㈜","대한민국","2026-09-29","유효","변경(2020.10.20)"],["drink","탁도","제DWMS-TM-2004-1호","nanoCHEM7200","유일정공(주)","","","2004-08-30","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2004-1호","nanoCHEM9200","유일정공(주)","","","2004-10-11","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2004-2호","Micro TOL3.WL","동문과학상사","","","2004-10-19","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2004-3호","1720E Turbidimeter","(주)한국플루크","","","2004-10-19","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2004-2호","CLF-111","유림상사","","","2004-10-21","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2004-4호","JD2002PLUS","재다INS","","","2004-11-01","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2004-5호","TUF-100","유림상사","","","2004-12-01","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2004-6호","TB500-M/TB500-D","한창기전(주)","","","2004-12-14","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2004-3호","WZ-RC400/RS-500-ATC","피엔아이","","","2004-12-14","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-1호","TS-100/WZ-TD400","피엔아이","","","2005-01-10","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-2호","FC400G-64*A","한국요꼬가와전기(주)","","","2005-01-15","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2005-1호","FC400G-64*A","한국요꼬가와전기(주)","","","2005-01-15","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-3호","Pro TOL3","동문과학상사","","","2005-02-07","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-4호","ST-2000","십자성마을회(주)","","","2005-06-28","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-5호","7082TURB","(주)동신아이피씨","","","2005-07-06","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2005-2호","9180/Amp, 19180=A=0411","(주)한국플루크","","","2005-07-12","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2005-3호","EcoSyS2005 RC","(주)팬지아 21","","","2005-07-14","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2005-4호","SOWA RC500","(주)이스텍","","","2005-07-19","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-6호","TB750G","한국요꼬가와전기(주)","","","2005-08-17","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-7호","WTM-500","(주)노바바이오그린텍","","","2005-10-07","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2005-8호","A15/76","(주)원하이테크","","","2005-11-22","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2006-1호","T100","(주)이플러스티","","","2006-05-22","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-1호","Q45H162","(주)원하이테크","","","2006-06-01","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-3호","CLF-101","유림상사","","","2006-07-25","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-4호","CS2","(주)그린텍아이엔씨","","","2006-08-07","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-5호","CCM223","(주)그린텍아이엔씨","","","2006-08-07","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-6호","SRC-2000","십자성마을회","","","2006-10-02","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-7호","DWA-3000A","대윤계기산업(주)","","","2006-11-22","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2007-1호","CD-36D","유림상사","","","2007-01-26","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2007-2호","CLX","동문과학상사","","","2007-02-23","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2007-3호","OCM223/OCS140/OCA250","(주)평보싸이언스","","","2007-06-13","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2007-1호","TU 7685","온라인인스트루먼트","","","2007-07-02","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2007-4호","RC400G","한국요꼬가와전기(주)","","","2007-07-31","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2008-11호","EcoSys Turbidity","(주)팬지아이십일","","","2008-03-07","만료","유효기간 만료"],["drink","잔류염소","제DWMS-MULTI-2008-11호","MWA4-70(S)","유림테크(주)","","","2008-06-23","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2008-11호","SC 100, 9184sc Ampero.TFC","(주)동신아이피씨","","","2008-07-01","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2008-12호","TURBY 2100","(주)휴마스","","","2008-08-01","만료","유효기간 만료"],["drink","잔류염소","제DWMS-MULTI-2008-12호","SC 1000, 1720E turbidimeter, 9184sc Ampero.HOCL","(주)동신아이피씨","","","2008-08-13","만료","유효기간 만료"],["drink","잔류염소","제DWMS-MULTI-2008-13호","NANOCHEM Multi, NTS-T1, NRS-R1","(주)나노하이텍","","","2008-10-30","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2008-13호","sc 100, Surface Scatter 7sc","(주)한국플루크","","","2008-12-22","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2009-1호","AquaScat WTM","(주)노바바이오그린텍","","","2009-03-04","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2009-1호","HG702","(주)나노하이텍","","","2009-04-10","만료","유효기간 만료"],["drink","잔류염소","제DWMS-MULTI-2009-1호","i-water Multi, EcoSEN-TB, EcoSEN-RC","(주)팬지아21","","","2009-09-08","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2009-2호","DEPOLOX 3PLUS","(주)동방수기","","","2009-11-23","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2009-2호","DWA-3000A-TBD, TURB-900","대윤계기산업(주)","","","2009-12-07","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2010-1호","CLF-1610","유림상사","","","2010-04-13","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2010-2호","CL 4000","(주)휴마스","","","2010-06-01","만료","유효기간 만료"],["drink","잔류염소","제DWMS-MULTI-2010-1호","MWB4-70","유림테크(주)","","","2010-06-08","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2010-1호","DYLT-MT01(지시변환부), DYLT-MT02(탁도검출부)","동양하이테크산업주식회사","","","2010-06-14","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2010-2호","sc100(지시변환부), FilterTrak 660scTM(탁도검출부)","(주)동신아이피씨","","","2010-08-18","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2010-3호","EcoSyS RC","(주)팬지아 21","","","2010-08-26","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2010-3호","Turbimax CUE22","한국엔드레스하우저(주)","","","2010-11-02","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2010-4호","Stamolys CA71CL","한국엔드레스하우저(주)","","","2010-11-02","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2011-1호","MPS Turbidity","비엘프로세스(주)","","","2011-04-14","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2011-1호","MPS Cl2","비엘프로세스(주)","","","2011-04-14","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2011-2호","HAMPS-702(지시변환부), 702-TU(탁도검출부)","한국바이오시스템(주)","","","2011-04-19","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2011-2호","HAMPS-702(지시변환부), 702-CL(잔류염소검출부)","한국바이오시스템(주)","","","2011-04-19","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2011-3호","sc 100 (지시변환부), CLF10sc(검출부)","(주)한국플루크","","","2011-05-23","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2011-3호","TUF-1600","유림테크","","","2011-07-15","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2011-4호","sc 200 (지시변환부), CLF10sc(검출부)","(주)한국플루크","","","2011-11-11","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2012-1호","TUF-1690","유림테크","","","2012-01-04","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2012-2호","TD-2000","동문이엔티(주)","","","2012-04-04","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2012-3호","AMI Turbiwell","스완아나리티칼코리아","","","2012-08-14","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2012-4호","CUBE-TU1000","(주)다올이엔지","","","2012-11-01","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2012-1호","AMI Trides","SWAN ANALYTICAL INSTRUMENTS","","","2012-12-17","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2013-1호","Aqua2000","(주)썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2013-01-11","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2013-1호","Aqua2000","(주)썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2013-01-11","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2013-2호","RC-5000(지시변환부), CS2-A(검출부)","한창기전(주)","한창기전㈜","대한민국","2013-01-29","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2013-3호","SC 1000(지시변환부),CLF10 sc(검출부)","(주)한국플루크","HACH Company","미국","2013-03-05","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2013-2 호","sc 200(지시․변환부),1720Esc(검출부)","(주)한국플루크","HACH Company","미국","2013-05-07","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2013-3 호","TC-5000(지시․ 변환부), HTS-1(검출부)","한창기전(주)","한창기전㈜","대한민국","2013-05-29","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2013-4 호","SC1000(지시․ 변환부), 1720E sc(검출부)","(주)한국플루크","HACH Company","미국","2013-06-24","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2013-5호","CUBE-TU1000A","(주)다올이엔지","㈜다올이엔지","대한민국","2013-10-24","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2013-4호","Multi-5000(지시․변환부),CS2-A(검출부)","한창기전(주)","한창기전㈜","대한민국","2013-11-14","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2014-1호","CLF-1600","유림테크(주)","TOA-DKK CORPORATION","일본","2014-01-09","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2014-1호","AP38D(지시변환부)/Aqua2000-LT(검출부)","(주)썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2014-04-01","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2014-2호","Aqua Catch SLC_WN_3000(지시변환부)/TU_D201(검출부)","(주)과학기술분석센터","㈜과학기술분석센터","대한민국","2014-06-11","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2014-3호","Mul-5000(지시변환부)/HTS-1(검출부)","한창기전(주)","한창기전㈜","대한민국","2014-08-19","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2014-4호","HU-200TB(지시변환부),SS-120(검출부)","(주)호리바코리아","HORIBA Ltd.","일본","2014-11-04","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2015-1호","CUBE-2000(지시․변환부)/CUBE-CLS(검출부)","(주)다올이엔지","(주)다올이엔지","대한민국","2015-03-23","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2015-2호","MU-5000(지시변환부)/MU-5000C(검출부)","㈜피앤아이휴먼코리아","㈜피앤아이휴먼코리아","대한민국","2015-04-24","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2015-1호","Aqua2000(지시변환부)/Aqua2000-4T(검출부)","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2015-07-03","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2015-3호","CUBE-CL1000(지시변환부)/CUBE-CLS1000(검출부)","㈜다올이엔지","㈜다올이엔지","대한민국","2015-08-17","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2015-2호","Turby-2100P(지시변환부)/Turby2100PS(검출부)","㈜휴마스","㈜휴마스","대한민국","2015-08-17","만료","유효기간 만료"],["drink","탁도","제DWMS-TM-2015-3호","SC200(지시변환부)/ULTRATURB plus(검출부)","㈜한국플루크","HACH COMPANY","미국","2015-10-22","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2016-1호","AP38D(지시변환부)/Aqua2000-FCL(검출부)","㈜썬텍엔지니어링","(주)썬텍엔지니어링","대한민국","2016-06-10","만료","유효기간 만료"],["drink","잔류염소","제DWMS-CM-2006-2호","CL 17","한국플루크","HACH Company","미국","2016-07-28","만료","유효기간 만료, 변경(2006.07.25)"],["drink","잔류염소","제DWMS-CM-2017-1호","AMI Codes-II","㈜스완아나리티칼코리아","Swan Analytical Instruments","스위스","2017-01-03","유효",""],["drink","탁도","제DWMS-TM-2017-1호","MTU 2000","㈜동서라인텍","㈜동서라인텍","대한민국","2017-03-31","유효",""],["drink","탁도","제DWMS-TM-2017-2호","Aqua2000-5n","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2017-05-04","유효",""],["drink","잔류염소","제DWMS-CM-2017-2호","Aqua2000-5n","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2017-05-04","유효",""],["drink","잔류염소","제DWMS-CM-2017-3호","CWM-160E(S)/CLRO161","유림테크㈜","유림테크㈜","일본","2017-05-22","유효",""],["drink","잔류염소","제DWMS-CM-2017-4호","700M/Depolox 5E","이보쿠아워터테크놀로지스피티이리미티드한국지점","Wallace&TiernanⓇ,Evoqua Water Technologies","독일","2017-07-11","유효",""],["drink","탁도","제DWMS-TM-2018-1호","Aqua2000-5x","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2018-02-27","유효",""],["drink","탁도","제DWMS-TM-2018-2호","TU90(검출부)/UCX(지시변환부)","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2018-04-05","유효",""],["drink","탁도","제DWMS-TM-2018-3호","Aqua2000-i5","㈜썬텍엔지니어링","㈜썬텍엔지니어링","대한민국","2018-07-09","유효",""],["drink","잔류염소","제DWMS-CM-2018-3호","CLX","동문이엔티㈜","HF Scientific Inc.","미국","2018-07-26","유효",""],["drink","잔류염소","제DWMS-CM-2018-4호","HR-200RT(지시변환부)/RA-30(검출부)","호리바코리아㈜","HORIBA Ltd.","일본","2018-08-21","유효",""],["drink","잔류염소","제DWMS-CM-2019-1호","FC400G-64*A","한국요꼬가와전기㈜","Yokogawa Electric Corporation","일본","2019-07-12","유효",""],["drink","탁도","제DWMS-TM-2019-1호","TB-3000(지시/변환부)/GTBS-S1(검출부)","㈜그린플로우","㈜그린플로우","대한민국","2019-09-04","유효",""],["drink","잔류염소","제DWMS-CM-2019-2호","RC-3000(지시/변환부)/GRCS-S1(검출부)","㈜그린플로우","㈜그린플로우","대한민국","2019-09-04","유효",""],["drink","탁도","제DWMS-TM-2019-2호","TB750G","한국요꼬가와전기㈜","Yokogawa Electric Corporation","일본","2019-09-20","유효",""],["drink","탁도","제DWMS-TM-2020-1호","DWS-7000B-TBD","대윤계기산업㈜","대윤계기산업㈜","대한민국","2020-01-07","유효",""],["drink","잔류염소","제DWMS-CM-2020-1호","sc200(지시/변환부)/CL17 sc(검출부)","하크코리아 유한회사","HACH Company","미국","2020-03-31","유효",""],["drink","잔류염소","제DWMS-CM-2020-2호","RC-7000(지시/변환부)/KRCS-S1(검출부)","주식회사 케이엠콘트롤","주식회사 케이엠콘트롤","대한민국","2020-04-21","유효",""],["drink","탁도","제DWMS-TM-2020-2호","TC-7000(지시변환부)/KTBS-S1(검출부)","주식회사 케이엠콘트롤","주식회사 케이엠콘트롤","대한민국","2020-08-05","유효",""],["drink","탁도","제DWMS-TM-2020-3호","TC-Mi","마루테크 주식회사","OPTEX","일본","2020-08-06","유효",""],["drink","잔류염소","제DWMS-CM-2020-3호","Mul-5000(지시변환부)/CS2-A(검출부)","한창기전㈜","한창기전㈜","대한민국","2020-09-02","유효",""],["drink","잔류염소","제DWMS-CM-2020-4호","CL 4500","㈜휴마스","㈜휴마스","대한민국","2020-09-23","유효",""],["drink","탁도","제DWMS-TM-2020-4호","DWS-9000B(지시변환부)/TBD-9000(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2020-11-17","유효",""],["drink","잔류염소","제DWMS-CM-2020-5호","DWS-9000B(지시변환부)/RC-9000(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2020-11-17","유효",""],["drink","탁도","제DWMS-TM-2021-1호","TUF-1600(S)","유림테크㈜","DKK-TOA CORPORATION","일본","2021-01-26","유효",""],["drink","탁도","제DWMS-TM-2021-2호","HU-200TB-W(KC)(지시변환부)/SS-120-W(검출부)","호리바코리아㈜","HORIBA","일본","2021-02-05","유효",""],["drink","잔류염소","제DWMS-CM-2021-1호","ATW-300, 3440","에이티티 주식회사","에이티티 주식회사","지시부(한국), 검출부(일본)","2021-04-12","유효",""],["drink","탁도","제DWMS-TM-2021-3호","ATW-300","에이티티 주식회사","에이티티 주식회사","지시부(한국), 검출부(일본)","2021-04-12","유효",""],["drink","탁도","제DWMS-TM-2021-4호","ATW-300C","에이티티 주식회사","에이티티 주식회사","지시부(한국), 검출부(일본)","2021-04-12","유효",""],["drink","탁도","제DWMS-TM-2021-5호","SC200(지시변환부)/1720E(검출부)","하크코리아 유한회사","HACH Company","지시부(태국), 검출부(미국)","2021-04-14","유효",""],["drink","탁도","제DWMS-TM-2021-6호","SC200(지시변환부)/Ultraturb Seawater sc(검출부)","하크코리아 유한회사","HACH Company","지시부(태국), 검출부(독일)","2021-07-28","유효",""],["drink","탁도","제DWMS-TM-2021-7호","WC100(지시변환부)/WTU01A(검출부)","원테크","원테크","대한민국","2021-09-13","유효",""],["drink","잔류염소","제 DWMS-CM-2021-2호","FLXA402T(지시변환부)/FC800D(검출부)","한국요꼬가와전기㈜","Yokogawa Electric Corporation","일본","2021-12-30","유효",""],["drink","탁도","제DWMS-TM-2022-1호","AQS-100TU","주식회사 과학기술분석센타","주식회사 과학기술분석센타","대한민국","2022-01-26","유효",""],["drink","탁도","제DWMS-TM-2022-2호","FLXA402T(지시변환부)/TB820D(검출부)","한국요꼬가와전기㈜","Yokogawa Electric Corporation","일본","2022-04-18","유효",""],["drink","탁도","제DWMS-TM-2022-3호","MCA-21/TBS-01","㈜문아이앤시","㈜문아이앤시","대한민국","2022-04-27","유효",""],["drink","탁도","제DWMS-TM-2022-4호","Multi Plus(지시변환부)/NH-7200(검출부)","㈜나노하이텍","㈜나노하이텍","대한민국","2022-06-07","유효",""],["drink","탁도","제DWMS-TM-2022-5호","MWB4-70(T)","유림테크㈜","DKK-TOA CORPORATION","일본","2022-07-19","유효",""],["drink","잔류염소","제DWMS-CM-2022-1호","MWB4-70(C)","유림테크㈜","DKK-TOA CORPORATION","일본","2022-07-19","유효",""],["drink","잔류염소","제DWMS-CM-2022-2호","WC100(지시변환부)/WTL-11(검출부)","원테크","원테크","대한민국","2022-08-19","유효",""],["drink","잔류염소","제 DWMS-CM-2022-3호","DWS-7100B-RC(지시변환부), RC-7100(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2022-10-31","유효",""],["drink","탁도","제 DWMS-TM-2022-6호","DWS-7100B-TBD(지시변환부), TBD-7100(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2022-10-31","유효",""],["drink","탁도","제DWMS-TM-2022-7호","SC4500(지시변환부), 1720E(검출부)","하크코리아 유한회사","Hach Company","지시변환부(스위스),검출부(미국)","2022-12-19","유효",""],["drink","탁도","제DWMS-TM-2023-2호","SC4500(지시변환부)/1720E(검출부)","하크코리아 유한회사","Hach Company","지시변환부(독일), 검출부(미국)","2023-05-10","유효",""],["drink","탁도","제DWMS-TM-2023-3호","RSX431 TB","알엔에스랩","알엔에스랩","대한민국","2023-09-04","유효",""],["drink","잔류염소","제DWMS-CM-2023-1호","HAMT-4000(지시변환부)/HAS23-CL(검출부)","㈜에이치코비","㈜에이치코비","대한민국","2023-10-16","유효",""],["drink","탁도","제DWMS-TM-2023-4호","HAMT-4000(지시변환부)/HAS70-012-N1-B(검출부)","㈜에이치코비","㈜에이치코비","대한민국","2023-10-16","유효",""],["drink","탁도","제DWMS-TM-2023-5호","WBTU10(검출부)/WBSC10(지시변환부)","(주)워터비","(주)워터비","대한민국","2023-12-05","유효",""],["drink","잔류염소","제 DWMS-CM-2024-1호","PCL-615","피씨에스 주식회사","피씨에스주식회사","대한민국","2024-01-08","유효",""],["drink","탁도","제DWMS-TM-2024-1호","TB-7800(지시변환부)/HITEC-T-7(검출부)","코리아하이텍","코리아하이텍","대한민국","2024-02-07","유효",""],["drink","잔류염소","제DWMS-CM-2024-2호","SC200(지시변환부)/CL17sc(검출부)","하크코리아 유한회사","HACH COMPANY","지시변환부(태국),검출부(미국)","2024-02-14","유효",""],["drink","잔류염소","제DWMS-CM-2024-3호","SC4500(지시변환부)/CL17sc(검출부)","하크코리아 유한회사","HACH COMPANY","지시변환부(독일),검출부(미국)","2024-02-26","유효",""],["drink","잔류염소","제DWMS-CM-2024-4호","RC-6000(지시변환부)/CS2-S1(검출부)","한창기전㈜","한창기전㈜","대한민국","2024-03-18","유효",""],["drink","탁도","제DWMS-TM-2024-2호","TC-6000(지시변환부)/HTS-S1(검출부)","한창기전㈜","한창기전㈜","대한민국","2024-03-18","유효",""],["drink","탁도","제DWMS-TM-2024-3호","HM4500(지시변환부)/TURBY2100PSR(검출부)","(주)휴마스","(주)휴마스","대한민국","2024-04-05","유효",""],["drink","잔류염소","제DWMS-CM-2024-5호","WBSC10(지시변환부)/WBFC10(검출부)","주식회사 워터비","주식회사 워터비","대한민국","2024-04-17","유효",""],["drink","잔류염소","제DWMS-CM-2024-6호","MCA-21(지시변환부)/CLS-01(검출부)","(주)문아이앤시","(주)문아이앤시","대한민국","2024-07-10","유효",""],["drink","잔류염소","제DWMS-CM-2024-7호","Aqua2000-6P(지시변환부)/CL-M(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2024-12-13","유효",""],["drink","탁도","제DWMS-TM-2024-4호","Aqua2000-6P(지시변환부)/TU-M(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2024-12-13","유효",""],["drink","잔류염소","제DWMS-CM-2024-8호","HM4500(지시변환부)/CL4500R(검출부)","㈜휴마스","㈜휴마스","대한민국","2024-12-10","유효",""],["drink","잔류염소","제DWMS-CM-2025-1호","Aqua2000-FCL+ (검출부)/UCX (지시변환부)","블루센 주식회사","블루센 주식회사","대한민국","2025-01-07","유효",""],["drink","탁도","제DWMS-TM-2025-1호","Aqua2000-TU90+(검출부)/UCX(지시변환부)","블루센 주식회사","블루센 주식회사","대한민국","2025-01-07","유효",""],["drink","잔류염소","제DWMS-CM-2025-2호","Aqua2000-5P (지시변환부)/CL-M (검출부)","블루센 주식회사","블루센 주식회사","대한민국","2025-01-17","유효",""],["drink","탁도","제DWMS-TM-2025-2호","Aqua2000-5P(지시변환부)/TU-M(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2025-01-17","유효",""],["drink","탁도","제DWMS-TM-2025-3호","DWS-7100B-STBD(지시변환부)/STBD-7100(검출부)","대윤계기산업㈜","대윤계기산업㈜","대한민국","2025-02-20","유효",""],["drink","잔류염소","제DWMS-CM-2018-1호","Aqua2000-5x","블루센 주식회사","블루센 주식회사","대한민국","2025-02-20","유효","변경(2018.02.27)"],["drink","잔류염소","제DWMS-CM-2018-2호","Aqua2000-i5","블루센 주식회사","블루센 주식회사","대한민국","2025-02-20","유효","변경(2018.07.09)"],["drink","탁도","제DWMS-TM-2025-4호","SC4500(지시변환부)/1720E(검출부)","하크코리아 유한회사","HACH COMPANY","독일/중국","2025-03-24","유효",""],["drink","탁도","제DWMS-TM-2025-5호","HTB-200(지시변환부)/SS-120-W(검출부)","(주)에이치엠티","㈜에이치엠티/HORIBA","대한민국/일본","2025-03-24","유효",""],["drink","탁도","제DWMS-TM-2025-6호","TSC-50(지시변환부)/IQ-50(검출부)","주식회사 더웨이브톡","㈜더웨이브톡","대한민국","2025-04-03","유효",""],["drink","탁도","제DWMS-TM-2025-7호","SC4500(지시변환부)/1720E(검출부)","하크코리아 유한회사","HACH COMPANY","중국","2025-05-14","유효",""],["drink","잔류염소","제DWMS-CM-2025-3호","CM442 (지시변환부)/CCS51E (검출부)","한국엔드레스하우저주식회사","Endress+Hauser","독일","2025-05-27","유효",""],["drink","탁도","제DWMS-TM-2025-8호","PMC100(지시변환부)/TURP05(검출부)","프로미넌트코리아㈜","프로미넌트 차이나","중국","2025-06-26","유효",""],["drink","탁도","제DWMS-TM-2025-9호","J-TC1000(지시변환부)/JTS-S1(검출부)","정은엔텍","정은엔텍","대한민국","2025-07-21","유효",""],["drink","탁도","제DWMS-TM-2025-10호","Aqua2000-TU90+C(지시변환부)/TU-S(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2025-08-11","유효",""],["drink","잔류염소","제DWMS-CM-2025-4호","ECO::WATCH RTU-A(지시변환부)/RCS-U(검출부)","동문이엔티㈜","동문이엔티㈜","대한민국","2025-08-14","유효",""],["drink","탁도","제DWMS-TM-2025-11호","ECO::WATCH RTU-A(지시변환부)/TUS-U(검출부)","동문이엔티㈜","동문이엔티㈜","대한민국","2025-08-14","유효",""],["drink","탁도","제DWMS-TM-2025-12호","Turby-2100P(지시변환부)/Turby-2100PS(검출부)","(주)휴마스","(주)휴마스","대한민국","2025-08-18","유효",""],["drink","탁도","제DWMS-TM-2025-13호","SC1000(지시변환부)/1720E(검출부)","하크코리아 유한회사","HACH COMPANY","독일(지시변환부)/미국(검출부)","2025-09-10","유효",""],["drink","탁도","제DWMS-TM-2025-14호","TC-7000(지시변환부)/HTS-S2(검출부)","한창기전㈜","한창기전㈜","대한민국","2025-12-18","유효",""],["drink","잔류염소","제DWMS-CM-2026-1호","PURE W(지시변환부)/PURE CL(검출부)","(주)에이치에스씨엠티","(주)에이치에스씨엠티","대한민국","2026-02-09","유효",""],["drink","탁도","제DWMS-TM-2026-1호","PURE W(지시변환부)/PURE TU(검출부)","(주)에이치에스씨엠티","(주)에이치에스씨엠티","대한민국","2026-02-09","유효",""],["drink","탁도","제DWMS-TM-2023-1호","FLXA402T(지시변환부)/TB830D(검출부)","한국요꼬가와전기㈜","Yokogawa Electric Corporation","싱가포르(지시변환부)/일본(검출부)","2026-03-18","유효","변경(2023.03.06)"],["drink","잔류염소","제DWMS-CM-2026-2호","Aqua2000-ACL(지시변환부)/UCX(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2026-04-27","유효",""],["drink","잔류염소","제DWMS-CM-2026-3호","UCX(지시변환부)/Aqua2000-FCL+P(검출부)","블루센 주식회사","블루센 주식회사","대한민국","2026-04-28","유효",""],["drink","탁도","제DWMS-TM-2026-2호","RSX432C(지시변환부)/RSX432TU(검출부)","(주)알앤에스랩","(주)알앤에스랩","대한민국","2026-05-08","유효",""],["drink","잔류염소","제DWMS-CM-2026-4호","RSX432C(지시변환부)/RSX432FC(검출부)","(주)알앤에스랩","(주)알앤에스랩","대한민국","2026-05-08","유효",""],["drink","탁도","제DWMS-TM-2026-3호","AMI Turbiwell(지시변환부)/Swansensor Turbiwell 7027(검출부)","(주)스완아나리티칼코리아","SWAN Analytical Instruments","스위스","2026-05-22","유효",""],["drink","잔류염소","제DWMS-CM-2026-5호","WBE1100-MS(지시변환부)/RC-1100(검출부)","(주)우보환경시스템","(주)우보환경시스템","대한민국","2026-06-17","유효",""],["drink","잔류염소","제DWMS-CM-2026-6호","J-RC1000, JRC-S2","정은엔텍","정은엔텍","대한민국","2026-08-06","유효",""],["drink","탁도","제DWMS-TM-2025-4호-1","SC4500, 1720E","하크코리아 유한회사","HACH COMPANY","독일, 중국","2026-09-01","유효","파생(2025-03-24)"],["drink","탁도","제DWMS-TM-2025-7호-1","SC4500, 1720E","하크코리아 유한회사","HACH COMPANY","중국","2026-09-01","유효","파생(2025-05-14)"]]}</script>
+<script>
+/* 정도검사 Raw data 계산 엔진 — 국립환경과학원 고시 제2026-30호 기준 엑셀 양식(2026.07.27)을 그대로 옮김 */
+const CalcEngine=(function(){
+const num=v=>{ if(v===""||v==null) return NaN; const n=typeof v==="number"?v:parseFloat(String(v).replace(/,/g,"")); return n; };
+const ok=a=>a.every(x=>Number.isFinite(x));
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{ const m=avg(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1)); };
+const R=x=>Math.round(x*1e10)/1e10;
+const F=(k,label)=>({k,label});
+const seq=(p,n)=>Array.from({length:n},(_,i)=>F(p+"-"+(i+1),p+" - "+(i+1)));
+
+function drift(id,name,desc,before,after,n,limit,mode,unit){
+  return {id,name,desc,fields:[...seq(before,n),...seq(after,n)],crit:mode==="pct"?limit.toFixed(1)+" % 이하":limit.toFixed(2)+" "+unit+" 이하",
+    calc(v,c){ const b=seq(before,n).map(f=>num(v[f.k])), a=seq(after,n).map(f=>num(v[f.k]));
+      if(!ok(b)||!ok(a)) return null; const ba=avg(b), aa=avg(a);
+      const val=mode==="pct"? R(Math.abs(aa-ba)/c.range*100) : R(Math.abs(aa-ba));
+      return {val,unit:mode==="pct"?"%":unit,pass:val<=limit,rows:[[before+" AVE",ba],[after+" AVE",aa]]}; } };
+}
+function repeat(limit,mode,unit){
+  const fs=[F("Z1","Z1"),F("S1","S1"),F("Z2","Z2"),F("S2","S2"),F("Z3","Z3"),F("S3","S3")];
+  return {id:"rep",name:"반복성",desc:"제로·스팬용액을 3회 반복 측정한 표준편차"+(mode==="pct"?"를 최대 측정범위로 나눈 값":" 중 큰 값"),fields:fs,
+    crit:mode==="pct"?limit.toFixed(1)+" % 이하":unit+" "+limit.toFixed(2)+" 이하",
+    calc(v,c){ const z=["Z1","Z2","Z3"].map(k=>num(v[k])), s=["S1","S2","S3"].map(k=>num(v[k])); if(!ok(z)||!ok(s)) return null;
+      const zs=sd(z), ss=sd(s), mx=Math.max(zs,ss); const val=mode==="pct"?R(mx/c.range*100):R(mx);
+      return {val,unit:mode==="pct"?"%":unit,pass:val<=limit,rows:[["ZSD",zs],["SSD",ss]]}; } };
+}
+function repeatSpan(limit,unit){
+  return {id:"rep",name:"반복성",desc:"스팬용액 측정 후 센서를 대기에 노출, 다시 측정하기를 5분 이상 간격으로 3회 반복한 값의 표준편차",
+    fields:[F("S1","S1"),F("S2","S2"),F("S3","S3")],crit:limit.toFixed(2)+" "+unit+" 이하",
+    calc(v){ const s=["S1","S2","S3"].map(k=>num(v[k])); if(!ok(s)) return null; const val=R(sd(s)); return {val,unit,pass:val<=limit,rows:[["평균",avg(s)]]}; } };
+}
+function linear(n,crFactor,desc){
+  const fs=n===1?[F("MS","MS")]:seq("M",n);
+  return {id:"lin",name:"직선성",desc,needsCr:true,crFactor,fields:fs,crit:"± 5.0 % 이하",
+    calc(v,c){ const m=fs.map(f=>num(v[f.k])), cr=num(c.cr); if(!ok(m)||!Number.isFinite(cr)||cr===0) return null;
+      const ma=avg(m), val=R((ma-cr)/cr*100); return {val,unit:"%",pass:Math.abs(val)<=5,rows:n>1?[["MAVE",ma],["주입농도 Cr",cr]]:[["주입농도 Cr",cr]]}; } };
+}
+function linearPH(){
+  const L=[["4",4,"pH 4.00"],["7",7,"pH 7.00"],["10",10,"pH 10.0"]];
+  return {id:"lin",name:"직선성",desc:"pH 4.00, 7.00, 10.0 용액을 차례로 주입해 각 3회 측정한 평균과 기준값의 오차",
+    fields:L.flatMap(([k,,lb])=>[1,2,3].map(i=>F("p"+k+"-"+i,lb+" - "+i))),crit:"pH ± 0.10 이내",
+    calc(v){ const rows=[], errs=[]; for(const [k,ref,lb] of L){ const a=[1,2,3].map(i=>num(v["p"+k+"-"+i])); if(!ok(a)) return null; const m=avg(a); const e=R(m-ref); rows.push([lb+" AVE (오차 "+fmt(e,3)+")",m]); errs.push(e); }
+      const worst=errs.reduce((w,e)=>Math.abs(e)>Math.abs(w)?e:w,0); return {val:worst,unit:"pH (최대 오차)",pass:Math.max(...errs.map(Math.abs))<=0.1,rows}; } };
+}
+function response(limit,unit,label,desc,skippable){
+  return {id:"resp",name:"응답시간",desc,fields:[F("t",label+" ("+unit+")")],crit:limit+" "+unit+" 이하",skippable,
+    calc(v){ const t=num(v.t); if(!Number.isFinite(t)) return null; return {val:t,unit,pass:t<=limit,rows:[]}; } };
+}
+function tempPH(){
+  const T=[[10,4],[15,4],[20,4],[25,4.01],[30,4.01]];
+  return {id:"temp",name:"온도보상시험",desc:"스팬용액(pH 4)에 센서를 담그고 10~30 ℃ 사이 5 ℃ 간격으로 측정한 값과 기준값의 오차",
+    fields:T.map(([t])=>F("t"+t,"pH 4 · "+t+" ℃")),crit:"pH ± 0.20 이내",
+    calc(v){ const e=[], rows=[]; for(const [t,ref] of T){ const x=num(v["t"+t]); if(!Number.isFinite(x)) return null; const d=R(x-ref); e.push(d); rows.push([t+" ℃ 오차 (기준 "+ref+")",d]); }
+      const worst=e.reduce((w,x)=>Math.abs(x)>Math.abs(w)?x:w,0); return {val:worst,unit:"pH (최대 오차)",pass:Math.max(...e.map(Math.abs))<=0.2,rows}; } };
+}
+function tempDO(){
+  return {id:"temp",name:"온도보상시험",desc:"20 ℃, 30 ℃에서 5분 간격으로 3회 측정한 평균과 기준값(Cr)의 차",
+    fields:[...[1,2,3].map(i=>F("a"+i,"20 ℃ - "+i)),...[1,2,3].map(i=>F("b"+i,"30 ℃ - "+i))],crit:"± 0.30 mg/L 이하",
+    params:[{k:"cr20",label:"Cr 20 ℃ (mg/L)",def:9.092},{k:"cr30",label:"Cr 30 ℃ (mg/L)",def:7.559}],
+    calc(v,c){ const a=[1,2,3].map(i=>num(v["a"+i])), b=[1,2,3].map(i=>num(v["b"+i])); if(!ok(a)||!ok(b)) return null;
+      const r20=num(c.cr20??9.092), r30=num(c.cr30??7.559); const e1=R(avg(a)-r20), e2=R(avg(b)-r30);
+      const worst=Math.abs(e1)>=Math.abs(e2)?e1:e2; return {val:worst,unit:"mg/L (최대 차)",pass:Math.max(Math.abs(e1),Math.abs(e2))<=0.3,rows:[["Ci 20 ℃",avg(a)],["20 ℃ 차",e1],["Ci 30 ℃",avg(b)],["30 ℃ 차",e2]]}; } };
+}
+const FIELD_FS=[F("A1-1","A1-1 (주시험법)"),F("A1-2","A1-2 (주시험법)"),F("C1","C1 (측정기)"),F("A2-1","A2-1 (주시험법)"),F("A2-2","A2-2 (주시험법)"),F("C2","C2 (측정기)")];
+function fieldVals(v){ const g=k=>num(v[k]); const A1=[g("A1-1"),g("A1-2")], A2=[g("A2-1"),g("A2-2")], C1=g("C1"), C2=g("C2");
+  if(!ok([...A1,...A2,C1,C2])) return null; const a1=avg(A1), a2=avg(A2); return {a1,a2,F1:Math.abs(a1-C1),F2:Math.abs(a2-C2),all:avg([...A1,...A2])}; }
+function field(thr,inclusive,mgLim,pctLim,emission){
+  return {id:"field",name:"현장적용계수시험",desc:"측정기 측정값(C)과 주시험방법 결과 평균(A)의 차이 (시료 2개)",fields:FIELD_FS,needsE:!!emission,
+        crit:emission?(mgLim+" mg/L 이하 · 주시험법 대비 "+pctLim+" % 이하 · 배출허용기준 대비 "+pctLim+" % 이하 (세 가지 모두 계산)")
+                 :"평균 "+thr+" mg/L "+(inclusive?"이하":"미만")+": "+mgLim+" mg/L 이하 / 그 이상: "+pctLim+" % 이하",
+    calc(v,c){ const x=fieldVals(v); if(!x) return null;
+      const mg=R((x.F1+x.F2)/2), pct=R(((x.F1/x.a1)+(x.F2/x.a2))/2*100);
+      const low=inclusive?x.all<=thr:x.all<thr;
+      const pm=Math.abs(mg)<=mgLim, pp=Math.abs(pct)<=pctLim;
+      const J=t=>t?" 적합":" 부적합";
+      if(!emission){
+        return {val:low?mg:pct,unit:low?"mg/L":"%",pass:low?pm:pp,
+          rows:[["F1",x.F1],["F2",x.F2],["현장적용계수 (mg/L)"+(low?" ← 적용":""),mg],["현장적용계수 (%)"+(!low?" ← 적용":""),pct]],
+          note:"적용 기준: 주시험법 평균 "+fmt(x.all,4)+" mg/L → "+(low?thr+" mg/L "+(inclusive?"이하":"미만"):thr+" mg/L "+(inclusive?"초과":"이상"))}; }
+      const E=num(c.E), hasE=Number.isFinite(E)&&E>0, pe=hasE?R(((x.F1/E)+(x.F2/E))/2*100):NaN, pE=hasE?Math.abs(pe)<=pctLim:null;
+      const judg=[["mg","① mg/L 기준 ("+mgLim+" 이하)",mg,"mg/L",pm],["pct","② 주시험법 대비 % ("+pctLim+" 이하)",pct,"%",pp],["emis","③ 배출허용기준 대비 % ("+pctLim+" 이하)",pe,"%",pE]];
+      const passJ=judg.filter(j=>j[4]===true), sel=passJ[0]||judg[0];
+      return {val:sel[2],unit:sel[3],pass:passJ.length>0,
+        rows:[["F1",x.F1],["F2",x.F2]],
+        judgments:judg.map(j=>({key:j[0],label:j[1],val:j[2],unit:j[3],pass:j[4],used:passJ.length>0&&j[4]===true})),
+        note:"셋 중 하나라도 적합이면 적합"+(hasE?"":" · 배출허용기준을 입력하면 ③도 계산됩니다")}; } };
+}
+function fieldPH(){
+  return {id:"field",name:"현장적용계수시험",desc:"측정기 측정값과 주시험방법 평균값 차이의 절대값 (시료 2개)",fields:FIELD_FS,crit:"pH 0.2 이하",
+    calc(v){ const x=fieldVals(v); if(!x) return null; const val=R((x.F1+x.F2)/2); return {val,unit:"pH",pass:Math.abs(val)<=0.2,rows:[["F1",x.F1],["F2",x.F2]]}; } };
+}
+function fmt(x,d){ if(!Number.isFinite(x)) return "-"; return (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); }
+
+const W_DRIFT=(t,iv)=>[drift("zd","제로드리프트",t+" 후 제로용액을 "+iv+" 간격으로 2회 측정한 평균과 초기 2회 평균 차의 절대값을 측정범위로 나눈 값","Z0","Z4",2,5,"pct"),
+                      drift("sd","스팬드리프트",t+" 후 스팬용액을 "+iv+" 간격으로 2회 측정한 평균과 초기 2회 평균 차의 절대값을 측정범위로 나눈 값","S0","S4",2,5,"pct")];
+const D_DRIFT=[drift("zd","제로드리프트","2시간 후 제로용액을 5분 이상 간격으로 2회 측정한 평균과 초기 2회 평균 차의 절대값을 측정범위로 나눈 값","Z0","Z4",2,3,"pct"),
+               drift("sd","스팬드리프트","2시간 후 스팬용액을 5분 이상 간격으로 2회 측정한 평균과 초기 2회 평균 차의 절대값을 측정범위로 나눈 값","S0","S4",2,3,"pct")];
+const LIN45="측정범위의 (45 ± 5) % 부근 농도를 주입해 3회 이상 측정한 평균을 주입농도와 비교";
+const SPECS={
+  "탁도":{cat:"drink",unit:"NTU",range:10,method:"광산란법",tests:[...D_DRIFT,repeat(2,"pct"),linear(1,0.5,"스팬용액의 (50 ± 5) % 부근 농도를 주입해 측정한 값을 주입농도와 비교"),
+          response(600,"초","Z → S","제로용액 측정 후 스팬용액을 주입해 90 % 농도에 도달할 때까지 걸린 시간")]},
+  "잔류염소":{cat:"drink",unit:"mg/L",range:2,method:"",tests:[...D_DRIFT,repeat(2,"pct"),linear(1,0.5,"스팬용액의 (50 ± 5) % 부근 농도를 주입해 측정한 값을 주입농도와 비교"),
+          response(120,"초","Z → S","제로용액 측정 후 스팬용액을 주입해 90 % 농도에 도달할 때까지 걸린 시간 (시약식은 측정하지 않음)",true)]},
+  "TOC":{cat:"water",unit:"mg/L",range:100,method:"",
+          tests:[...W_DRIFT("4시간","15분 이상"),repeat(3,"pct"),linear(3,0.45,LIN45),response(15,"분","Z → S","제로용액 측정 후 스팬용액을 주입해 90~110 %에 도달할 때까지 걸린 시간"),field(3,true,0.45,15,true)]},
+  "T-N":{cat:"water",unit:"mg/L",range:100,method:"자외선 흡광광도법",tests:[...W_DRIFT("4시간","30분 이상"),repeat(3,"pct"),linear(3,0.45,LIN45),field(10,false,1.5,15)]},
+  "T-P":{cat:"water",unit:"mg/L",range:10,method:"자외선 흡광광도법",tests:[...W_DRIFT("4시간","30분 이상"),repeat(3,"pct"),linear(3,0.45,LIN45),field(0.4,false,0.06,15)]},
+  "SS":{cat:"water",unit:"mg/L",range:100,method:"광산란법",tests:[...W_DRIFT("4시간","30분 이상"),repeat(3,"pct"),linear(3,0.45,LIN45),field(5,false,1.0,20)]},
+  "COD":{cat:"water",unit:"mg/L",range:200,method:"산성 KMnO4 법",linName:"직선성 / 포도당 변동성 시험",tests:[...W_DRIFT("4시간","30분 이상"),repeat(3,"pct"),linear(3,0.45,LIN45),field(20,false,3.0,15)]},
+  "pH":{cat:"water",unit:"pH",range:14,method:"전극법",tests:[
+          drift("zd","제로드리프트","2시간 후 제로용액을 3회 측정한 평균과 초기 3회 평균 차의 절대값","Z0","Z2",3,0.1,"abs","pH"),
+          drift("sd","스팬드리프트","2시간 후 스팬용액을 3회 측정한 평균과 초기 3회 평균 차의 절대값","S0","S2",3,0.1,"abs","pH"),
+          repeat(0.1,"abs","pH"),linearPH(),response(30,"초","Z → S","제로용액에서 털어낸 뒤 스팬용액에 담가 ±0.3 범위를 지시할 때까지 걸린 시간"),tempPH(),fieldPH()]},
+  "DO":{cat:"water",unit:"mg/L",range:20,method:"",tests:[
+          drift("zd","제로드리프트","2시간 후 제로용액을 3회 측정한 평균과 초기 3회 평균 차의 절대값","Z0","Z2",3,0.2,"abs","mg/L"),
+          drift("sd","스팬드리프트","2시간 후 스팬용액을 5분 이상 간격으로 3회 측정한 평균과 초기 3회 평균 차의 절대값","S0","S2",3,0.3,"abs","mg/L"),
+          repeatSpan(0.3,"mg/L"),response(120,"초","S → Z","스팬용액에서 털어낸 뒤 제로용액에 담가 1 mg/L 이하를 지시할 때까지 걸린 시간"),tempDO()]}
+};
+SPECS["COD"].tests.find(t=>t.id==="lin").name="직선성 / 포도당 변동성 시험";
+
+/* raw = {range, cr, E, cr20, cr30, skip:{testId:true}, v:{testId:{field:value}}} */
+function evaluate(item,raw){
+  const s=SPECS[item]; raw=raw||{}; const c={range:num(raw.range??s.range),cr:raw.cr,E:raw.E,cr20:raw.cr20,cr30:raw.cr30,basis:raw.basis};
+  if(!Number.isFinite(c.cr)&&(raw.cr===undefined||raw.cr==="")) c.cr=c.range*(s.tests.find(t=>t.needsCr)||{crFactor:0}).crFactor;
+  const res=s.tests.map(t=>{ if(raw.skip&&raw.skip[t.id]) return {t,skipped:true};
+    let r=null; try{ r=t.calc((raw.v||{})[t.id]||{},c); }catch(e){ r=null; } return {t,r}; });
+  const done=res.filter(x=>x.r||x.skipped).length, fail=res.some(x=>x.r&&!x.r.pass);
+  const filled=res.filter(x=>x.r).length;
+  const verdict = fail?"부적합":(done===res.length&&filled>0?"적합":"");
+  return {res,done,total:res.length,verdict,c};
+}
+return {SPECS,evaluate,fmt,num};
+})();
+
+
+</script>
+<script>
+(function(){
+const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
+const CAT_LABEL = {water:"수질", drink:"먹는물"};
+const TWO_YEAR = new Set(["pH","잔류염소","탁도"]);
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const WD = ["일","월","화","수","목","금","토"];
+const fmtDT = d => ymd(d)+" ("+WD[d.getDay()]+") "+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+const toD = s => new Date(s+"T00:00:00");
+const addY = (s,n) => { const d=toD(s); const m=d.getMonth(); d.setFullYear(d.getFullYear()+n); if(d.getMonth()!==m) d.setDate(0); return ymd(d); };
+const diffDays = (a,b) => Math.round((toD(a)-toD(b))/86400000);
+const normSN = s => String(s||"").toUpperCase().replace(/[\s\-_\/,.()]/g,"");
+const akey = s => String(s||"").toUpperCase().replace(/[\s ]/g,"").replace(/^제/,"").replace(/호/g,"").replace(/-0+(\d)/g,"-$1").replace(/^-+|-+$/g,"");
+
+/* ---------- 기초 데이터 ---------- */
+const SEED = JSON.parse(document.getElementById("seed").textContent);
+let DEVICES=[], SOURCE=SEED.meta||null;
+function setDevices(D,meta){
+  DEVICES=(D||[]).map(a=>({item:a[0],sn:a[1],appr:a[2],model:a[3],maker:a[4],fac:a[5],acq:a[6],first:a[7],lastV:a[8],lastD:a[9],rnd:a[10],h:a[11],
+    cat:(a[0]==="잔류염소"||a[0]==="탁도")?"drink":"water"}));
+  DEVICES.forEach((d,i)=>{ d.idx=i; d.k=normSN(d.sn); d.fk=(d.fac||"").replace(/\s/g,"").toLowerCase(); d.ak=akey(d.appr); });
+  SOURCE=meta||SOURCE;
+}
+if(SEED.D) setDevices(SEED.D,SEED.meta);
+const APPR = SEED.A.map(a=>({cat:a[0],item:a[1],no:a[2],model:a[3],vendor:a[4],maker:a[5],country:a[6],date:a[7],status:a[8],note:a[9]}));
+const APPR_BY_KEY = {}; APPR.forEach(a=>{ APPR_BY_KEY[akey(a.no)]=a; });
+const SPECIAL_APPR = {"WTMSP-DO-2020-1":"국립환경과학원에 발급된 임시 형식승인번호입니다. (형식승인 현황 목록에는 없음)"};
+
+/* 다음 검사 차수 추정 (실적 기준) */
+function nextRound(dev){
+  if(!dev) return 1;
+  if(dev.rnd>0) return dev.rnd+1;
+  if(!dev.lastV) return 1;
+  const vs=dev.h.filter(x=>x[1]==="적합"&&x[2]).map(x=>x[2]);
+  if(vs.length>=2 && Math.abs(diffDays(vs[vs.length-1],vs[vs.length-2])-365)<=3) return 3;
+  if(dev.acq && diffDays(dev.lastV,dev.acq)>=365*4-45) return 3;
+  return 2;
+}
+/* 유효기간 산정 (5년 실적에서 찾은 규칙) */
+function calcValidity(item,ins,result,round,prevV){
+  if(result==="부적합") return {valid:"",why:"부적합 판정은 유효기간이 부여되지 않습니다.",warn:false};
+  if(!ins) return {valid:"",why:"검사일자를 입력하세요.",warn:false};
+  const P = TWO_YEAR.has(item)?2:(round>=3?1:2);
+  const pTxt = TWO_YEAR.has(item)? item+"은(는) 항상 2년" : (round>=3?"3차 이후 1년":(round===2?"2차 2년":"1차 2년"));
+  if(round===1) return {valid:addY(ins,2),why:"최초 정도검사 → 검사일 + 2년",warn:false};
+  if(!prevV) return {valid:addY(ins,P),why:"종전 유효기간 없음 → 검사일 + "+P+"년 ("+pTxt+")",warn:true};
+  const lead=diffDays(ins,prevV);
+  if(lead< -30) return {valid:addY(ins,P),why:"종전 만료일("+prevV+")보다 "+(-lead)+"일 일찍 검사 → 검사일 + "+P+"년 ("+pTxt+")",warn:false};
+  if(lead<=30) return {valid:addY(prevV,P),why:"종전 만료일("+prevV+") ±30일 이내 검사 → 종전 만료일 + "+P+"년 ("+pTxt+")",warn:false};
+  return {valid:addY(ins,P),why:"종전 만료일("+prevV+")이 "+lead+"일 지나 검사 → 검사일부터 새 주기 시작: 검사일 + "+P+"년 ("+pTxt+", 검사일 불산입)",warn:false};
+}
+
+/* ---------- 저장소 ---------- */
+const store=(function(){
+  let db=null, mem=[];
+  let kvMem={};
+  const open=()=>new Promise(res=>{ try{ const r=indexedDB.open("jeongdo-proto",2);
+    r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("records")) d.createObjectStore("records",{keyPath:"id"}); if(!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); };
+    r.onsuccess=()=>{db=r.result;res();}; r.onerror=()=>res(); }catch(e){res();} });
+  const kvTx=(mode,fn)=>new Promise((res,rej)=>{ try{ const t=db.transaction("kv",mode); const out=fn(t.objectStore("kv")); t.oncomplete=()=>res(out&&out.result); t.onerror=()=>rej(t.error);}catch(e){rej(e)} });
+  const tx=(mode,fn)=>new Promise((res,rej)=>{ try{ const t=db.transaction("records",mode); const out=fn(t.objectStore("records")); t.oncomplete=()=>res(out&&out.result); t.onerror=()=>rej(t.error);}catch(e){rej(e)} });
+  return { open,
+    all: async()=>{ if(!db) return mem.slice(); try{ return await tx("readonly",s=>s.getAll())||[]; }catch(e){ return mem.slice(); } },
+    put: async r=>{ mem=mem.filter(x=>x.id!==r.id).concat([r]); if(db) try{ await tx("readwrite",s=>s.put(r)); }catch(e){} },
+    del: async id=>{ mem=mem.filter(x=>x.id!==id); if(db) try{ await tx("readwrite",s=>s.delete(id)); }catch(e){} },
+    get: async k=>{ if(!db) return kvMem[k]; try{ return await kvTx("readonly",s=>s.get(k)); }catch(e){ return kvMem[k]; } },
+    set: async (k,v)=>{ kvMem[k]=v; if(db) try{ await kvTx("readwrite",s=>s.put(v,k)); }catch(e){} } };
+})();
+
+/* ---------- 상태 ---------- */
+let records=[], listFilter="all", dbFilter="all", mode="rec", editingId=null, form=null;
+const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null});
+function blankForm(){ return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:"",photos:[]}; }
+function recExpiry(r){ const vs=r.items.map(i=>r.dev[i]||{}).filter(d=>d.result!=="부적합").map(d=>d.valid).filter(Boolean).sort(); return vs[0]||""; }
+function recFails(r){ return r.items.filter(i=>(r.dev[i]||{}).result==="부적합"); }
+function rawEval(i,raw){ return raw?CalcEngine.evaluate(i,raw):null; }
+function daysLeft(v){ const t=new Date(); t.setHours(0,0,0,0); return Math.round((toD(v)-t)/86400000); }
+function ddayBadge(v,label){
+  if(!v) return '<span class="dday n">'+(label||"유효기간 없음")+'</span>';
+  const n=daysLeft(v);
+  if(n<0) return '<span class="dday bad">만료 '+(-n)+'일 경과</span>';
+  if(n<=30) return '<span class="dday warn">D-'+n+'</span>';
+  return '<span class="dday ok">D-'+n+'</span>';
+}
+
+/* ---------- 화면 ---------- */
+const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet"];
+let backTo=null;
+function show(view,title){
+  VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view));
+  $("#barList").classList.toggle("hidden",view!=="vList"||mode!=="rec");
+  $("#barForm").classList.toggle("hidden",view!=="vForm");
+  $("#barCalc").classList.toggle("hidden",view!=="vCalc");
+  $("#backBtn").classList.toggle("hidden",view==="vList");
+  $("#title").textContent=title||"정도검사 현장기록";
+  window.scrollTo(0,0);
+}
+$("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) askLeave(); else goList(); };
+function goList(){ renderList(); renderDB(); show("vList"); }
+$("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
+  $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc");
+  $("#barList").classList.toggle("hidden",mode!=="rec"); if(mode==="db") renderDB(); };
+
+/* ---------- 내 기록 목록 ---------- */
+function renderList(){
+  const q=$("#q").value.trim().toLowerCase();
+  let rs=records.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+  $("#stAll").textContent=rs.length;
+  $("#stWarn").textContent=rs.filter(r=>{const v=recExpiry(r); if(!v) return false; const n=daysLeft(v); return n>=0&&n<=30;}).length;
+  $("#stBad").textContent=rs.filter(r=>{const v=recExpiry(r); return v&&daysLeft(v)<0;}).length;
+  if(listFilter!=="all") rs=rs.filter(r=>r.cat===listFilter);
+  if(q) rs=rs.filter(r=>((r.fac||"")+" "+r.items.map(i=>{const d=r.dev[i]||{};return d.no+" "+d.appr;}).join(" ")).toLowerCase().includes(q));
+  const el=$("#recList");
+  if(!rs.length){ el.innerHTML='<div class="card" style="text-align:center;color:var(--sub)">기록이 없습니다.<br>아래 버튼으로 새 정도검사 기록을 만들거나,<br>\'기기 DB\'에서 기기를 골라 시작하세요.</div>'; return; }
+  el.innerHTML=rs.map(r=>{ const devs=[...new Set(r.items.map(i=>(r.dev[i]||{}).no).filter(Boolean))];
+    return '<button class="rec" data-id="'+r.id+'"><div class="top"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span><span class="dev">'+esc(r.fac||devs.join(", ")||"시설명 없음")+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
+      '<div class="its">'+r.items.map(i=>'<span class="mini"'+((r.dev[i]||{}).result==="부적합"?' style="background:var(--bad-soft);color:var(--bad)"':'')+'>'+esc(i)+'</span>').join("")+'</div>'+
+      '<div class="meta"><span>검사일 '+r.date+'</span><span>'+(recExpiry(r)?'최단 유효 ~'+recExpiry(r):'')+'</span><span>사진 '+r.photos.length+'장</span></div></button>'; }).join("");
+  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
+}
+$("#listTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; listFilter=b.dataset.f;
+  $("#listTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderList(); };
+$("#q").oninput=renderList;
+
+/* ---------- 기기 DB ---------- */
+function renderDB(){
+  if(!DEVICES.length){ $("#dbNote").innerHTML='기기 DB가 아직 없습니다. 오른쪽 위 ⚙ 설정에서 <b>jeongdo-db.json</b> 파일을 불러오세요.'; $("#dbList").innerHTML=''; return; }
+  $("#dbNote").innerHTML='연구원 정도검사 실적('+esc((SOURCE&&SOURCE.period)||"")+')에서 정리한 기기 <b>'+DEVICES.length.toLocaleString()+'대</b>. 다른 기관에서 검사받은 이력은 빠져 있을 수 있습니다.';
+  const q=$("#dq").value.trim(); const qs=normSN(q), qf=q.replace(/\s/g,"").toLowerCase(), qa=akey(q);
+  let ds=DEVICES;
+  if(dbFilter==="water"||dbFilter==="drink") ds=ds.filter(d=>d.cat===dbFilter);
+  if(dbFilter==="soon") ds=ds.filter(d=>{ if(!d.lastV) return false; const n=daysLeft(d.lastV); return n>=0&&n<=60; });
+  if(q) ds=ds.filter(d=>(qs&&d.k.includes(qs))||d.fk.includes(qf)||(qa&&d.ak.includes(qa))||(d.model||"").toLowerCase().includes(q.toLowerCase()));
+  if(dbFilter==="soon") ds=ds.slice().sort((a,b)=>a.lastV.localeCompare(b.lastV));
+  else if(!q) ds=ds.slice().sort((a,b)=>(b.lastD||"").localeCompare(a.lastD||""));
+  const total=ds.length; ds=ds.slice(0,60);
+  const el=$("#dbList");
+  if(!total){ el.innerHTML='<div class="card" style="text-align:center;color:var(--sub)">찾는 기기가 없습니다.</div>'; return; }
+  el.innerHTML='<div class="note">'+total.toLocaleString()+'대'+(total>60?' 중 60대 표시 — 검색어를 더 입력하세요':'')+'</div>'+ds.map(d=>
+    '<button class="rec" data-i="'+d.idx+'"><div class="top"><span class="badge '+d.cat+'">'+esc(d.item)+'</span><span class="dev">'+esc(d.sn)+'</span>'+ddayBadge(d.lastV,"이력 없음")+'</div>'+
+    '<div class="meta"><span>'+esc(d.fac)+'</span></div><div class="meta"><span>'+esc(d.model)+'</span><span>최근 검사 '+(d.lastD||"-")+'</span></div></button>').join("");
+  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDevice(+b.dataset.i));
+}
+$("#dbTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; dbFilter=b.dataset.f;
+  $("#dbTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderDB(); };
+$("#dq").oninput=renderDB;
+function apprInfoHtml(no,item){
+  if(!no) return "";
+  const a=APPR_BY_KEY[akey(no)];
+  const sp=SPECIAL_APPR[akey(no)];
+  if(!a&&sp) return '<div class="info n">'+esc(sp)+'</div>';
+  if(!a) return '<div class="info bad">형식승인 현황(2026.9)에 없는 번호입니다. 오기인지 확인하세요.</div>';
+  const itemWarn = item && a.item!==item && a.item!=="기타" ? ' · <b>항목 불일치('+esc(a.item)+')</b>' : '';
+  return '<div class="info '+(a.status==="만료"||itemWarn?"warn":"ok")+'">'+esc(a.no)+' · '+esc(a.model)+' · '+esc(a.maker||a.vendor)+' · 승인 '+esc(a.date)+' · <b>'+(a.status==="만료"?"형식승인 유효기간 만료":"유효")+'</b>'+itemWarn+'</div>';
+}
+function openDevice(i){
+  const d=DEVICES[i]; const nr=nextRound(d);
+  const el=$("#vDev");
+  el.innerHTML='<section class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><span class="badge '+d.cat+'">'+CAT_LABEL[d.cat]+' · '+esc(d.item)+'</span>'+ddayBadge(d.lastV,"이력 없음")+'</div>'+
+    '<dl class="kv"><dt>기기번호</dt><dd>'+esc(d.sn)+'</dd><dt>시설명</dt><dd>'+esc(d.fac)+'</dd><dt>형식승인번호</dt><dd>'+esc(d.appr||"-")+'</dd><dt>모델(형식)</dt><dd>'+esc(d.model)+'</dd><dt>제작회사</dt><dd>'+esc(d.maker)+'</dd>'+
+    '<dt>취득일</dt><dd>'+esc(d.acq||"-")+'</dd><dt>최초 정도검사</dt><dd>'+esc(d.first||"실적 기간 이전")+'</dd><dt>현재 유효기간</dt><dd>~ '+esc(d.lastV||"-")+'</dd><dt>다음 검사</dt><dd>'+nr+(nr>=3?'차 이상':'차')+' 예상</dd></dl>'+
+    '<div style="margin-top:10px">'+apprInfoHtml(d.appr,d.item)+'</div></section>'+
+    '<section class="card"><h2>검사 이력 (최근 '+d.h.length+'건)</h2><table class="it"><thead><tr><th>검사일</th><th>결과</th><th>유효기간</th></tr></thead><tbody>'+
+    d.h.slice().reverse().map(x=>'<tr><td>'+esc(x[0]||"-")+'</td><td>'+esc(x[1]||"-")+'</td><td>'+esc(x[2]||"-")+'</td></tr>').join("")+'</tbody></table></section>'+
+    '<button class="btn dark" style="width:100%" id="devStart">이 기기로 새 정도검사 시작</button>';
+  $("#devStart").onclick=()=>{ const f=blankForm(); f.cat=d.cat; f.items=[d.item]; f.fac=d.fac; f.dev[d.item]=devFromDB(d); openForm(null,f); };
+  show("vDev","기기 정보");
+}
+function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.lastV||"",valid:"",validManual:false,devIdx:d.idx}; }
+
+/* ---------- 입력폼 ---------- */
+function openForm(rec,preset){
+  editingId=rec?rec.id:null;
+  form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",photos:rec.photos})) : (preset||blankForm());
+  form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
+  $("#fDate").value=form.date; $("#fFac").value=form.fac;
+  $("#gpsStatus").textContent="위치: 촬영 버튼을 누르면 위치를 확인합니다.";
+  renderForm(); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록");
+}
+function renderForm(){
+  $("#catSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===form.cat));
+  const sec=$("#itemSec"); sec.classList.remove("water","drink"); if(form.cat) sec.classList.add(form.cat);
+  const chips=$("#chips");
+  if(!form.cat) chips.innerHTML='<div class="empty-hint">검사 분야를 먼저 선택하세요.</div>';
+  else{
+    chips.innerHTML=ITEMS[form.cat].map(i=>'<span class="chip'+(form.items.includes(i)?' on':'')+'" data-i="'+esc(i)+'">'+esc(i)+'</span>').join("")+'<div style="width:100%"></div><button class="linkbtn" id="allItems">전체 선택</button>';
+    chips.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ const i=c.dataset.i;
+      if(form.items.includes(i)) form.items=form.items.filter(x=>x!==i);
+      else { form.items=ITEMS[form.cat].filter(x=>x===i||form.items.includes(x)); form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); }
+      renderForm(); });
+    $("#allItems").onclick=()=>{ form.items=form.items.length===ITEMS[form.cat].length?[]:ITEMS[form.cat].slice(); form.items.forEach(i=>form.dev[i]=Object.assign(blankDev(),form.dev[i]||{})); renderForm(); };
+  }
+  renderItemCards(); renderPhotos();
+}
+function syncResult(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); if(ev&&ev.verdict) d.result=ev.verdict; }
+function recompute(i){
+  const d=form.dev[i]; syncResult(i); if(d.validManual&&d.result!=="부적합") return;
+  syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV); d.valid=r.valid; d._why=r.why; d._warn=r.warn;
+}
+function calcHtml(i){
+  const d=form.dev[i]; const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
+  if(d.result==="부적합") return '<div class="calc"><div class="why">'+r.why+'</div></div>';
+  return '<div class="calc'+(r.warn&&!d.validManual?' warn':'')+'"><div class="v">유효기간 ~ '+(d.valid||"-")+'</div><div class="why">'+(d.validManual?'직접 입력한 값입니다. (자동 산정: '+(r.valid||"-")+') <button class="linkbtn" data-reset="'+esc(i)+'">자동으로 되돌리기</button>':esc(r.why))+'</div></div>';
+}
+function rawChips(i,raw){ const ev=rawEval(i,raw); const spec=CalcEngine.SPECS[i];
+  return '<div class="tchips">'+spec.tests.map(t=>{ const x=ev?ev.res.find(y=>y.t.id===t.id):null; const cls=x&&x.r?(x.r.pass?" p":" f"):"";
+    return '<span class="tchip'+cls+'">'+esc(t.name.split(" /")[0])+(x&&x.skipped?' (생략)':x&&x.r?(x.r.pass?' ✓':' ✕'):'')+'</span>'; }).join("")+'</div>'; }
+function resultBlock(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); const auto=ev&&ev.verdict;
+  return '<div style="margin:2px 0 12px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><b style="font-size:13.5px">검사결과 · Raw data</b>'+
+    '<button class="btn ghost" style="padding:7px 12px;font-size:13px" data-raw>'+(d.raw?'Raw data 수정':'Raw data 입력')+' ('+(ev?ev.done:0)+'/'+CalcEngine.SPECS[i].tests.length+')</button></div>'+
+    rawChips(i,d.raw)+
+    '<div class="seg small" data-resseg><button data-r="적합" class="okc'+(d.result==="적합"?' on':'')+'"'+(auto?' disabled':'')+'>적합</button><button data-r="부적합" class="badc'+(d.result==="부적합"?' on':'')+'"'+(auto?' disabled':'')+'>부적합</button></div>'+
+    '<div class="hint">'+(auto?'Raw data 계산 결과로 판정했습니다.':'Raw data를 모두 입력하면 자동으로 판정합니다. 지금은 직접 선택하세요.')+'</div></div>'; }
+function apprList(i){ return APPR.filter(a=>a.item===i&&a.status!=="만료").map(a=>'<option value="'+esc(a.no)+'">'+esc(a.model+" · "+(a.maker||a.vendor))+'</option>').join(""); }
+function renderItemCards(){
+  const box=$("#itemCards");
+  if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div>'; return; }
+  form.items.forEach(recompute);
+  box.innerHTML=form.items.map(i=>{ const d=form.dev[i]; const two=TWO_YEAR.has(i);
+    return '<div class="itemcard" data-card="'+esc(i)+'"><div class="ih"><span class="badge '+form.cat+'">'+esc(i)+'</span>'+(d.devIdx!=null?'<span class="mini">실적 DB에서 불러옴</span>':'')+'</div>'+
+      '<label class="f"><span>기기번호(제조번호) <b class="req">*</b> — 입력하면 실적 DB에서 찾습니다</span><input type="text" data-k="no" value="'+esc(d.no)+'" placeholder="제조번호 또는 시설명 일부" autocomplete="off"><div class="sug hidden"></div></label>'+
+      '<label class="f"><span>형식승인번호 <b class="req">*</b></span><input type="text" data-k="appr" list="dl-'+esc(i)+'" value="'+esc(d.appr)+'" placeholder="예: 제WTMS-TOC-2021-2호" autocomplete="off"><datalist id="dl-'+esc(i)+'">'+apprList(i)+'</datalist></label>'+
+      '<div data-ai>'+apprInfoHtml(d.appr,i)+'</div>'+resultBlock(i)+
+      '<div class="row2"><label class="f"><span>검사 차수</span><select data-k="round"><option value="1"'+(+d.round===1?' selected':'')+'>1차 (최초)</option><option value="2"'+(+d.round===2?' selected':'')+'>2차</option><option value="3"'+(+d.round>=3?' selected':'')+'>3차 이상</option></select></label>'+
+      '<label class="f"><span>종전 유효기간</span><input type="date" data-k="prevV" value="'+esc(d.prevV)+'"'+(+d.round===1?' disabled':'')+'></label></div>'+
+      '<label class="f" style="margin-bottom:6px"><span>유효기간(만료일) '+(d.result==="적합"?'<b class="req">*</b>':'')+' — 자동 산정, 직접 수정 가능</span><input type="date" data-k="valid" value="'+esc(d.valid)+'"'+(d.result==="부적합"?' disabled':'')+'></label>'+
+      '<div data-calc>'+calcHtml(i)+'</div>'+
+      '<div class="hint">'+(two?esc(i)+': 주기 항상 2년':'주기: 1·2차 2년, 3차부터 1년')+'</div></div>'; }).join("");
+  box.querySelectorAll(".itemcard").forEach(card=>wireCard(card,card.dataset.card));
+}
+function refreshCalc(card,i){ recompute(i); const d=form.dev[i]; const vi=card.querySelector('[data-k=valid]'); if(vi) vi.value=d.valid; card.querySelector("[data-calc]").innerHTML=calcHtml(i); wireReset(card,i); }
+function wireReset(card,i){ const b=card.querySelector("[data-reset]"); if(b) b.onclick=()=>{ form.dev[i].validManual=false; refreshCalc(card,i); }; }
+function wireCard(card,i){
+  const d=form.dev[i];
+  const no=card.querySelector('[data-k=no]'), sug=card.querySelector(".sug");
+  no.oninput=()=>{ d.no=no.value; d.devIdx=null; no.classList.remove("err");
+    const q=no.value.trim(); if(q.length<2){ sug.classList.add("hidden"); return; }
+    const qs=normSN(q), qf=q.replace(/\s/g,"").toLowerCase();
+    const hits=DEVICES.filter(x=>x.item===i&&((qs&&x.k.includes(qs))||x.fk.includes(qf))).slice(0,8);
+    if(!hits.length){ sug.innerHTML='<button disabled><small>실적 DB에 없는 기기입니다. 신규 기기로 입력하세요.</small></button>'; sug.classList.remove("hidden"); return; }
+    sug.innerHTML=hits.map(x=>'<button data-i="'+x.idx+'"><b>'+esc(x.sn)+'</b><small>'+esc(x.fac)+' · '+esc(x.model)+' · 유효 ~'+esc(x.lastV||"-")+'</small></button>').join("");
+    sug.classList.remove("hidden");
+    sug.querySelectorAll("button[data-i]").forEach(b=>b.onmousedown=b.ontouchstart=ev=>{ ev.preventDefault();
+      const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
+      sug.classList.add("hidden"); renderItemCards(); toast(x.sn+" 기기 정보를 불러왔습니다."); });
+  };
+  no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),150);
+  const ap=card.querySelector('[data-k=appr]');
+  ap.oninput=()=>{ d.appr=ap.value; ap.classList.remove("err"); card.querySelector("[data-ai]").innerHTML=apprInfoHtml(ap.value,i); };
+  const rd=card.querySelector('[data-k=round]'), pv=card.querySelector('[data-k=prevV]'), vv=card.querySelector('[data-k=valid]');
+  rd.onchange=()=>{ d.round=+rd.value; pv.disabled=d.round===1; refreshCalc(card,i); };
+  pv.oninput=()=>{ d.prevV=pv.value; refreshCalc(card,i); };
+  if(vv) vv.oninput=()=>{ d.valid=vv.value; d.validManual=!!vv.value; vv.classList.remove("err"); if(!vv.value){ d.validManual=false; } refreshCalc(card,i); };
+  wireReset(card,i);
+  card.querySelector("[data-resseg]").onclick=e=>{ e.preventDefault(); const b=e.target.closest("button"); if(!b||b.disabled) return; d.result=b.dataset.r; renderItemCards(); };
+  card.querySelector("[data-raw]").onclick=e=>{ e.preventDefault(); openCalc(i,d.raw,raw=>{ d.raw=raw; renderItemCards(); },"form"); };
+}
+$("#catSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c; if(form.cat===c) return;
+  if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ form.cat=c; form.items=[]; form.dev={}; renderForm(); });
+  else { form.cat=c; renderForm(); } };
+$("#fDate").oninput=e=>{ form.date=e.target.value; e.target.classList.remove("err"); renderItemCards(); };
+$("#fFac").oninput=e=>{ form.fac=e.target.value; };
+
+/* ---------- 사진 + 타임스탬프 ---------- */
+let gpsPromise=null;
+function requestGPS(){
+  const st=$("#gpsStatus"); st.textContent="위치: 확인 중…";
+  gpsPromise=new Promise(res=>{ let done=false; const fin=v=>{ if(!done){done=true;res(v);} }; setTimeout(()=>fin(null),8000);
+    try{ if(!navigator.geolocation) return fin(null);
+      navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),src:"device"}),()=>fin(null),{enableHighAccuracy:true,timeout:7000,maximumAge:20000});
+    }catch(e){ fin(null); } });
+  gpsPromise.then(g=>{ st.textContent=g?"위치: 확인됨 ("+g.lat.toFixed(5)+", "+g.lon.toFixed(5)+" · ±"+g.acc+"m)":"위치: 기기 GPS를 쓸 수 없습니다. 사진에 위치 정보(EXIF)가 있으면 그것을 씁니다. (claude.ai 미리보기에서는 위치 권한이 막혀 있습니다)"; });
+}
+const PHOTO_CATS=[
+  ["whole","기기전체","설치 상태가 보이도록 기기 전체"],["reagent","시약부","시약병·라벨, 시약 공급부"],["display","지시부","측정값이 표시되는 화면"],["sensor","측정부","검출부·센서·셀"],
+  ["version","프로그램버전","프로그램(펌웨어) 버전 표시 화면"],["approval","형식승인표","기기에 붙은 형식승인 표지"],["cert","정도검사증명서","직전 정도검사 증명서(부착 또는 보관본)"],
+  ["param","변수값","교정된 값(FACTOR, 슬로프 등)·교정 데이터 화면"]];
+const PROBE_ITEMS=new Set(["pH","DO"]);
+function catsFor(i){ return PHOTO_CATS.map(c=>c[0]==="reagent"&&PROBE_ITEMS.has(i)?["probe","센서","전극(센서)"]:c); }
+const CAT_NAME=Object.fromEntries(PHOTO_CATS.map(c=>[c[0],c[1]]).concat([["probe","센서"]]));
+let photoTarget=null, openGroups={};
+function shoot(item,cat,cam){ photoTarget={item,cat}; if(cam){ requestGPS(); $("#inCam").click(); } else { gpsPromise=null; $("#inAlbum").click(); } }
+$("#inCam").onchange=e=>handleFiles(e.target.files,true);
+$("#inAlbum").onchange=e=>handleFiles(e.target.files,false);
+async function handleFiles(files,fromCam){
+  const list=[...files]; if(!list.length) return; const capturedAt=new Date();
+  for(const f of list){
+    const tgt=photoTarget||{};
+    const tmp={id:uid(),busy:true,item:tgt.item,cat:tgt.cat}; form.photos.push(tmp); renderPhotos();
+    try{
+      const ex=readExif(await f.arrayBuffer());
+      let gps=fromCam&&gpsPromise?await gpsPromise:null; if(!gps&&ex.gps) gps=ex.gps;
+      let when=capturedAt, timeSrc="device";
+      if(!fromCam&&ex.dt){ const m=ex.dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/); if(m){ when=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]); timeSrc="exif"; } }
+      else if(!fromCam){ when=new Date(f.lastModified||Date.now()); timeSrc="file"; }
+      Object.assign(tmp,{busy:false,data:await stamp(f,when,gps,tgt),takenAt:when.toISOString(),timeSrc,gps});
+    }catch(err){ form.photos=form.photos.filter(p=>p!==tmp); toast("사진을 처리하지 못했습니다."); }
+    renderPhotos();
+  }
+  $("#inCam").value=""; $("#inAlbum").value="";
+}
+function stampLines(when,gps,tgt){
+  tgt=tgt||{};
+  const items=tgt.item?tgt.item+(tgt.cat?" · "+CAT_NAME[tgt.cat]:""):(form.items.length?form.items.join(", "):"항목 미선택");
+  const devs=tgt.item?((form.dev[tgt.item]||{}).no||""):[...new Set(form.items.map(i=>(form.dev[i]||{}).no).filter(Boolean))].join(", ");
+  return ["일시  "+fmtDT(when),
+    gps?"위치  "+(gps.lat>=0?"N ":"S ")+Math.abs(gps.lat).toFixed(6)+"°,  "+(gps.lon>=0?"E ":"W ")+Math.abs(gps.lon).toFixed(6)+"°"+(gps.acc?"  (±"+gps.acc+"m)":""):"위치  정보 없음",
+    (form.fac?form.fac+" · ":"")+(form.cat?CAT_LABEL[form.cat]:"분야 미선택")+" · "+items+(devs?"  ·  기기 "+devs:"")];
+}
+function stamp(file,when,gps,tgt){
+  return new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image();
+    img.onload=()=>{ const MAX=1600; let w=img.naturalWidth,h=img.naturalHeight; const s=Math.min(1,MAX/Math.max(w,h)); w=Math.round(w*s); h=Math.round(h*s);
+      const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d"); g.drawImage(img,0,0,w,h);
+      const fs=Math.max(15,Math.round(Math.min(w,h)*0.034)), lh=Math.round(fs*1.45), padd=Math.round(fs*0.8);
+      const lines=stampLines(when,gps,tgt), bh=lines.length*lh+padd*2;
+      g.fillStyle="rgba(0,0,0,0.55)"; g.fillRect(0,h-bh,w,bh); g.fillStyle="#ffd84d"; g.fillRect(0,h-bh,Math.max(4,Math.round(fs*0.25)),bh);
+      g.textBaseline="top"; g.font="600 "+fs+"px -apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+      lines.forEach((t,i)=>{ g.fillStyle=i===0?"#fff":"#e8edf2"; g.fillText(t,padd+fs*0.3,h-bh+padd+i*lh,w-padd*2); });
+      const tag="정도검사"; g.font="700 "+Math.round(fs*0.8)+"px sans-serif"; const tw=g.measureText(tag).width;
+      g.fillStyle="rgba(0,0,0,0.5)"; g.fillRect(w-tw-fs*1.4,fs*0.6,tw+fs*0.9,fs*1.3); g.fillStyle="#fff"; g.fillText(tag,w-tw-fs*0.95,fs*0.85);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",0.82)); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); }; img.src=url; });
+}
+function photoProgress(i){
+  const need=catsFor(i); const got=need.filter(c=>form.photos.some(p=>p.item===i&&p.cat===c[0]&&!p.busy));
+  return {need:need.length,got:got.length,missing:need.filter(c=>!got.includes(c)).map(c=>c[1])}; }
+function thumbHtml(p,del){ return p.busy?'<div class="ph busy">처리 중…</div>':'<div class="ph" data-pid="'+p.id+'"><img src="'+p.data+'" alt="">'+(del?'<button class="x" data-del="'+p.id+'">×</button>':'')+'</div>'; }
+function renderPhotos(){
+  const box=$("#photoList"); if(!box) return;
+  if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목별 사진 목록이 생깁니다.</div>'; return; }
+  const loose=form.photos.filter(p=>!p.item||!form.items.includes(p.item));
+  box.innerHTML=form.items.map(i=>{ const d=form.dev[i]||(form.dev[i]=blankDev());
+    const pg=photoProgress(i), open=openGroups[i]!==false;
+    return '<div class="pgroup" data-pi="'+esc(i)+'"><div class="pgh"><span class="badge '+form.cat+'">'+esc(i)+'</span><small style="color:var(--sub)">'+esc(d.no||"")+'</small><span class="cnt" style="color:'+(pg.got===pg.need?'var(--ok)':'var(--warn)')+'">'+pg.got+' / '+pg.need+'</span><span>'+(open?'▾':'▸')+'</span></div>'+
+      (open?catsFor(i).map(([k,nm,hint])=>{ const ps=form.photos.filter(p=>p.item===i&&p.cat===k);
+        return '<div class="pslot'+(ps.some(p=>!p.busy)?' done':'')+'" data-pc="'+k+'"><div class="top"><div class="nm"><b>'+nm+'</b><small>'+(ps.length?'촬영 완료 ('+ps.length+'장)':hint)+'</small></div>'+
+          '<div class="acts"><button class="cam" data-shoot="1" title="촬영">📷</button><button data-shoot="0" title="앨범">🖼</button></div></div>'+
+          (ps.length?'<div class="thumbs">'+ps.map(p=>thumbHtml(p,true)).join("")+'</div>':'')+'</div>'; }).join(""):'')+'</div>'; }).join("")+
+    (loose.length?'<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b><span class="cnt">'+loose.length+'</span></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,true)).join("")+'</div></div></div>':'');
+  box.querySelectorAll(".pgroup[data-pi]").forEach(g=>{ const i=g.dataset.pi, d=form.dev[i];
+    g.querySelector(".pgh").onclick=()=>{ openGroups[i]=openGroups[i]===false; renderPhotos(); };
+    g.querySelectorAll(".pslot").forEach(sl=>{ const k=sl.dataset.pc;
+      sl.querySelectorAll("[data-shoot]").forEach(b=>b.onclick=()=>shoot(i,k,b.dataset.shoot==="1")); }); });
+  box.querySelectorAll(".ph[data-pid]").forEach(el=>el.onclick=e=>{ if(e.target.dataset.del){ e.stopPropagation(); form.photos=form.photos.filter(p=>p.id!==e.target.dataset.del); renderPhotos(); return; } viewPhoto(form.photos.find(x=>x.id===el.dataset.pid)); });
+}
+function viewPhoto(p){ $("#vImg").src=p.data; const src={device:"촬영 시각",exif:"사진 원본(EXIF) 시각",file:"파일 수정 시각"}[p.timeSrc]||"";
+  $("#vCap").textContent=(p.item?p.item+(p.cat?" · "+CAT_NAME[p.cat]:"")+" — ":"")+src+" 기준 · "+(p.gps?(p.gps.src==="device"?"기기 GPS":"사진 EXIF GPS"):"위치 정보 없음")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); }
+$("#vClose").onclick=()=>$("#viewer").classList.remove("on");
+$("#viewer").onclick=e=>{ if(e.target.id==="viewer") $("#viewer").classList.remove("on"); };
+function readExif(buf){ try{ const v=new DataView(buf); if(v.getUint16(0)!==0xFFD8) return {}; let o=2;
+  while(o<v.byteLength-4){ const m=v.getUint16(o); if(m===0xFFE1&&v.getUint32(o+4)===0x45786966) return parseTiff(v,o+10); if((m&0xFF00)!==0xFF00) break; o+=2+v.getUint16(o+2); } }catch(e){} return {}; }
+function parseTiff(v,t){ const le=v.getUint16(t)===0x4949, g16=o=>v.getUint16(o,le), g32=o=>v.getUint32(o,le), out={};
+  const ifd=o=>{ const n=g16(o), e={}; for(let i=0;i<n;i++){ const p=o+2+i*12; e[g16(p)]={c:g32(p+4),vo:p+8}; } return e; };
+  const str=en=>{ const off=en.c>4?t+g32(en.vo):en.vo; let s=""; for(let i=0;i<en.c-1;i++) s+=String.fromCharCode(v.getUint8(off+i)); return s; };
+  const rat=o=>g32(o)/g32(o+4);
+  try{ const e0=ifd(t+g32(t+4));
+    if(e0[0x8769]){ const ex=ifd(t+g32(e0[0x8769].vo)); if(ex[0x9003]) out.dt=str(ex[0x9003]); }
+    if(!out.dt&&e0[0x0132]) out.dt=str(e0[0x0132]);
+    if(e0[0x8825]){ const gp=ifd(t+g32(e0[0x8825].vo)); if(gp[2]&&gp[4]){ const dms=en=>{ const o=t+g32(en.vo); return rat(o)+rat(o+8)/60+rat(o+16)/3600; };
+      let lat=dms(gp[2]), lon=dms(gp[4]); if(gp[1]&&String.fromCharCode(v.getUint8(gp[1].vo))==="S") lat=-lat; if(gp[3]&&String.fromCharCode(v.getUint8(gp[3].vo))==="W") lon=-lon;
+      if(isFinite(lat)&&isFinite(lon)&&(lat||lon)) out.gps={lat,lon,src:"exif"}; } }
+  }catch(e){} return out; }
+
+/* ---------- 저장 ---------- */
+$("#btnSave").onclick=async()=>{
+  const errs=[];
+  if(!form.cat) errs.push("검사 분야"); if(!form.items.length) errs.push("측정 항목");
+  if(!form.date){ errs.push("정도검사일자"); $("#fDate").classList.add("err"); }
+  let miss=false;
+  document.querySelectorAll("#itemCards .itemcard").forEach(card=>{ const i=card.dataset.card, d=form.dev[i];
+    ["no","appr"].forEach(k=>{ if(!String(d[k]||"").trim()){ card.querySelector('[data-k='+k+']').classList.add("err"); miss=true; } });
+    if(d.result==="적합"&&!d.valid){ card.querySelector('[data-k=valid]').classList.add("err"); miss=true; }
+    if(d.valid&&form.date&&d.valid<form.date){ card.querySelector('[data-k=valid]').classList.add("err"); errs.push(i+" 유효기간이 검사일보다 앞섭니다"); } });
+  if(miss) errs.push("항목별 기기번호·형식승인번호·유효기간");
+  if(form.photos.some(p=>p.busy)){ toast("사진 처리가 끝난 뒤 저장하세요."); return; }
+  if(errs.length){ toast("확인 필요: "+errs.join(", ")); const f=document.querySelector(".err"); if(f) f.scrollIntoView({block:"center"}); return; }
+  const old=editingId?records.find(r=>r.id===editingId):null;
+  const dev={}; form.items.forEach(i=>{ const d=form.dev[i]; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
+    dev[i]={result:d.result,raw:d.raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
+  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now()};
+  await store.put(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); toast("저장했습니다."); openDetail(rec.id);
+};
+function askLeave(){ confirmBox("입력 중인 내용이 저장되지 않습니다. 나갈까요?",()=>{ if(editingId) openDetail(editingId); else goList(); }); }
+$("#btnCancel").onclick=askLeave;
+$("#btnNew").onclick=()=>openForm(null);
+
+/* ---------- 상세 ---------- */
+function detailPhotos(r){
+  let h=r.items.map(i=>{ const cs=catsFor(i); const got=cs.filter(([k])=>r.photos.some(p=>p.item===i&&p.cat===k)).length;
+    const rows=cs.map(([k,nm])=>{ const ps=r.photos.filter(p=>p.item===i&&p.cat===k);
+      return '<div class="pslot'+(ps.length?' done':'')+'"><div class="top"><div class="nm"><b>'+nm+'</b><small'+(ps.length?'>촬영 완료 ('+ps.length+'장)':' style="color:var(--bad)">미촬영')+'</small></div></div>'+
+        (ps.length?'<div class="thumbs">'+ps.map(p=>thumbHtml(p,false)).join("")+'</div>':'')+'</div>'; }).join("");
+    return '<div class="pgroup"><div class="pgh"><span class="badge '+r.cat+'">'+esc(i)+'</span><span class="cnt" style="color:'+(got===cs.length?'var(--ok)':'var(--warn)')+'">'+got+' / '+cs.length+'</span></div>'+rows+'</div>'; }).join("");
+  const loose=r.photos.filter(p=>!p.item); if(loose.length) h+='<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,false)).join("")+'</div></div></div>';
+  return h; }
+function openDetail(id){
+  const r=records.find(x=>x.id===id); if(!r) return;
+  const el=$("#vDetail");
+  el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
+    '<dl class="kv"><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd><dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
+    '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
+    r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
+    r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
+    '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
+    '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
+  el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.find(x=>x.id===p.dataset.pid)));
+  $("#dEdit").onclick=()=>openForm(r);
+  el.querySelectorAll("[data-viewraw]").forEach(b=>b.onclick=()=>{ const i=b.dataset.viewraw; openCalc(i,r.dev[i].raw,null,"view"); });
+  $("#dDel").onclick=()=>confirmBox("이 검사 기록을 삭제할까요? 되돌릴 수 없습니다.",async()=>{ await store.del(r.id); records=records.filter(x=>x.id!==r.id); goList(); toast("삭제했습니다."); });
+  show("vDetail","검사 기록 상세");
+}
+
+
+/* ---------- Raw data 계산기 ---------- */
+let calcCtx=null;
+const fmtN=x=>{ if(!Number.isFinite(x)) return "-"; const a=Math.abs(x); const d=a>=100?2:a>=1?4:6; return String(+x.toFixed(d)); };
+function blankRaw(i){ const s=CalcEngine.SPECS[i]; return {range:String(s.range),v:{},skip:{}}; }
+function openCalc(item,raw,onDone,mode){
+  calcCtx={item,raw:raw?JSON.parse(JSON.stringify(raw)):blankRaw(item),onDone,mode:mode||"standalone"};
+  calcCtx.raw.v=calcCtx.raw.v||{}; calcCtx.raw.skip=calcCtx.raw.skip||{};
+  renderCalc(); show("vCalc",item+" Raw data 계산");
+  $("#btnCalcReset").classList.toggle("hidden",calcCtx.mode==="view");
+  $("#btnCalcDone").textContent=calcCtx.mode==="form"?"검사 기록에 반영":"완료";
+}
+function closeCalc(){
+  const c=calcCtx; if(!c) return;
+  if(c.mode==="form"){ const has=Object.values(c.raw.v).some(o=>Object.values(o).some(x=>String(x).trim()!==""));
+    c.onDone(has?c.raw:null); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록"); }
+  else if(c.mode==="view"){ show("vDetail","검사 기록 상세"); }
+  else goList();
+  calcCtx=null;
+}
+$("#btnCalcDone").onclick=closeCalc;
+$("#btnCalcReset").onclick=()=>confirmBox("입력한 값을 모두 지울까요?",()=>{ calcCtx.raw=blankRaw(calcCtx.item); renderCalc(); });
+function renderCalc(){
+  const {item,raw,mode}=calcCtx, s=CalcEngine.SPECS[item], ro=mode==="view"?" disabled":"";
+  const crTest=s.tests.find(t=>t.needsCr), eTest=s.tests.find(t=>t.needsE), dTemp=s.tests.find(t=>t.params);
+  let h='<div class="vsum" id="cSum"></div>'+
+    '<section class="card"><h2>'+esc(item)+' 연속자동측정기 · '+(s.cat==="drink"?"먹는물":"수질")+(s.method?' · '+esc(s.method):'')+'</h2><div class="ins">'+
+    '<div><label>측정범위 (0 ~ , '+esc(s.unit)+')</label><input data-p="range" inputmode="decimal" value="'+esc(raw.range)+'"'+ro+'></div>'+
+    (crTest?'<div><label>직선성 주입농도 Cr ('+esc(s.unit)+')</label><input data-p="cr" inputmode="decimal" value="'+esc(raw.cr??"")+'" placeholder="" '+ro+'></div>':'')+
+    (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"'+ro+'></div>':'')+
+    (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"'+ro+'></div>').join(""):'')+
+    '</div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
+  s.tests.forEach((t,ti)=>{ const v=raw.v[t.id]||{};
+    h+='<section class="card tcard" data-t="'+t.id+'"><h3><span>'+"①②③④⑤⑥⑦"[ti]+' '+esc(t.name)+'</span><span data-st></span></h3><div class="d">'+esc(t.desc)+'<br>기준: <b>'+esc(t.crit)+'</b></div>'+
+      (t.skippable?'<label class="skip"><input type="checkbox" data-skip'+(raw.skip[t.id]?' checked':'')+ro+'> 시약식이라 측정하지 않음</label>':'')+
+      (t.bases?'<label class="f" style="margin-bottom:10px"><span>판정에 쓸 기준</span><select data-basis'+ro+'>'+t.bases.map(([k,lb])=>'<option value="'+k+'"'+((raw.basis||(raw.E?"emis":"auto"))===k?' selected':'')+'>'+esc(lb)+'</option>').join("")+'</select></label>':'')+
+      '<div class="ins">'+t.fields.map(f=>'<div><label>'+esc(f.label)+'</label><input data-f="'+esc(f.k)+'" inputmode="decimal" value="'+esc(v[f.k]??"")+'"'+ro+'></div>').join("")+'</div>'+
+      '<div class="rbox" data-res></div></section>'; });
+  const el=$("#vCalc"); el.innerHTML=h;
+  el.querySelectorAll("[data-p]").forEach(inp=>inp.oninput=()=>{ calcCtx.raw[inp.dataset.p]=inp.value; updateCalc();
+    if(inp.dataset.p==="E"&&!calcCtx.raw.basis){ const bs=document.querySelector("[data-basis]"); if(bs) bs.value=inp.value?"emis":"auto"; } });
+  el.querySelectorAll(".tcard").forEach(card=>{ const tid=card.dataset.t;
+    card.querySelectorAll("[data-f]").forEach(inp=>inp.oninput=()=>{ (calcCtx.raw.v[tid]=calcCtx.raw.v[tid]||{})[inp.dataset.f]=inp.value; updateCalc(); });
+    const sk=card.querySelector("[data-skip]"); if(sk) sk.onchange=()=>{ calcCtx.raw.skip[tid]=sk.checked; updateCalc(); };
+    const bs=card.querySelector("[data-basis]"); if(bs) bs.onchange=()=>{ calcCtx.raw.basis=bs.value; updateCalc(); }; });
+  updateCalc();
+}
+function updateCalc(){
+  const {item,raw}=calcCtx, s=CalcEngine.SPECS[item], ev=CalcEngine.evaluate(item,raw);
+  const sum=$("#cSum"); sum.className="vsum"+(ev.verdict==="적합"?" p":ev.verdict==="부적합"?" f":"");
+  const fails=ev.res.filter(x=>x.r&&!x.r.pass).map(x=>x.t.name);
+  sum.innerHTML='<div><div style="font-size:12px;opacity:.85">종합 판정</div><b>'+(ev.verdict||"입력 중")+'</b></div><div style="text-align:right;font-size:13px">'+ev.done+' / '+ev.total+' 시험 완료'+(fails.length?'<br>부적합: '+esc(fails.join(", ")):'')+'</div>';
+  const crH=$("#crHint"); if(crH) crH.textContent=(raw.cr===undefined||raw.cr==="")?"비워 두면 측정범위 × "+s.tests.find(t=>t.needsCr).crFactor+" = "+fmtN(ev.c.cr)+" 를 씁니다.":"";
+  ev.res.forEach(x=>{ const card=document.querySelector('.tcard[data-t="'+x.t.id+'"]'); if(!card) return;
+    const st=card.querySelector("[data-st]"), box=card.querySelector("[data-res]");
+    if(x.skipped){ st.innerHTML='<span class="dday n">생략</span>'; box.className="rbox"; box.innerHTML='측정하지 않음'; return; }
+    if(!x.r){ st.innerHTML='<span class="dday n">입력 중</span>'; box.className="rbox"; box.innerHTML='<span style="color:var(--sub)">값을 모두 입력하면 계산됩니다.</span>'; return; }
+    st.innerHTML='<span class="dday '+(x.r.pass?'ok':'bad')+'">'+(x.r.pass?'적합':'부적합')+'</span>';
+    box.className="rbox "+(x.r.pass?"p":"f");
+    box.innerHTML=x.r.rows.map(([k,v])=>'<div class="rr"><span>'+esc(k)+'</span><span>'+fmtN(v)+'</span></div>').join("")+
+      (x.r.judgments?x.r.judgments.map(j=>'<div class="rr" style="margin-top:4px;'+(j.used?'color:var(--ink);font-weight:700':'')+'"><span>'+esc(j.label)+(j.used?' ✓':'')+'</span><span>'+(Number.isFinite(j.val)?fmtN(j.val)+' '+esc(j.unit)+' · '+(j.pass?'적합':'부적합'):'배출허용기준 미입력')+'</span></div>').join(""):'')+
+      (x.r.note?'<div class="rr" style="margin-top:4px"><span>'+esc(x.r.note)+'</span></div>':'')+
+      '<div class="main"><span>결과값 '+fmtN(x.r.val)+' '+esc(x.r.unit)+'</span><span>'+(x.r.pass?'적합':'부적합')+'</span></div>'+
+      (x.r.extra?'<div class="rr" style="margin-top:4px"><span>참고: '+esc(x.r.extra.label)+' '+fmtN(x.r.extra.val)+' %</span><span>'+(x.r.extra.pass?'적합':'부적합')+'</span></div>':''); });
+}
+function rawTable(i,raw){ const ev=CalcEngine.evaluate(i,raw);
+  return '<table class="it"><thead><tr><th>시험</th><th>결과값</th><th>판정</th></tr></thead><tbody>'+ev.res.map(x=>'<tr><td>'+esc(x.t.name)+'<br><small>'+esc(x.t.crit)+'</small></td><td>'+
+    (x.skipped?'생략':x.r?fmtN(x.r.val)+' <small>'+esc(x.r.unit)+'</small>'+(x.r.judgments?x.r.judgments.map(j=>'<br><small>'+esc(j.label.slice(0,1))+' '+(Number.isFinite(j.val)?fmtN(j.val)+' '+esc(j.unit)+' '+(j.pass?'적합':'부적합'):'-')+'</small>').join(""):''):'-')+'</td><td>'+(x.r?'<span class="dday '+(x.r.pass?'ok':'bad')+'">'+(x.r.pass?'적합':'부적합')+'</span>':'')+'</td></tr>').join("")+'</tbody></table>'; }
+function renderCalcPane(){
+  const mk=items=>items.map(i=>'<button data-ci="'+esc(i)+'">'+esc(i)+'</button>').join("");
+  $("#calcW").innerHTML=mk(ITEMS.water); $("#calcD").innerHTML=mk(ITEMS.drink);
+  document.querySelectorAll("[data-ci]").forEach(b=>b.onclick=()=>openCalc(b.dataset.ci,null,null,"standalone"));
+}
+
+/* ---------- 설정 · 백업 ---------- */
+function renderSet(){
+  $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):''):'아직 불러오지 않았습니다.';
+  $("#setRecInfo").textContent='현재 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
+  $("#setAppInfo").innerHTML='형식승인 현황 '+APPR.length+'건 내장 (2026.9) · Raw data 계산: 국립환경과학원 고시 제2026-30호 양식 기준<br>'+(navigator.onLine?'온라인':'오프라인')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' · 오프라인 사용 준비됨':'');
+}
+$("#setBtn").onclick=()=>{ renderSet(); show("vSet","설정"); };
+$("#btnDbLoad").onclick=()=>$("#inDb").click();
+$("#inDb").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(!Array.isArray(j.D)) throw 0; setDevices(j.D,j.meta); await store.set("devices",j); renderSet(); renderDB(); toast("기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."); }
+  catch(err){ toast("기기 DB 파일 형식이 아닙니다."); } e.target.value=""; };
+function download(name,text){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return true; }catch(e){ return false; } }
+$("#btnBackup").onclick=()=>{ const n="정도검사_기록백업_"+ymd(new Date())+".json";
+  if(download(n,JSON.stringify({type:"jeongdo-backup",ver:1,at:new Date().toISOString(),records})) ) toast(n+" 내려받기를 시작했습니다."); else toast("이 환경에서는 내려받기가 막혀 있습니다."); };
+$("#btnRestore").onclick=()=>$("#inRestore").click();
+$("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(j.type!=="jeongdo-backup"||!Array.isArray(j.records)) throw 0;
+    confirmBox("백업의 기록 "+j.records.length+"건을 불러옵니다. 같은 기록은 백업 내용으로 바뀝니다. 진행할까요?",async()=>{ for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } renderSet(); renderList(); toast(j.records.length+"건을 불러왔습니다."); }); }
+  catch(err){ toast("백업 파일 형식이 아닙니다."); } e.target.value=""; };
+
+/* ---------- 공통 ---------- */
+let onYes=null;
+function confirmBox(t,fn){ $("#confirmText").textContent=t; onYes=fn; $("#confirmM").classList.add("on"); }
+$("#cNo").onclick=()=>$("#confirmM").classList.remove("on");
+$("#cYes").onclick=()=>{ $("#confirmM").classList.remove("on"); if(onYes) onYes(); };
+let tt; function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove("on"),2400); }
+
+/* ---------- 시작 ---------- */
+(async()=>{
+  await store.open();
+  if(!DEVICES.length){ const saved=await store.get("devices"); if(saved&&saved.D) setDevices(saved.D,saved.meta); }
+  records=await store.all();
+  for(const r of records.filter(r=>r.sample)) await store.del(r.id);
+  records=records.filter(r=>!r.sample).map(r=>{ // v0.1 기록 변환
+    r.items.forEach(i=>{ const d=r.dev[i]=r.dev[i]||{}; if(!d.valid&&r.valid) d.valid=r.valid; if(!d.result) d.result=r.result||"적합"; });
+    return r; });
+  renderList(); renderDB(); renderCalcPane();
+  if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+})();
+</script>
+</body>
+</html>
