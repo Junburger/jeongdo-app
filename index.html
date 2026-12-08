@@ -87,6 +87,9 @@ input.err{border-color:var(--bad);background:#fffafa}
 .bar .btn{flex:1;font-size:16px;padding:15px}
 .mode{display:grid;grid-template-columns:1fr 1fr;background:#e3e7ec;border-radius:12px;padding:4px;margin-bottom:12px}
 .mode button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:var(--sub);cursor:pointer}
+.mode.m4{grid-template-columns:repeat(4,1fr)}
+.mode.m4 button{padding:9px 2px;font-size:13.5px;letter-spacing:-.3px;white-space:nowrap}
+@media (max-width:420px){ .mode.m4 button{font-size:12.5px} }
 .mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px;font-weight:600;cursor:pointer}
@@ -164,6 +167,84 @@ table.it small{color:var(--sub);font-weight:400}
 .skip{font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .itemgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .itemgrid button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px 6px;font-weight:700;cursor:pointer}
+/*CSV-CSS*/
+.app.wide{max-width:1100px}
+#csvPane{--acc:#1f6feb;--hl:#92d050;font-size:14px}
+#csvPane .drop{border:2px dashed #b8c0cb;border-radius:14px;background:#fff;padding:26px;text-align:center;cursor:pointer;transition:.15s}
+#csvPane .drop.on{border-color:var(--acc);background:#eef4ff}
+#csvPane .drop b{font-size:15.5px}
+#csvPane .drop p{margin:6px 0 0;color:var(--sub);font-size:13px}
+#csvPane .cvbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+#csvPane .cvbar .grow{flex:1}
+#csvPane button{font:inherit;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;background:var(--ink);color:#fff;font-weight:600}
+#csvPane button.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+#csvPane button.small{padding:5px 10px;font-size:12.5px}
+#csvPane button:disabled{opacity:.45;cursor:default}
+#csvPane .card{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+#csvPane .card h2{font-size:15px;margin:0 0 2px;word-break:break-all}
+#csvPane .meta{color:var(--sub);font-size:12.5px}
+#csvPane .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:#e8eefc;color:#1d4ed8;margin-right:6px;vertical-align:1px}
+#csvPane .tag.h{background:#e7f6ec;color:var(--ok)}
+#csvPane .tag.x{background:#fdecec;color:var(--bad)}
+#csvPane .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+#csvPane .col{flex:1;min-width:280px}
+#csvPane .lbl{font-size:12.5px;font-weight:700;color:var(--sub);margin:0 0 6px}
+#csvPane .items{display:flex;flex-wrap:wrap;gap:6px}
+#csvPane .items label{border:1.5px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;user-select:none;font-size:13px}
+#csvPane .items label.on{border-color:var(--ink);background:var(--ink);color:#fff}
+#csvPane .items input{display:none}
+#csvPane .items small{opacity:.65;margin-left:4px}
+#csvPane .range{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#csvPane .range input{font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:5px 8px}
+#csvPane .charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px;margin-top:12px}
+#csvPane .chart{border:1px solid var(--line);border-radius:10px;padding:6px 8px 2px}
+#csvPane .chart .t{font-size:12px;font-weight:700;display:flex;justify-content:space-between}
+#csvPane .chart .t span{font-weight:400;color:var(--sub)}
+#csvPane svg{display:block;width:100%;height:92px}
+#csvPane .chart .range input{padding:3px 6px;font-size:12px;flex:1;min-width:0}
+#csvPane .chart .range{flex-wrap:nowrap}
+#csvPane .outs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+#csvPane .out{display:flex;align-items:center;gap:10px;font-size:13px}
+#csvPane .out .n{font-weight:700}
+#csvPane .out .grow{flex:1;color:var(--sub);font-size:12px}
+#csvPane table.pv{border-collapse:collapse;font-size:12px;margin-top:8px;width:100%}
+#csvPane table.pv th,#csvPane table.pv td{border:1px solid var(--line);padding:3px 6px;text-align:left;white-space:nowrap}
+#csvPane table.pv th{background:#f6f7f9}
+#csvPane .pvw{overflow:auto;max-height:200px}
+#csvPane .note{font-size:12.5px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:16px}
+#csvPane .note b{color:var(--ink)}
+#csvPane .empty{text-align:center;color:var(--sub);padding:20px 0 4px;font-size:13px}
+#csvPane .chart.wide{grid-column:1/-1;padding:8px 12px 10px}
+#csvPane .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px}
+#csvPane .lc{display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:8px;padding:3px 4px;font-size:12.5px}
+#csvPane .lc.on{border-color:var(--acc);box-shadow:0 0 0 2px #cfe0ff}
+#csvPane .lc button[data-pick]{background:none;color:#8a93a0;padding:2px 6px;font-weight:700;flex:0 0 auto;white-space:nowrap}
+#csvPane .lc.set button[data-pick]{color:var(--ink)}
+#csvPane .lc select{flex:1;min-width:0;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px}
+#csvPane .lc .tm{flex:1;color:var(--sub);font-size:12px}
+#csvPane .lc .tm.bad{color:var(--bad)}
+#csvPane .lc button[data-lx]{background:none;color:#a0a8b3;padding:0 4px;font-weight:400}
+#csvPane .lhint{font-size:12.5px;margin:6px 0 2px;color:var(--sub)}
+#csvPane .lhint b{color:var(--acc)}
+#csvPane svg.big{height:auto;cursor:crosshair;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:#fff}
+#csvPane .labbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#csvPane .linbox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:12.5px;background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#csvPane .linbox label{display:flex;align-items:center;gap:6px;font-weight:700}
+#csvPane .linbox input{width:110px;font:inherit;font-size:12.5px;border:1.5px solid var(--line);border-radius:7px;padding:3px 7px;font-weight:400}
+#csvPane .linbox .lres{font-weight:700}
+#csvPane .linbox .lres.p{color:var(--ok)}
+#csvPane .linbox .lres.f{color:var(--bad)}
+#csvPane .linbox .lnote{flex-basis:100%;color:var(--sub)}
+#csvPane .labbar input{font:inherit;font-size:12.5px;border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;width:140px}
+#csvPane .x{background:none;color:var(--sub);padding:2px 6px;font-size:16px;font-weight:400}
+#csvPane .charts{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}
+#csvPane .chart .range{flex-wrap:wrap}
+#csvPane .chart .range input{min-width:150px}
+#csvPane .lgrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+#csvPane .out{flex-wrap:wrap}
+#csvPane .chart>.meta{flex-wrap:wrap}
+@media (max-width:600px){ #csvPane .drop{padding:18px 12px} #csvPane .cvbar #cvDir{display:none} }
+/*/CSV-CSS*/
 </style>
 </head>
 <body>
@@ -171,13 +252,13 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.8</span>
+    <span class="tag">v0.9.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
   <!-- 목록 -->
   <main id="vList">
-    <div class="mode" id="modeSeg" style="grid-template-columns:1fr 1fr 1fr"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button></div>
+    <div class="mode m4" id="modeSeg"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button><button data-m="csv">CSV 변환</button></div>
     <div id="recPane">
       <div id="draftBanner"></div>
       <div class="stats">
@@ -196,6 +277,28 @@ table.it small{color:var(--sub);font-weight:400}
       <section class="card"><h2>수질 (WTMS)</h2><div class="itemgrid" id="calcW"></div></section>
       <section class="card"><h2>먹는물 (DWMS)</h2><div class="itemgrid" id="calcD"></div></section>
     </div>
+<!--CSV-PANE-->
+    <div id="csvPane" class="hidden">
+  <div class="drop" id="cvDrop">
+    <b>CSV 파일을 여기에 끌어다 놓거나 눌러서 선택하세요</b>
+    <p>여러 개를 한 번에 넣어도 됩니다 · 신호기록계 5MIN/1HOUR 자료는 측정항목별 엑셀(예: TN_Raw_data.xlsx)로 나눠 저장합니다</p>
+    <input type="file" id="cvInp" accept=".csv,.CSV,.txt,text/csv" multiple hidden>
+  </div>
+  <div class="cvbar">
+    <div class="grow meta" id="cvSum"></div>
+    <button class="ghost" id="cvDir" hidden>폴더 골라서 한 번에 저장</button>
+    <button id="cvAll" disabled>모두 내려받기</button>
+    <button class="ghost" id="cvClear" disabled>비우기</button>
+  </div>
+  <div id="cvList"><div class="empty">아직 넣은 파일이 없습니다.</div></div>
+  <div class="note">
+    <b>변환 규칙</b><br>
+    · <b>신호기록계 자료</b> (시각, 항목, 값, 항목, 값 … 형식): 고른 측정항목마다 엑셀 파일 하나. A열 일시, B열 항목명, C열 값. 시트 이름은 CSV 파일 이름. 항목마다 시작·끝 시각을 정하면 그 구간만 담습니다.<br>
+    · <b>머리글이 있는 CSV</b> (pH 측정기 등): 같은 이름의 엑셀 파일로 바꿉니다. 내용이 빈 열은 빼고, 숫자는 숫자로, 일시는 엑셀 날짜로 저장합니다.<br>
+    · <b>검사항목 표시</b>: TN·TP·TOC·COD·SS는 측정값이 갱신된 시점과 농도(제로 약 5 %·직선성 약 45 %·스팬 약 90 %)를 보고 직선성·드리프트·반복성을 자동으로 표시합니다. 직선성은 첫 제로 직전의 미들 3회를 쓰고, ±5 %를 벗어나면 그 전에 찍은 미들값 중 기준 안에 드는 3회로 바꿉니다. 반복성은 D열, 나머지는 E열에 적습니다. 현장적용과 pH·DO는 그래프를 클릭해 직접 고릅니다. 색칠은 하지 않습니다.<br>· 한글 CSV(EUC-KR/CP949)와 UTF-8을 자동으로 구분합니다.
+  </div>
+</div>
+<!--/CSV-PANE-->
     <div id="dbPane" class="hidden">
       <div class="note" id="dbNote"></div>
       <div class="tabs" id="dbTabs">
@@ -260,6 +363,7 @@ table.it small{color:var(--sub);font-weight:400}
           <label class="hint" style="display:block;margin-top:8px">드라이브 파일 이름</label>
           <input type="text" id="gdName" placeholder="jeongdo-db.json" autocomplete="off" spellcheck="false" style="width:100%">
           <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
+          <div class="hint">구글 클라우드 콘솔의 '승인된 JavaScript 원본'에는 아래 주소를 그대로 넣어야 합니다 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
           <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. 앱은 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다.</div>
         </details>
       </div>
@@ -520,6 +624,7 @@ const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet"];
 let backTo=null;
 function show(view,title){
   VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view));
+  document.querySelector(".app").classList.toggle("wide",view==="vList"&&mode==="csv");
   $("#barList").classList.toggle("hidden",view!=="vList"||mode!=="rec");
   $("#barForm").classList.toggle("hidden",view!=="vForm");
   $("#barCalc").classList.toggle("hidden",view!=="vCalc");
@@ -531,7 +636,8 @@ $("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeC
 function goList(){ renderList(); renderDB(); renderDraftBanner(); show("vList"); }
 $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
   $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-  $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc");
+  $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc"); $("#csvPane").classList.toggle("hidden",mode!=="csv");
+  document.querySelector(".app").classList.toggle("wide",mode==="csv");
   $("#barList").classList.toggle("hidden",mode!=="rec"); if(mode==="db") renderDB(); };
 
 /* ---------- 내 기록 목록 ---------- */
@@ -961,50 +1067,72 @@ $("#inDb").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
   catch(err){ toast("기기 DB 파일 형식이 아닙니다."); } e.target.value=""; };
 /* ---------- 구글 드라이브 DB ---------- */
 const GD_BLOCKED=/claude|claudeusercontent/.test(location.host)||location.protocol!=="https:"&&location.hostname!=="localhost";
-let gdToken=null, gdTokenExp=0;
-function loadScript(src){ return new Promise((ok,no)=>{ if(document.querySelector('script[src="'+src+'"]')) return ok(); const s=document.createElement("script"); s.src=src; s.async=true; s.onload=()=>ok(); s.onerror=()=>no(new Error("script")); document.head.appendChild(s); }); }
-async function gdGetToken(cid){
-  if(gdToken&&Date.now()<gdTokenExp) return gdToken;
-  await loadScript("https://accounts.google.com/gsi/client");
-  return new Promise((ok,no)=>{
-    const c=google.accounts.oauth2.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/drive.readonly",
-      callback:r=>{ if(r&&r.access_token){ gdToken=r.access_token; gdTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; ok(gdToken); } else no(new Error((r&&r.error)||"token")); },
-      error_callback:e=>no(new Error((e&&e.type)||"popup"))});
-    c.requestAccessToken({prompt:""});
-  });
+let gdToken=null, gdTokenExp=0, gdClient=null, gdClientId="", gdName="", gdWait=null, gdErr="";
+function loadScript(src){ return new Promise((ok,no)=>{ const old=document.querySelector('script[src="'+src+'"]'); if(old&&window.google&&google.accounts) return ok(); if(old) old.remove(); const s=document.createElement("script"); s.src=src; s.async=true; s.onload=()=>ok(); s.onerror=()=>no(new Error("script")); document.head.appendChild(s); }); }
+// 로그인 창(팝업)은 버튼을 누른 즉시 열어야 브라우저가 막지 않음 → 설정 화면을 열 때 미리 준비
+async function gdPrepare(){
+  if(GD_BLOCKED||!gdClientId) return;
+  if(gdClient&&gdClient._cid===gdClientId) return;
+  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ gdErr="구글 로그인 모듈을 불러오지 못했습니다 (인터넷 연결 확인)"; return; }
+  gdClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:"https://www.googleapis.com/auth/drive.readonly",
+    callback:r=>{ const w=gdWait; gdWait=null; if(!w) return;
+      if(r&&r.access_token){ gdToken=r.access_token; gdTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(gdToken); }
+      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
+    error_callback:e=>{ const w=gdWait; gdWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
+  gdClient._cid=gdClientId;
 }
-async function gdFetch(url,tok){ const r=await fetch(url,{headers:{Authorization:"Bearer "+tok}}); if(r.status===401){ gdToken=null; } if(!r.ok) throw new Error("http "+r.status); return r; }
+function gdRequestToken(){ // 버튼 클릭 안에서 await 없이 바로 호출
+  return new Promise((ok,no)=>{ gdWait={ok,no}; try{ gdClient.requestAccessToken({prompt:""}); }catch(e){ gdWait=null; no(new Error("popup:"+e.message)); } });
+}
+async function gdFetch(url,tok){ const r=await fetch(url,{headers:{Authorization:"Bearer "+tok}});
+  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
+    if(r.status===401) gdToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
+  return r; }
 async function renderGd(){
-  const cid=(await store.get("gcid"))||"", name=(await store.get("gname"))||"";
-  $("#gdCid").value=cid; $("#gdName").value=name;
+  gdClientId=(await store.get("gcid"))||""; gdName=(await store.get("gname"))||"";
+  $("#gdCid").value=gdClientId; $("#gdName").value=gdName;
   const src=await store.get("dbSrc");
-  let t=GD_BLOCKED?"claude.ai 미리보기에서는 외부 로그인이 막혀 있습니다. GitHub에 올린 앱에서 사용하세요.":(!cid?"먼저 아래 '연결 설정'에 클라이언트 ID를 넣으세요.":"");
+  let t=GD_BLOCKED?"claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소(https://아이디.github.io/…)로 연 앱에서 사용하세요.":(!gdClientId?"먼저 아래 '연결 설정'에 클라이언트 ID를 넣으세요.":"");
   if(src) t=(t?t+"<br>":"")+"마지막 불러오기: "+esc(src.from)+(src.modified?" · 파일 수정 "+esc(src.modified):"")+" · "+esc(src.at);
+  if(gdErr) t=(t?t+"<br>":"")+'<span style="color:var(--bad,#c62828)">오류: '+esc(gdErr)+'</span>';
   $("#gdInfo").innerHTML=t; $("#btnGd").disabled=GD_BLOCKED;
+  $("#gdOrigin").textContent=location.origin;
+  gdPrepare();
 }
-$("#btnGdSave").onclick=async()=>{ const cid=$("#gdCid").value.trim(), name=$("#gdName").value.trim();
+$("#btnGdSave").onclick=async()=>{ const cid=$("#gdCid").value.trim().replace(/\s+/g,""), name=$("#gdName").value.trim();
   if(cid&&!/\.apps\.googleusercontent\.com$/.test(cid)){ toast("클라이언트 ID는 .apps.googleusercontent.com 으로 끝나야 합니다."); return; }
-  await store.set("gcid",cid); await store.set("gname",name); gdToken=null; renderGd(); toast("설정을 저장했습니다."); };
-$("#btnGd").onclick=async()=>{
-  const cid=(await store.get("gcid"))||""; const name=((await store.get("gname"))||"jeongdo-db.json").trim();
-  if(!cid){ document.querySelector("#gdBox details").open=true; toast("클라이언트 ID를 먼저 넣어 주세요."); return; }
+  await store.set("gcid",cid); await store.set("gname",name); gdToken=null; gdClient=null; gdErr=""; await renderGd(); toast("설정을 저장했습니다."); };
+function gdErrText(m){
+  if(m==="format") return "드라이브 파일이 기기 DB 형식이 아닙니다";
+  if(/popup:popup_failed_to_open/.test(m)) return "로그인 창이 열리지 않았습니다. 브라우저 팝업 차단을 풀어 주세요 ("+m+")";
+  if(/popup:popup_closed/.test(m)) return "로그인 창이 닫혔습니다. 창에 오류(예: origin_mismatch, 403 access_denied)가 보였다면 콘솔 설정을 확인하세요 ("+m+")";
+  if(/access_denied/.test(m)) return "구글 계정 접근이 거부됐습니다. OAuth 동의 화면의 테스트 사용자에 이 계정이 있는지 확인하세요 ("+m+")";
+  if(/http 403/.test(m)&&/not been used|disabled/i.test(m)) return "Google Drive API가 사용 설정되지 않았습니다. 콘솔 → API 라이브러리에서 사용 설정하세요 ("+m+")";
+  if(/http 40[13]/.test(m)) return "권한이 없습니다. 로그인한 계정과 파일 공유를 확인하세요 ("+m+")";
+  if(/notfound/.test(m)) return m.slice(9);
+  return "불러오지 못했습니다 ("+m+")";
+}
+$("#btnGd").onclick=()=>{
+  if(GD_BLOCKED) return;
+  if(!gdClientId){ document.querySelector("#gdBox details").open=true; toast("클라이언트 ID를 먼저 넣고 설정 저장을 눌러 주세요."); return; }
+  if(!(gdToken&&Date.now()<gdTokenExp)&&!gdClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); gdPrepare().then(()=>{ if(gdErr) renderGd(); }); return; }
+  const tokP=(gdToken&&Date.now()<gdTokenExp)?Promise.resolve(gdToken):gdRequestToken(); // 팝업을 클릭 즉시 연다
+  const name=(gdName||"jeongdo-db.json").trim();
   const b=$("#btnGd"); b.disabled=true; b.textContent="불러오는 중…";
-  try{
-    const tok=await gdGetToken(cid);
+  (async()=>{ try{
+    const tok=await tokP;
     const q=encodeURIComponent("name='"+name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"' and trashed=false");
     const L=await (await gdFetch("https://www.googleapis.com/drive/v3/files?q="+q+"&orderBy=modifiedTime%20desc&pageSize=5&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives",tok)).json();
-    if(!L.files||!L.files.length){ toast("드라이브에서 '"+name+"' 파일을 찾지 못했습니다. 로그인한 계정에 공유됐는지 확인하세요."); return; }
+    if(!L.files||!L.files.length) throw new Error("notfound: 드라이브에서 '"+name+"' 파일을 찾지 못했습니다. 로그인한 계정으로 이 파일이 보이는지, 이름이 정확한지 확인하세요");
     const f=L.files[0];
-    const j=await (await gdFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media&supportsAllDrives=true",tok)).json();
+    const j=await (await gdFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media&supportsAllDrives=true",tok)).json().catch(e=>{ throw new Error("format"); });
     if(!Array.isArray(j.D)) throw new Error("format");
     setDevices(j.D,j.meta); await store.set("devices",j);
     const mod=f.modifiedTime?new Date(f.modifiedTime):null;
-    await store.set("dbSrc",{from:"구글 드라이브 ("+f.name+")",modified:mod?ymd(mod)+" "+String(mod.getHours()).padStart(2,"0")+":"+String(mod.getMinutes()).padStart(2,"0"):"",at:ymd(new Date())});
-    renderSet(); renderDB(); toast("구글 드라이브에서 기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."+(L.files.length>1?" (같은 이름 파일 중 최신본)":""));
-  }catch(err){
-    const m=String(err&&err.message||"");
-    toast(m==="format"?"드라이브 파일이 기기 DB 형식이 아닙니다.":m==="script"?"구글 로그인 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요.":/popup/.test(m)?"로그인 창이 닫혔거나 팝업이 막혔습니다.":/access_denied/.test(m)?"구글 계정 접근이 거부됐습니다.":/http 40[13]/.test(m)?"권한이 없습니다. 로그인한 계정과 파일 공유를 확인하세요.":"불러오지 못했습니다. ("+m+")");
-  }finally{ b.disabled=GD_BLOCKED; b.textContent="구글 드라이브에서 최신 DB 불러오기"; }
+    await store.set("dbSrc",{from:"구글 드라이브 ("+f.name+")",modified:mod?ymd(mod)+" "+pad(mod.getHours())+":"+pad(mod.getMinutes()):"",at:ymd(new Date())});
+    gdErr=""; renderSet(); renderDB(); toast("구글 드라이브에서 기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."+(L.files.length>1?" (같은 이름 파일 중 최신본)":""));
+  }catch(err){ gdErr=gdErrText(String(err&&err.message||err)); renderGd(); toast(gdErr.split(" (")[0]); }
+  finally{ b.disabled=GD_BLOCKED; b.textContent="구글 드라이브에서 최신 DB 불러오기"; } })();
 };
 
 function download(name,text){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return true; }catch(e){ return false; } }
@@ -1035,7 +1163,513 @@ let tt; function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add
   renderList(); renderDB(); renderCalcPane(); renderDraftBanner();
   if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
+// CSV 변환 화면에서 쓰는 연결
+window.JD={store,blankRaw,openCalc,toast};
 })();
 </script>
+<script>/*CSV-JS*/
+(function(){
+const {store,blankRaw,openCalc,toast}=window.JD;
+
+
+const root=document.getElementById("csvPane"), $=s=>root.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const fmtDT=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+const fmtLocalInput=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+
+/* ---------- 측정항목 ---------- */
+const KNOWN=["pH","SS","TOC","T-N","T-P","COD","DO","탁도","잔류염소","수온","전기전도도","EC","NH3-N","NO3-N","PO4-P","클로로필","Chl-a"];
+const FILE_KEY=n=>n.replace(/[-\s]/g,"").replace(/[\\/:*?"<>|]/g,"_");
+
+/* ---------- 읽기 ---------- */
+function decode(buf){
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(buf).replace(/^﻿/,""); }
+  catch(e){ return new TextDecoder("euc-kr").decode(buf); }
+}
+function parseCSV(text){
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=""; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); f=""; if(row.length>1||row[0]!=="") rows.push(row); row=[]; }
+    else f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); if(row.length>1||row[0]!=="") rows.push(row); }
+  return rows;
+}
+const RE_DT=/^\s*(\d{4})[-./](\d{1,2})[-./](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*$/;
+const RE_D=/^\s*(\d{4})[-./](\d{1,2})[-./](\d{1,2})\s*$/;
+function toDate(s){ let m=RE_DT.exec(s); if(m) return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)); m=RE_D.exec(s); if(m) return new Date(+m[1],m[2]-1,+m[3]); return null; }
+const RE_NUM=/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/;
+const isNum=s=>RE_NUM.test(s);
+
+function analyze(name,text){
+  const rows=parseCSV(text);
+  if(!rows.length) return {name,kind:"empty",rows};
+  // 신호기록계: 시각, 항목, 값, 항목, 값 ...
+  const r0=rows[0];
+  if(toDate(r0[0]) && r0.length>=3 && !isNum(r0[1]) && r0[1].trim()!=="" ){
+    const data=[], items=new Map();
+    for(const r of rows){
+      const d=toDate(r[0]); if(!d) continue;
+      const rec={d,v:{}};
+      for(let i=1;i+1<r.length;i+=2){ const k=r[i].trim(); if(!k) continue; rec.v[k]=r[i+1].trim();
+        if(!items.has(k)) items.set(k,{name:k,num:0,txt:0,min:Infinity,max:-Infinity});
+        const it=items.get(k), x=r[i+1].trim();
+        if(isNum(x)){ it.num++; const n=+x; if(n<it.min) it.min=n; if(n>it.max) it.max=n; } else if(x) it.txt++; }
+      data.push(rec);
+    }
+    const list=[...items.values()];
+    list.forEach(it=>{ it.numeric=it.num>0&&it.txt===0; it.known=KNOWN.some(k=>k.toLowerCase()===it.name.toLowerCase()); });
+    const t0=data[0].d, t1=data[data.length-1].d;
+    let step=0; if(data.length>1) step=Math.round((data[1].d-data[0].d)/60000);
+    return {name,kind:"rec",data,items:list,t0,t1,step,
+      sel:new Set(list.filter(i=>i.known&&i.numeric&&!(i.min===0&&i.max===0)).map(i=>i.name)),rg:{}};
+  }
+  // 머리글 CSV
+  const hasHead=r0.every(c=>c.trim()===""||!isNum(c)) && rows.length>1;
+  const head=hasHead?r0.map(c=>c.trim()):r0.map((c,i)=>"열"+(i+1));
+  const body=hasHead?rows.slice(1):rows;
+  const ncol=Math.max(head.length,...body.map(r=>r.length));
+  const cols=[];
+  for(let j=0;j<ncol;j++){
+    let filled=0,num=0,dt=0,sec=false;
+    for(const r of body){ const v=(r[j]||"").trim(); if(!v) continue; filled++; if(isNum(v)) num++; else { const m=RE_DT.exec(v); if(m){ dt++; if(m[6]&&+m[6]) sec=true; } else if(RE_D.test(v)) dt++; } }
+    cols.push({j,name:head[j]||("열"+(j+1)),filled,type:filled&&num===filled?"num":filled&&dt===filled?"date":"text",sec,keep:filled>0});
+  }
+  return {name,kind:"tab",head:hasHead,body,cols};
+}
+
+/* ---------- XLSX 쓰기 (외부 라이브러리 없음) ---------- */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zip(files){ // [{name,data:Uint8Array}] 무압축 ZIP
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const now=new Date(), dtime=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1), ddate=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true); h.setUint16(10,dtime,true); h.setUint16(12,ddate,true); h.setUint32(14,crc,true); h.setUint32(18,sz,true); h.setUint32(22,sz,true); h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true); c.setUint16(12,dtime,true); c.setUint16(14,ddate,true); c.setUint32(16,crc,true); c.setUint32(20,sz,true); c.setUint32(24,sz,true); c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+sz;
+  }
+  const csz=central.reduce((s,a)=>s+a.length,0);
+  const e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csz,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
+const serial=d=>(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds())/86400000)+25569;
+function colName(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function sheetName(n){ return (n.replace(/[\\/?*\[\]:]/g,"_").slice(0,31))||"Sheet1"; }
+// cells: rows of {v, t:'n'|'s'|'d', sec?, b?}
+function makeXlsx(sname,rows,widths,freeze){
+  const enc=new TextEncoder();
+  let sd="";
+  rows.forEach((r,ri)=>{ sd+='<row r="'+(ri+1)+'">';
+    r.forEach((c,ci)=>{ if(c==null||c.v===""||c.v==null) return; const ref=colName(ci)+(ri+1);
+      if(c.t==="n") sd+='<c r="'+ref+'"'+(c.b?' s="3"':'')+'><v>'+c.v+'</v></c>';
+      else if(c.t==="d") sd+='<c r="'+ref+'" s="'+(c.sec?1:2)+'"><v>'+String(serial(c.v))+'</v></c>';
+      else sd+='<c r="'+ref+'" t="inlineStr"'+(c.b?' s="3"':'')+'><is><t xml:space="preserve">'+xe(c.v)+'</t></is></c>'; });
+    sd+='</row>'; });
+  const cols=widths&&widths.length?'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols>':"";
+  const pane=freeze?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+pane+'<sheetFormatPr defaultRowHeight="16.5"/>'+cols+'<sheetData>'+sd+'</sheetData></worksheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="표준" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sheetName(sname))+'" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const wbr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  return zip([{name:"[Content_Types].xml",data:enc.encode(ct)},{name:"_rels/.rels",data:enc.encode(rels)},{name:"xl/workbook.xml",data:enc.encode(wb)},{name:"xl/_rels/workbook.xml.rels",data:enc.encode(wbr)},{name:"xl/styles.xml",data:enc.encode(styles)},{name:"xl/worksheets/sheet1.xml",data:enc.encode(sheet)}]);
+}
+
+/* ---------- 검사항목 표시 (자동 제안) ---------- */
+const LBL_WTMS=["직선성1","직선성2","직선성3","제로드리프트1","제로드리프트2","스팬드리프트1","스팬드리프트2","제로드리프트3","제로드리프트4","스팬드리프트3","스팬드리프트4","반복성(Z)1","반복성(S)1","반복성(Z)2","반복성(S)2","반복성(Z)3","반복성(S)3","응답시간","현장적용1","현장적용2"];
+const LBL_PH=["반복성(7)1","반복성(4)1","반복성(7)2","반복성(4)2","반복성(7)3","반복성(4)3","직선성(4)1","직선성(7)1","직선성(10)1","직선성(4)2","직선성(7)2","직선성(10)2","직선성(4)3","직선성(7)3","직선성(10)3","스팬드리프트1","스팬드리프트2","스팬드리프트3","제로드리프트1","제로드리프트2","제로드리프트3","제로드리프트4","제로드리프트5","제로드리프트6","응답시간","스팬드리프트4","스팬드리프트5","스팬드리프트6","온도보상(10)","온도보상(15)","온도보상(20)","온도보상(25)","온도보상(30)","현장적용1","현장적용2"];
+const LBL_DO=["제로드리프트1","제로드리프트2","제로드리프트3","제로드리프트4","스팬드리프트1","스팬드리프트2","스팬드리프트3","스팬드리프트4","반복성1","반복성2","반복성3","응답시간","온도보상(20)","온도보상(30)","현장적용1","현장적용2"];
+const LBL_TAB=["현장적용1-1","현장적용1-2","현장적용2-1","현장적용2-2"];
+const normItem=k=>String(k).toUpperCase().replace(/[-\s]/g,"");
+function protoFor(k){ const n=normItem(k);
+  if(n==="__TAB") return {kind:"tab",list:LBL_TAB,auto:false};
+  if(n==="PH") return {kind:"ph",list:LBL_PH,auto:false};
+  if(n==="DO") return {kind:"do",list:LBL_DO,auto:false};
+  const W=LBL_WTMS.filter(l=>n==="TOC"||l!=="응답시간");
+  if(["TN","TP","TOC","COD","SS"].includes(n)) return {kind:"wtms",list:W,auto:true,resp:n==="TOC"};
+  return {kind:"wtms",list:LBL_WTMS,auto:true}; }
+// 반복성은 D열, 나머지는 E열 (TN·TP·TOC 기존 기록 방식)
+const labelCol=(proto,l)=>proto.kind==="wtms"&&/^반복성/.test(l)?"D":"E";
+
+// 측정값이 새로 갱신된 시점 찾기: 값이 바뀌고 다음 행에서 그대로 유지되는 첫 행 (중간값 1행은 건너뜀)
+function readingPoints(S,shift){ // S: [{t(ms),v}]
+  const n=S.length, ev=[], clear=[];
+  for(let i=1;i<n;i++){
+    if(S[i].v===S[i-1].v) continue;
+    if(i+1<n&&S[i+1].v===S[i].v){ ev.push(i); }
+    else if(i+2<n&&S[i+2].v===S[i+1].v&&S[i+1].v!==S[i-1].v){ ev.push(i+1); clear.push(i+1); i++; }
+  }
+  if(ev.length<3) return {cycle:0,pts:ev};
+  const step=n>1?Math.max(1,Math.round((S[1].t-S[0].t)/60000)):5;
+  const diffs=[]; for(let j=1;j<ev.length;j++) diffs.push((S[ev[j]].t-S[ev[j-1]].t)/60000);
+  // 주기: 값이 바뀐 간격 중 짧은 쪽 무리의 중앙값 (같은 값이 이어지면 간격이 2배·3배로 보이므로)
+  const sd=[...diffs].sort((a,b)=>a-b), q=sd[Math.floor(sd.length*0.25)];
+  const near=sd.filter(d=>d>=q*0.7&&d<=q*1.5); let cycle=near[Math.floor(near.length/2)]||q||step;
+  cycle=Math.max(step,Math.round(cycle/step)*step);
+  // (TOC) 값 변화가 작아 전환 행이 안 보인 갱신은 전환 행이 뚜렷한 갱신의 위상에 맞춰 한 행 뒤로
+  if(shift&&clear.length>=3){ const C0=cycle*60000, sm=step*60000, ph=new Map();
+    for(const i of clear){ const p=((S[i].t%C0)+C0)%C0; ph.set(p,(ph.get(p)||0)+1); }
+    let p0=null,best=0; for(const [p,c] of ph) if(c>best){ best=c; p0=p; }
+    if(best>=0.5*clear.length) for(let q=0;q<ev.length;q++){ const i=ev[q]; if(clear.includes(i)) continue; const p=((S[i].t%C0)+C0)%C0;
+      if(((p0-p+C0)%C0)===sm&&i+1<n&&S[i+1].v===S[i].v) ev[q]=i+1; } }
+  // 주기대로 걸어가며, 예상 시각 근처에 갱신이 있으면 그 행으로 다시 맞춤
+  const C=cycle*60000, tol=C/3, pts=[]; let k=0, exp=S[ev[0]].t;
+  // 처음 갱신 이전 구간도 주기만큼 거슬러 채움
+  while(exp-C>=S[0].t-tol) exp-=C;
+  const idxAt=t=>{ let lo=0,hi=n-1; while(lo<hi){ const m=(lo+hi)>>1; if(S[m].t<t) lo=m+1; else hi=m; } return (lo>0&&Math.abs(S[lo-1].t-t)<Math.abs(S[lo].t-t))?lo-1:lo; };
+  while(exp<=S[n-1].t+tol/2){
+    while(k<ev.length&&S[ev[k]].t<exp-tol) k++;
+    let i;
+    if(k<ev.length&&Math.abs(S[ev[k]].t-exp)<=tol){ i=ev[k]; k++; }
+    else { i=idxAt(exp); if(Math.abs(S[i].t-exp)>tol){ exp+=C; continue; } }
+    if(!pts.length||i>pts[pts.length-1]) pts.push(i);
+    exp=S[i].t+C;
+  }
+  return {cycle,pts};
+}
+function pct(a,p){ const b=[...a].sort((x,y)=>x-y); return b[Math.min(b.length-1,Math.floor(p*(b.length-1)))]; }
+// 제로(Z)·중간(M)·스팬(S)으로 나눠 표준 순서대로 라벨 제안
+// 현장에서 많이 하는 순서: 중간×3(직선성1~3) → 제로×2(제로드리프트1·2) → 스팬×2(스팬드리프트1·2)
+//   → 제로×1·스팬×1 → 제로×2(제로드리프트3·4, 다음 날일 수 있음) → 스팬×2(스팬드리프트3·4)
+// 반복성: 제로드리프트2+스팬드리프트1 / 이어서 찍은 제로·스팬 / 제로드리프트4+스팬드리프트3
+// 현장적용은 자동 표시하지 않음
+function niceRange(g){ const e=Math.pow(10,Math.floor(Math.log10(g))); return [1,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*e).reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a); }
+// opt: {range, cr} 를 주면 직선성 ±5 % 확인에 씀. 결과 설명은 opt.info 에 남김
+function suggestLabels(S,proto,opt){
+  const out={}; opt=opt||{}; opt.info=null; if(!proto.auto||S.length<5) return out;
+  const {pts}=readingPoints(S,proto.resp); if(pts.length<6) return out;
+  const vals=pts.map(i=>S[i].v), desc=[...vals].sort((a,b)=>b-a), top=(desc[1]!=null?desc[1]:desc[0])||1; // 두 번째로 큰 값 = 스팬 농도 (튀는 값 1개는 무시)
+  // 현장 기준(측정범위 대비): 제로 5 %, 직선성 45 %, 스팬 90 % → 스팬 값 대비 경계를 그 중간으로
+  //  제로 < (5+45)/2/90 ≈ 0.28, 스팬 > (45+90)/2/90 = 0.75
+  const cls=vals.map(v=>v>0.75*top?"S":v<0.28*top?"Z":"M");
+  const put=(l,j)=>{ if(j!=null&&j>=0) out[l]=S[pts[j]].t; };
+  // 드리프트·반복성: 제로→스팬으로 넘어가는 지점을 찾음
+  //  - 블록: 제로 2회 이상 → 스팬 2회 이상 (제로드리프트 2회 + 스팬드리프트 2회)
+  //  - 단독: 제로 1회 → 스팬 1회 (반복성만)
+  const tr=[]; let nb=0;
+  for(let b=1;b<cls.length&&nb<2;b++){
+    if(cls[b]!=="S"||cls[b-1]!=="Z") continue;
+    let zr=0; for(let q=b-1;q>=0&&cls[q]==="Z";q--) zr++;
+    const block=zr>=2;
+    tr.push({b,block,za:b-zr}); if(block) nb++;
+  }
+  const blocks=tr.filter(x=>x.block);
+  blocks.forEach((x,n)=>{ const b=x.b, z=n?["제로드리프트3","제로드리프트4"]:["제로드리프트1","제로드리프트2"], sp=n?["스팬드리프트3","스팬드리프트4"]:["스팬드리프트1","스팬드리프트2"];
+    if(b-2>=0&&cls[b-2]==="Z") put(z[0],b-2); put(z[1],b-1); put(sp[0],b); if(b+1<cls.length&&cls[b+1]==="S") put(sp[1],b+1); });
+  // 반복성 번호
+  //  - 단독(제로1→스팬1) 3회가 따로 있으면 그 3회를 1,2,3
+  //  - 블록→단독→블록이면 블록1=1, 단독=3, 블록2=2 (기존 기록 방식)
+  //  - 그 밖에는 시간 순서대로 1,2,3
+  const singles=tr.filter(x=>!x.block), pat=tr.map(x=>x.block?"B":"s").join("");
+  let rep;
+  if(singles.length>=3) rep=singles.slice(0,3).map((x,n)=>[x,n+1]);
+  else if(pat==="BsB") rep=[[tr[0],1],[tr[1],3],[tr[2],2]];
+  else rep=tr.slice(0,3).map((x,n)=>[x,n+1]);
+  for(const [x,n] of rep){ put("반복성(Z)"+n,x.b-1); put("반복성(S)"+n,x.b); }
+  // 직선성: 첫 제로드리프트 직전의 미들 3회 (연구원 방식)
+  //  ±5 %를 벗어나면 앞서 찍은(또는 더 찍은) 다른 미들 3회 중 기준 안에 드는 가장 가까운 3회로 바꿈
+  const runs=[]; for(let i=0;i<cls.length;i++){ if(cls[i]!=="M") continue; let j=i; while(j+1<cls.length&&cls[j+1]==="M") j++; runs.push([i,j]); i=j; }
+  const za=blocks.length?blocks[0].za:cls.length;
+  const before=runs.filter(r=>r[1]<za&&r[1]-r[0]>=2);
+  let def=null;
+  if(before.length){ const r=before[before.length-1]; def=r[1]-2; }
+  else { const r=runs.find(r=>r[1]-r[0]>=2); if(r) def=r[0]; }   // 직선성을 드리프트 뒤에 한 경우
+  if(def!=null){
+    // 후보: 제로 전에 찍은 미들값 (제로 전 미들이 없으면 전체)
+    const pool=before.length?runs.filter(r=>r[1]<za):runs;
+    const wins=[]; for(const r of pool) for(let w=r[0];w+2<=r[1];w++) wins.push(w);
+    const avg3=w=>(vals[w]+vals[w+1]+vals[w+2])/3;
+    const spv=["스팬드리프트1","스팬드리프트2"].filter(l=>l in out).map(l=>S.find(s=>s.t===out[l]).v);
+    const rEst=spv.length?niceRange(spv.reduce((a,b)=>a+b,0)/spv.length/0.9):null;
+    const range=+opt.range>0?+opt.range:rEst, cr=+opt.cr>0?+opt.cr:(range?range*0.45:null);
+    const err=w=>cr?(avg3(w)-cr)/cr*100:NaN;
+    let use=def, sub=false;
+    if(cr&&Math.abs(err(def))>5){
+      const ok=wins.filter(w=>w!==def&&Math.abs(err(w))<=5).sort((a,b)=>Math.abs(err(a))-Math.abs(err(b))||b-a);
+      if(ok.length){ use=ok[0]; sub=true; } }
+    for(let c=0;c<3;c++) put("직선성"+(c+1),use+c);
+    opt.info={range,rangeEst:!(+opt.range>0),cr,crAuto:!(+opt.cr>0),avg:avg3(use),err:err(use),sub,defAvg:avg3(def),defErr:err(def),
+      defT:[0,1,2].map(c=>S[pts[def+c]].t),useT:[0,1,2].map(c=>S[pts[use+c]].t),nCand:wins.length};
+  }
+  return out;
+}
+
+function series(F,k){ // 표시·출력에 쓰는 구간 안 데이터 [{t,v,ri}]
+  if(F.kind==="rec"){ const g=rng(F,k), out=[]; let ri=0;
+    for(const r of F.data){ if(r.d<g.from||r.d>g.to) continue; const x=r.v[k]; if(x===undefined||x==="") continue; if(isNum(x)) out.push({t:+r.d,v:+x,ri}); ri++; }
+    return out; }
+  if(F.kind==="tab"){ const dc=F.cols.find(c=>c.keep&&c.type==="date"), nc=F.cols.find(c=>c.keep&&c.type==="num"); if(!dc||!nc) return [];
+    const out=[]; F.body.forEach((r,i)=>{ const d=toDate((r[dc.j]||"").trim()), v=(r[nc.j]||"").trim(); if(d&&isNum(v)) out.push({t:+d,v:+v,ri:i}); }); return out; }
+  return []; }
+function labs(F,k){ F.lab=F.lab||{}; return F.lab[k]||(F.lab[k]={}); }
+function manual(F,k){ F.man=F.man||{}; return F.man[k]||(F.man[k]=new Set()); }
+function autoLabel(F,k){ // 자동 제안: 직접 고친 라벨은 그대로 둠
+  const P=protoFor(k); if(!P.auto) return 0; const L=labs(F,k), M=manual(F,k), ri=(F.rin&&F.rin[k])||{}, opt={range:ri.range,cr:ri.cr};
+  const sg=suggestLabels(series(F,k),P,opt); F.linfo=F.linfo||{}; F.linfo[k]=opt.info;
+  for(const l of Object.keys(L)) if(!M.has(l)&&!(l in sg)) delete L[l];
+  let n=0; for(const [l,t] of Object.entries(sg)) if(!M.has(l)){ L[l]=t; n++; }
+  return n; }
+function labelOrder(P,F,k){ const c=(F.custom&&F.custom[k])||[]; return P.list.concat(c); }
+function labelsByTime(F,k){ const P=protoFor(k), L=labs(F,k), ord=labelOrder(P,F,k), m=new Map();
+  for(const [l,t] of Object.entries(L)){ if(!m.has(t)) m.set(t,[]); m.get(t).push(l); }
+  for(const a of m.values()) a.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));
+  return m; }
+
+/* ---------- 결과 만들기 ---------- */
+function rng(F,k){ return F.rg[k]||(F.rg[k]={from:F.t0,to:F.t1}); }
+const base=n=>n.replace(/\.[^.]+$/,"");
+function outputs(F){
+  if(F.kind==="rec"){
+    const hasSec=F.data.some(r=>r.d.getSeconds());
+    return [...F.sel].map(k=>{ const g=rng(F,k);
+      const P=protoFor(k), byT=labelsByTime(F,k); let nl=0;
+      const R=F.data.filter(r=>r.d>=g.from&&r.d<=g.to).filter(r=>r.v[k]!==undefined&&r.v[k]!=="").map(r=>{
+        const row=[{t:"d",v:r.d,sec:hasSec},{t:"s",v:k},isNum(r.v[k])?{t:"n",v:+r.v[k]}:{t:"s",v:r.v[k]}];
+        const ls=byT.get(+r.d); if(ls){ nl+=ls.length; const D=ls.filter(l=>labelCol(P,l)==="D"), E=ls.filter(l=>labelCol(P,l)!=="D");
+          if(D.length) row[3]={t:"s",v:D.join(", ")}; if(E.length) row[4]={t:"s",v:E.join(", ")}; }
+        return row; });
+      return {file:FILE_KEY(k)+"_Raw_data.xlsx",k,count:R.length,nl,make:()=>makeXlsx(base(F.name),R,[18,8,10,12,14])};
+    });
+  }
+  if(F.kind==="tab"){
+    const keep=F.cols.filter(c=>c.keep);
+    const R=[];
+    if(F.head) R.push(keep.map(c=>({t:"s",v:c.name,b:1})));
+    for(const r of F.body) R.push(keep.map(c=>{ const v=(r[c.j]||"").trim(); if(!v) return null;
+      if(c.type==="num") return {t:"n",v:+v};
+      if(c.type==="date"){ const d=toDate(v); return d?{t:"d",v:d,sec:c.sec}:{t:"s",v}; }
+      return isNum(v)?{t:"n",v:+v}:{t:"s",v}; }));
+    const W=keep.map(c=>c.type==="date"?20:Math.min(30,Math.max(9,c.name.length*1.4+2)));
+    // 검사항목 표시: 데이터 오른쪽 한 칸 띄운 열
+    const byT=labelsByTime(F,"__tab"), off=F.head?1:0; let nl=0;
+    if(byT.size){ W.push(3,14); for(const s of series(F,"__tab")){ const ls=byT.get(s.t); if(!ls) continue; nl+=ls.length; const row=R[s.ri+off]; row[keep.length+1]={t:"s",v:ls.join(", ")}; } }
+    return [{file:base(F.name)+".xlsx",count:F.body.length,nl,make:()=>makeXlsx(base(F.name),R,W,F.head)}];
+  }
+  return [];
+}
+function allOutputs(){ // 같은 이름이 겹치면 _2, _3
+  const res=[], used=new Map();
+  FILES.forEach((F,fi)=>outputs(F).forEach(o=>{ let n=o.file; const k=n.toLowerCase();
+    if(used.has(k)){ const c=used.get(k)+1; used.set(k,c); n=n.replace(/\.xlsx$/,"_"+c+".xlsx"); } else used.set(k,1);
+    res.push({...o,file:n,fi}); }));
+  return res;
+}
+
+
+/* ---------- Raw data 계산으로 넘기기 ---------- */
+function specKey(k){ const n=normItem(k); return Object.keys(CalcEngine.SPECS).find(s=>normItem(s)===n)||null; }
+function labelToField(item,l){ let m;
+  if(item==="pH"){
+    if(m=/^제로드리프트(\d)$/.exec(l)){ const n=+m[1]; return n<=3?["zd","Z0-"+n]:n<=6?["zd","Z2-"+(n-3)]:null; }
+    if(m=/^스팬드리프트(\d)$/.exec(l)){ const n=+m[1]; return n<=3?["sd","S0-"+n]:n<=6?["sd","S2-"+(n-3)]:null; }
+    if(m=/^반복성\((7|4)\)([1-3])$/.exec(l)) return ["rep",(m[1]==="7"?"Z":"S")+m[2]];
+    if(m=/^직선성\((4|7|10)\)([1-3])$/.exec(l)) return ["lin","p"+m[1]+"-"+m[2]];
+    if(m=/^온도보상\((10|15|20|25|30)\)$/.exec(l)) return ["temp","t"+m[1]];
+    if(m=/^현장적용([12])$/.exec(l)) return ["field","C"+m[1]];
+    return null; }
+  const s=CalcEngine.SPECS[item]; if(!s||!s.tests.some(t=>t.id==="zd"&&t.fields.some(f=>f.k==="Z4-1"))) return null; // 수질 TOC·T-N·T-P·SS·COD
+  if(m=/^직선성([1-3])$/.exec(l)) return ["lin","M-"+m[1]];
+  if(m=/^제로드리프트([1-4])$/.exec(l)){ const n=+m[1]; return ["zd",n<=2?"Z0-"+n:"Z4-"+(n-2)]; }
+  if(m=/^스팬드리프트([1-4])$/.exec(l)){ const n=+m[1]; return ["sd",n<=2?"S0-"+n:"S4-"+(n-2)]; }
+  if(m=/^반복성\((Z|S)\)([1-3])$/.exec(l)) return ["rep",m[1]+m[2]];
+  if(m=/^현장적용([12])$/.exec(l)) return ["field","C"+m[1]];
+  return null; }
+function canSend(F,k){ const item=specKey(k); if(!item) return false; return Object.keys(labs(F,k)).some(l=>labelToField(item,l)); }
+async function sendToCalc(F,k){
+  const item=specKey(k); if(!item) return;
+  const sv=new Map(series(F,k).map(s=>[s.t,s.v])), L=labs(F,k);
+  const saved=await store.get("calc:"+item);
+  const raw=blankRaw(item), ri=(F.rin&&F.rin[k])||{}, info=F.linfo&&F.linfo[k];
+  if(saved){ ["cr20","cr30","basis"].forEach(p=>{ if(saved[p]!=null&&saved[p]!=="") raw[p]=saved[p]; }); }
+  // 측정범위·주입농도: CSV 변환에서 넣은 값 → 없으면 스팬으로 추정한 값
+  const rg=+ri.range>0?+ri.range:(info&&info.range); if(rg) raw.range=String(rg);
+  if(+ri.cr>0) raw.cr=String(ri.cr);
+  let n=0, out=0;
+  for(const [l,t] of Object.entries(L)){ const f=labelToField(item,l); if(!f) continue; if(!sv.has(t)){ out++; continue; }
+    (raw.v[f[0]]=raw.v[f[0]]||{})[f[1]]=String(sv.get(t)); n++; }
+  if(!n){ toast("넘길 수 있는 검사항목 값이 없습니다."); return; }
+  raw.from={file:F.name,at:Date.now()};
+  await store.set("calc:"+item,raw);
+  openCalc(item,raw,null,"standalone");
+  const est=rg?'측정범위 <b>'+esc(String(rg))+'</b>'+(+ri.range>0?' (CSV 변환에서 입력)':' (스팬 값으로 추정: 스팬 ≈ 측정범위의 90 %)')+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. ':'';
+  const linNote=info&&info.sub?'직선성은 제로 직전 3회가 ±5 %를 벗어나 앞서 찍은 미들값 3회를 썼습니다. ':'';
+  const v=document.getElementById("vCalc");
+  v.insertAdjacentHTML("afterbegin",'<div class="note" style="margin-bottom:12px;border-color:#1f6feb">'+esc(F.name)+'에서 '+esc(item)+' 값 '+n+'개를 넣었습니다'+(out?' (구간 밖 '+out+'개 제외)':'')+'.<br>'+est+linNote+'<b>측정범위'+(item==="pH"?'':'와 직선성 주입농도')+'</b>가 이 기기와 맞는지 확인하세요.'+(raw.v.field?' 현장적용계수는 주시험법 값(A)을 직접 넣어야 합니다.':'')+(item==="TOC"?' 사업장 배출허용기준은 필요하면 직접 넣으세요.':'')+'</div>');
+  toast(item+" 값 "+n+"개를 넣었습니다.");
+}
+
+/* ---------- 화면 ---------- */
+let FILES=[];
+function chart(F,it){
+  const W=300,H=92,P=4, d=F.data.filter(r=>isNum(r.v[it.name]||""));
+  if(d.length<2) return "";
+  const x0=+F.t0, x1=+F.t1||x0+1, lo=it.min, hi=it.max===it.min?it.min+1:it.max;
+  const X=t=>P+(W-2*P)*(t-x0)/(x1-x0), Y=v=>H-P-(H-2*P)*(v-lo)/(hi-lo);
+  let pts=""; const stepN=Math.max(1,Math.floor(d.length/600));
+  for(let i=0;i<d.length;i+=stepN) pts+=X(+d[i].d).toFixed(1)+","+Y(+d[i].v[it.name]).toFixed(1)+" ";
+  const g=rng(F,it.name), a=X(+g.from), b=X(+g.to), cnt=d.filter(r=>r.d>=g.from&&r.d<=g.to).length;
+  return '<div class="chart'+(F.open===it.name?' wide':'')+'" data-k="'+esc(it.name)+'"><div class="t">'+esc(it.name)+'<span>'+fmtN(it.min)+' ~ '+fmtN(it.max)+'</span></div>'
+    +'<div class="range" style="margin:4px 0 2px;font-size:12px"><input type="datetime-local" data-from value="'+fmtLocalInput(g.from)+'"> ~ <input type="datetime-local" data-to value="'+fmtLocalInput(g.to)+'"></div>'
+    +'<div class="meta" style="font-size:11.5px;display:flex;gap:8px;align-items:center">'+cnt.toLocaleString()+'행 <span style="flex:1"></span><button class="'+(F.open===it.name?'':'ghost ')+'small" data-lab>검사항목 '+Object.keys(labs(F,it.name)).length+'</button><button class="ghost small" data-full>전체</button><button class="ghost small" data-copy title="이 구간을 같은 파일의 다른 항목에도 적용">다른 항목에도 적용</button></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><rect x="'+a.toFixed(1)+'" y="0" width="'+Math.max(1,b-a).toFixed(1)+'" height="'+H+'" fill="#92d050" opacity=".22"/><polyline points="'+pts+'" fill="none" stroke="#18212d" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>'+(F.open===it.name?labPanel(F,it.name):'')+'</div>';
+}
+const fmtMD=t=>{ const d=new Date(t); return pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())+(d.getSeconds()?":"+pad(d.getSeconds()):""); };
+function linBox(F,k,P,L,sv){
+  if(!P.auto) return "";
+  const ri=(F.rin&&F.rin[k])||{}, info=F.linfo&&F.linfo[k];
+  let h='<div class="linbox"><label>측정범위<input data-rin="range" inputmode="decimal" value="'+esc(ri.range||"")+'" placeholder="'+(info&&info.range?fmtN(info.range)+' (추정)':'입력')+'"></label>'
+    +'<label>직선성 주입농도 Cr<input data-rin="cr" inputmode="decimal" value="'+esc(ri.cr||"")+'" placeholder="'+(info&&info.cr?fmtN(+info.cr.toPrecision(6))+' (범위×0.45)':'범위×0.45')+'"></label>';
+  const cr=+ri.cr>0?+ri.cr:(info&&info.cr), lv=[1,2,3].map(n=>L["직선성"+n]).map(t=>t!=null&&sv.has(t)?sv.get(t):null);
+  if(cr&&lv.every(v=>v!=null)){ const a=(lv[0]+lv[1]+lv[2])/3, e=(a-cr)/cr*100, ok=Math.abs(e)<=5;
+    h+='<span class="lres '+(ok?'p':'f')+'">직선성 평균 '+fmtN(+a.toPrecision(5))+' → '+(e>0?'+':'')+e.toFixed(1)+' % '+(ok?'(±5 % 이내)':'(±5 % 벗어남)')+'</span>';
+    if(info&&info.sub&&info.useT.every((t,i)=>t===L["직선성"+(i+1)])) h+='<div class="lnote">제로 직전 미들 3회('+info.defT.map(t=>fmtMD(t).slice(6)).join(", ")+')는 '+(info.defErr>0?'+':'')+info.defErr.toFixed(1)+' %로 기준을 벗어나, 앞서 찍은 미들값 중 '+info.useT.map(t=>fmtMD(t).slice(6)).join(", ")+' 의 3회를 썼습니다.</div>';
+    else if(!ok) h+='<div class="lnote">제로 전에 찍은 미들값 중 ±5 % 안에 드는 3회가 없습니다. 측정범위·주입농도를 확인하거나 아래에서 직선성1~3을 직접 고르세요.</div>';
+  } else if(!cr) h+='<span class="lnote" style="flex-basis:auto">측정범위를 넣으면 직선성 ±5 %를 확인해 맞는 미들값 3회를 고릅니다.</span>';
+  return h+'</div>'; }
+function labPanel(F,k){
+  const P=protoFor(k), S=series(F,k), L=labs(F,k), ord=labelOrder(P,F,k); F.act=F.act||{};
+  if(!F.act[k]||!ord.includes(F.act[k])) F.act[k]=ord.find(l=>!(l in L))||ord[0];
+  const act=F.act[k];
+  if(S.length<2) return '<div class="lhint">숫자 데이터가 없어 표시할 수 없습니다.</div>';
+  const pts=P.auto?readingPoints(S,P.resp).pts.map(i=>S[i]):[];
+  const W=1000,H=270,PL=46,PR=12,PT=70,PB=26; let x0=S[0].t, x1=S[S.length-1].t||x0+1;
+  // 표시한 구간만 확대해서 보기 (기본) / 전체 보기
+  F.zoom=F.zoom||{}; const z=F.zoom[k]!==false, lt=Object.values(L).filter(t=>t>=x0&&t<=x1);
+  if(z&&lt.length>=2){ const a=Math.min(...lt), b=Math.max(...lt), m=Math.max((b-a)*0.08,30*60000); x0=Math.max(x0,a-m); x1=Math.min(x1,b+m); }
+  F.view=F.view||{}; F.view[k]={x0,x1};
+  const V=S.filter(s=>s.t>=x0&&s.t<=x1);
+  let lo=Infinity,hi=-Infinity; for(const s of V){ if(s.v<lo) lo=s.v; if(s.v>hi) hi=s.v; } if(hi===lo) hi=lo+1;
+  const X=t=>PL+(W-PL-PR)*(t-x0)/((x1-x0)||1), Y=v=>H-PB-(H-PT-PB)*(v-lo)/(hi-lo);
+  let poly=""; const stepN=Math.max(1,Math.floor(V.length/1500)); for(let i=0;i<V.length;i+=stepN) poly+=X(V[i].t).toFixed(1)+","+Y(V[i].v).toFixed(1)+" ";
+  let g='<svg class="big" data-big viewBox="0 0 '+W+' '+H+'">';
+  for(let i=0;i<=6;i++){ const t=x0+(x1-x0)*i/6, x=X(t); g+='<line x1="'+x+'" x2="'+x+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="#eef0f3"/><text x="'+x+'" y="'+(H-8)+'" font-size="11" text-anchor="'+(i===0?'start':i===6?'end':'middle')+'" fill="#8a93a0">'+fmtMD(Math.round(t/60000)*60000)+'</text>'; }
+  for(let i=0;i<=2;i++){ const v=lo+(hi-lo)*i/2; g+='<text x="'+(PL-6)+'" y="'+(Y(v)+4)+'" font-size="11" text-anchor="end" fill="#8a93a0">'+fmtN(+v.toPrecision(4))+'</text>'; }
+  g+='<polyline points="'+poly+'" fill="none" stroke="#18212d" stroke-width="1.1"/>';
+  for(const p of pts) if(p.t>=x0&&p.t<=x1) g+='<circle cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="2.2" fill="#9aa3ae"/>';
+  const byT=labelsByTime(F,k), sv=new Map(S.map(s=>[s.t,s.v]));
+  for(const [t,ls] of byT){ if(!sv.has(t)||t<x0||t>x1) continue; const x=X(t), y=Y(sv.get(t)), on=ls.includes(act);
+    g+='<line x1="'+x+'" x2="'+x+'" y1="'+(PT-4)+'" y2="'+y+'" stroke="'+(on?'#1f6feb':'#2f9e44')+'" stroke-dasharray="2 2"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="'+(on?'#1f6feb':'#2f9e44')+'"/>'
+      +'<text transform="translate('+(x+3)+','+(PT-6)+') rotate(-55)" font-size="10.5" fill="'+(on?'#1f6feb':'#1b5e20')+'">'+esc(ls.join(", "))+'</text>'; }
+  g+='</svg>';
+  const opt=(l)=>{ const cur=L[l]; if(!P.auto) return cur!=null?'<span class="tm'+(sv.has(cur)?'':' bad')+'">'+fmtMD(cur)+(sv.has(cur)?' · '+fmtN(sv.get(cur)):' · 구간 밖')+'</span>':'<span class="tm">—</span>';
+    const list=pts.slice(); if(cur!=null&&!pts.some(p=>p.t===cur)&&sv.has(cur)) list.push({t:cur,v:sv.get(cur)}); list.sort((a,b)=>a.t-b.t);
+    return '<select data-lsel="'+esc(l)+'"><option value="">—</option>'+list.map(p=>'<option value="'+p.t+'"'+(p.t===cur?' selected':'')+'>'+fmtMD(p.t)+' · '+fmtN(p.v)+'</option>').join("")+(cur!=null&&!sv.has(cur)?'<option value="'+cur+'" selected>'+fmtMD(cur)+' · 구간 밖</option>':'')+'</select>'; };
+  const n=Object.keys(L).length;
+  return '<div class="labbar">'+(P.auto?'<button class="small" data-auto>자동 표시 다시 하기</button>':'')+'<button class="ghost small" data-lclear>모두 지우기</button><button class="ghost small" data-zoom>'+(z?'전체 보기':'표시 구간 확대')+'</button><input placeholder="다른 항목 이름" data-cname><button class="ghost small" data-cadd>항목 추가</button><span style="flex:1"></span>'+(canSend(F,k)?'<button class="small" data-send="'+esc(k)+'">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>닫기</button></div>'
+    +linBox(F,k,P,L,sv)
+    +'<div class="lhint">지금 고른 항목: <b>'+esc(act)+'</b> — 그래프에서 원하는 시점을 클릭하면 표시되고 다음 항목으로 넘어갑니다.'+(P.auto?' 회색 점은 측정값이 갱신된 시점입니다.':'')+' 표시 '+n+'개</div>'
+    +g+'<div class="lgrid">'+ord.map(l=>'<div class="lc'+(l===act?' on':'')+(l in L?' set':'')+'"><button data-pick="'+esc(l)+'">'+esc(l)+'</button>'+opt(l)+(l in L?'<button data-lx="'+esc(l)+'" title="지우기">✕</button>':'')+'</div>').join("")+'</div>';
+}
+const fmtN=n=>Number.isFinite(n)?(+n.toPrecision(6)).toString():"-";
+let rendering=false;
+function render(){ if(rendering) return; rendering=true; try{ render0(); } finally{ rendering=false; } }
+function render0(){
+  const L=$("#cvList");
+  if(!FILES.length){ L.innerHTML='<div class="empty">아직 넣은 파일이 없습니다.</div>'; $("#cvSum").textContent=""; $("#cvAll").disabled=$("#cvClear").disabled=true; $("#cvDir").disabled=true; return; }
+  const outs=allOutputs();
+  L.innerHTML=FILES.map((F,fi)=>{
+    let h='<section class="card" data-fi="'+fi+'"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><h2>'+esc(F.name)+'</h2>';
+    if(F.kind==="rec"){
+      h+='<div class="meta"><span class="tag">신호기록계 자료</span>'+F.data.length.toLocaleString()+'행'+(F.step?' · '+F.step+'분 간격':'')+' · '+fmtDT(F.t0)+' ~ '+fmtDT(F.t1)+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
+      h+='<div class="row"><div class="col"><div class="lbl">엑셀로 만들 측정항목</div><div class="items">'+F.items.filter(i=>i.numeric).map(i=>'<label class="'+(F.sel.has(i.name)?"on":"")+'"><input type="checkbox" data-it="'+esc(i.name)+'"'+(F.sel.has(i.name)?" checked":"")+'>'+esc(i.name)+'</label>').join("")+'</div>'
+        +(F.items.some(i=>!i.numeric)?'<div class="meta" style="margin-top:6px">상태 정보(채수기상태, 도어개폐 등 '+F.items.filter(i=>!i.numeric).length+'개)는 제외합니다.</div>':'')+'</div>'
+        +'</div>';
+      const shown=F.items.filter(i=>i.numeric&&F.sel.has(i.name));
+      if(shown.length) h+='<div class="lbl" style="margin-top:12px">항목별 담을 구간 (그래프의 초록 부분) · 시험 시작~끝 시각으로 맞추세요</div><div class="charts">'+shown.map(i=>chart(F,i)).join("")+'</div>';
+    } else if(F.kind==="tab"){
+      const drop=F.cols.filter(c=>!c.keep);
+      h+='<div class="meta"><span class="tag h">'+(F.head?'머리글 있는 표':'표')+'</span>'+F.body.length.toLocaleString()+'행 · '+F.cols.filter(c=>c.keep).length+'열'+(drop.length?' · 빈 열 '+drop.length+'개 제외('+esc(drop.map(c=>c.name).join(", "))+')':'')+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
+      const keep=F.cols.filter(c=>c.keep);
+      h+='<div class="pvw"><table class="pv"><tr>'+keep.map(c=>'<th>'+esc(c.name)+' <small style="font-weight:400;color:#8a93a0">'+({num:"숫자",date:"일시",text:"글자"}[c.type])+'</small></th>').join("")+'</tr>'
+        +F.body.slice(0,6).map(r=>'<tr>'+keep.map(c=>'<td>'+esc(r[c.j]||"")+'</td>').join("")+'</tr>').join("")+(F.body.length>6?'<tr><td colspan="'+keep.length+'" style="color:#8a93a0">… '+(F.body.length-6).toLocaleString()+'행 더</td></tr>':'')+'</table></div>';
+      if(series(F,"__tab").length>1){ const n=Object.keys(labs(F,"__tab")).length;
+        h+='<div class="charts"><div class="chart'+(F.open==="__tab"?' wide':'')+'" data-k="__tab"><div class="t">검사항목 표시<span>'+esc((F.cols.find(c=>c.keep&&c.type==="num")||{}).name||"")+' 기준 · 데이터 오른쪽 한 칸 띄운 열에 기록</span></div>'
+          +(F.open==="__tab"?labPanel(F,"__tab"):'<div class="meta" style="display:flex;align-items:center;gap:8px;margin:4px 0">표시 '+n+'개<span style="flex:1"></span><button class="ghost small" data-lab>검사항목 표시</button></div>')+'</div></div>'; }
+    } else {
+      h+='<div class="meta"><span class="tag x">읽을 수 없음</span>내용이 비어 있거나 CSV 형식이 아닙니다.</div></div><button class="x" data-del>✕</button></div>';
+    }
+    const mine=outs.filter(o=>o.fi===fi);
+    if(mine.length) h+='<div class="outs">'+mine.map(o=>'<div class="out"><span class="n">'+esc(o.file)+'</span><span class="grow">'+o.count.toLocaleString()+'행'+(o.nl?' · 검사항목 '+o.nl+'개 표시':'')+'</span>'+(o.k&&canSend(F,o.k)?'<button class="ghost small" data-send="'+esc(o.k)+'">Raw data 계산으로 →</button>':'')+'<button class="small" data-dl="'+esc(o.file)+'">내려받기</button></div>').join("")+'</div>';
+    else if(F.kind==="rec") h+='<div class="outs meta">측정항목을 하나 이상 고르세요.</div>';
+    return h+'</section>';
+  }).join("");
+  $("#cvSum").textContent='파일 '+FILES.length+'개 → 엑셀 '+outs.length+'개';
+  $("#cvAll").disabled=!outs.length; $("#cvClear").disabled=false; $("#cvDir").disabled=!outs.length;
+}
+$("#cvList").addEventListener("change",e=>{
+  const card=e.target.closest("[data-fi]"); if(!card) return; const F=FILES[+card.dataset.fi];
+  if(e.target.dataset.it!==undefined){ const k=e.target.dataset.it; if(e.target.checked){ F.sel.add(k); if(!Object.keys(labs(F,k)).length) autoLabel(F,k); } else F.sel.delete(k); render(); }
+  if(e.target.hasAttribute("data-from")||e.target.hasAttribute("data-to")){
+    const k=e.target.closest("[data-k]").dataset.k, g=rng(F,k);
+    const v=e.target.value; const d=v?new Date(v):null; if(!d||isNaN(d)) return;
+    if(e.target.hasAttribute("data-from")) g.from=d; else g.to=new Date(+d+59999);
+    if(g.from>g.to) toast("시작이 끝보다 늦습니다."); autoLabel(F,k); render(); }
+  if(e.target.dataset.rin!==undefined){ const k=e.target.closest("[data-k]").dataset.k; F.rin=F.rin||{}; (F.rin[k]=F.rin[k]||{})[e.target.dataset.rin]=e.target.value.trim(); autoLabel(F,k); render(); return; }
+  if(e.target.dataset.lsel!==undefined){ const k=e.target.closest("[data-k]").dataset.k, l=e.target.dataset.lsel, L=labs(F,k);
+    if(e.target.value) L[l]=+e.target.value; else delete L[l]; manual(F,k).add(l); render(); }
+});
+$("#cvList").addEventListener("click",e=>{
+  const card=e.target.closest("[data-fi]"); if(!card) return; const fi=+card.dataset.fi, F=FILES[fi];
+  if(e.target.closest("[data-del]")){ FILES.splice(fi,1); render(); return; }
+  const ck=e.target.closest("[data-k]"), k=ck&&ck.dataset.k;
+  if(e.target.closest("[data-full]")&&ck){ F.rg[k]={from:F.t0,to:F.t1}; autoLabel(F,k); render(); return; }
+  if(e.target.closest("[data-lab]")&&ck){ F.open=F.open===k?null:k; render(); return; }
+  if(e.target.closest("[data-auto]")&&ck){ manual(F,k).clear(); const n=autoLabel(F,k); render(); toast(n?"자동으로 "+n+"개 표시했습니다. 현장적용은 직접 골라 주세요.":"자동으로 찾지 못했습니다. 그래프에서 직접 골라 주세요."); return; }
+  if(e.target.closest("[data-zoom]")&&ck){ F.zoom=F.zoom||{}; F.zoom[k]=F.zoom[k]===false; render(); return; }
+  if(e.target.closest("[data-lclear]")&&ck){ F.lab[k]={}; manual(F,k).clear(); F.act[k]=null; render(); return; }
+  if(e.target.closest("[data-cadd]")&&ck){ const v=ck.querySelector("[data-cname]").value.trim(); if(!v) return; F.custom=F.custom||{}; (F.custom[k]=F.custom[k]||[]); if(!labelOrder(protoFor(k),F,k).includes(v)) F.custom[k].push(v); F.act[k]=v; render(); return; }
+  const pk=e.target.closest("[data-pick]"); if(pk&&ck){ F.act[k]=pk.dataset.pick; render(); return; }
+  const lx=e.target.closest("[data-lx]"); if(lx&&ck){ delete labs(F,k)[lx.dataset.lx]; manual(F,k).add(lx.dataset.lx); render(); return; }
+  const svg=e.target.closest("svg[data-big]"); if(svg&&ck){
+    const S=series(F,k); if(S.length<2) return; const P=protoFor(k), r=svg.getBoundingClientRect(), W=1000,PL=46,PR=12;
+    const vw=(F.view&&F.view[k])||{x0:S[0].t,x1:S[S.length-1].t}, x0=vw.x0, x1=vw.x1;
+    const xv=(e.clientX-r.left)/r.width*W, t=x0+(xv-PL)/(W-PL-PR)*(x1-x0);
+    let cand=S; if(P.auto){ const pts=readingPoints(S,P.resp).pts.map(i=>S[i]); const near=pts.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,pts[0]||S[0]); if(pts.length&&Math.abs(near.t-t)<(x1-x0)*0.012) cand=[near]; }
+    const best=cand.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,cand[0]);
+    const l=F.act[k]; labs(F,k)[l]=best.t; manual(F,k).add(l);
+    const ord=labelOrder(P,F,k), L=labs(F,k); F.act[k]=ord.slice(ord.indexOf(l)+1).find(x=>!(x in L))||ord.find(x=>!(x in L))||l;
+    render(); return; }
+  if(e.target.closest("[data-copy]")&&ck){ const g=rng(F,ck.dataset.k); F.sel.forEach(k=>{ F.rg[k]={from:g.from,to:g.to}; }); render(); toast("선택한 모든 항목에 같은 구간을 적용했습니다."); return; }
+  const sd=e.target.closest("[data-send]"); if(sd){ sendToCalc(F,sd.dataset.send); return; }
+  const dl=e.target.closest("[data-dl]"); if(dl){ const o=allOutputs().find(o=>o.file===dl.dataset.dl); if(o) save(o.file,o.make()); }
+});
+function save(name,blob){ if(/claude|claudeusercontent/.test(location.host)){ toast("claude.ai 미리보기에서는 내려받기가 막혀 있습니다. GitHub 주소의 앱에서 내려받으세요."); return; } const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+$("#cvAll").onclick=async()=>{ const outs=allOutputs(); for(const o of outs){ save(o.file,o.make()); await new Promise(r=>setTimeout(r,350)); } toast("엑셀 "+outs.length+"개 내려받기를 시작했습니다. 여러 파일 다운로드 허용 창이 뜨면 '허용'을 누르세요."); };
+if(window.showDirectoryPicker){ $("#cvDir").hidden=false; }
+$("#cvDir").onclick=async()=>{
+  let dir; try{ dir=await window.showDirectoryPicker({mode:"readwrite"}); }catch(e){ return; }
+  const outs=allOutputs(); let n=0, skip=[];
+  for(const o of outs){
+    let exists=false; try{ await dir.getFileHandle(o.file); exists=true; }catch(e){}
+    if(exists&&!confirm("'"+o.file+"' 파일이 이미 있습니다. 덮어쓸까요?")){ skip.push(o.file); continue; }
+    const fh=await dir.getFileHandle(o.file,{create:true}); const w=await fh.createWritable(); await w.write(o.make()); await w.close(); n++;
+  }
+  toast("'"+dir.name+"' 폴더에 "+n+"개 저장했습니다."+(skip.length?" ("+skip.length+"개 건너뜀)":""));
+};
+$("#cvClear").onclick=()=>{ FILES=[]; render(); };
+async function addFiles(list){
+  let bad=0;
+  for(const f of list){ try{ const t=decode(await f.arrayBuffer()); const F=analyze(f.name,t); if(F.kind==="empty") bad++; if(F.kind==="rec") F.sel.forEach(k=>autoLabel(F,k)); FILES.push(F); }catch(e){ bad++; FILES.push({name:f.name,kind:"empty"}); } }
+  render(); if(bad) toast(bad+"개 파일은 읽지 못했습니다.");
+}
+const drop=$("#cvDrop");
+drop.onclick=()=>$("#cvInp").click();
+$("#cvInp").onchange=e=>{ addFiles([...e.target.files]); e.target.value=""; };
+["dragenter","dragover"].forEach(t=>document.addEventListener(t,e=>{ if(root.classList.contains("hidden")) return; e.preventDefault(); drop.classList.add("on"); }));
+["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{ if(root.classList.contains("hidden")) return; e.preventDefault(); if(t==="drop"||!e.relatedTarget) drop.classList.remove("on"); }));
+document.addEventListener("drop",e=>{ if(root.classList.contains("hidden")) return; const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])]; if(fs.length) addFiles(fs); });
+
+})();
+/*/CSV-JS*/</script>
 </body>
 </html>
