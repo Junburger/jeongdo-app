@@ -64,6 +64,14 @@ input.err{border-color:var(--bad);background:#fffafa}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:9px 12px;cursor:pointer}
 .sug button:last-child{border-bottom:0}
 .sug b{font-size:14px}.sug small{display:block;color:var(--sub);font-size:12px}
+.facsug{border:1.5px solid var(--ink);border-radius:12px;margin:-4px 0 12px;background:#fff;overflow:hidden}
+.facsug .fh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#f4f6f8;font-size:12.5px;color:var(--sub);border-bottom:1px solid var(--line)}
+.facsug .fh button{border:0;background:none;font-size:13px;font-weight:700;color:var(--ink);padding:4px 2px;cursor:pointer}
+.facsug .fl{max-height:min(48vh,400px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin}
+.facsug .fl::-webkit-scrollbar{width:8px}.facsug .fl::-webkit-scrollbar-thumb{background:#b9c0c8;border-radius:4px}
+.facsug .fl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:13px 14px;cursor:pointer}
+.facsug .fl button:last-child{border-bottom:0}.facsug .fl button:active{background:#eef1f4}
+.facsug .fl b{display:block;font-size:15.5px;margin-bottom:3px}.facsug small{display:block;color:var(--sub);font-size:12.5px;line-height:1.45}.facsug .none{padding:13px 14px;color:var(--sub);font-size:13px}
 .facpick{border:1.5px solid var(--ink);border-radius:12px;padding:12px;margin:2px 0 12px}
 .facpick h3{margin:0 0 4px;font-size:15px}.facpick .grp{font-weight:700;font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .facdev{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px}
@@ -268,7 +276,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.4</span>
+    <span class="tag">v0.9.5</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -344,7 +352,8 @@ table.it small{color:var(--sub);font-weight:400}
 
     <section class="card">
       <h2><span class="n">3</span>검사 정보</h2>
-      <label class="f"><span>시설명 — 입력하면 과거에 검사한 사업장을 찾습니다</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"><div class="sug hidden" id="facSug"></div></label>
+      <label class="f"><span>시설명 — 입력하면 과거에 검사한 사업장을 찾습니다</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"></label>
+      <div class="facsug hidden" id="facSug"></div>
       <div id="facPick"></div>
       <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
     </section>
@@ -883,11 +892,11 @@ function wireCard(card,i){
     if(!hits.length){ sug.innerHTML='<button disabled><small>실적 DB에 없는 기기입니다. 신규 기기로 입력하세요.</small></button>'; sug.classList.remove("hidden"); return; }
     sug.innerHTML=hits.map(x=>'<button data-i="'+x.idx+'"><b>'+esc(x.sn)+'</b><small>'+esc(x.fac)+' · '+esc(x.model)+' · 유효 ~'+esc(x.lastV||"-")+'</small></button>').join("");
     sug.classList.remove("hidden");
-    sug.querySelectorAll("button[data-i]").forEach(b=>b.onmousedown=b.ontouchstart=ev=>{ ev.preventDefault();
+    sug.querySelectorAll("button[data-i]").forEach(b=>{ b.onmousedown=ev=>ev.preventDefault(); b.onclick=ev=>{ ev.preventDefault();
       const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
-      sug.classList.add("hidden"); renderItemCards(); toast(x.sn+" 기기 정보를 불러왔습니다."); });
+      sug.classList.add("hidden"); renderItemCards(); toast(x.sn+" 기기 정보를 불러왔습니다."); }; });
   };
-  no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),150);
+  no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),300);
   const ap=card.querySelector('[data-k=appr]');
   ap.oninput=()=>{ d.appr=ap.value; ap.classList.remove("err"); card.querySelector("[data-ai]").innerHTML=apprInfoHtml(ap.value,i); };
   const rd=card.querySelector('[data-k=round]'), pv=card.querySelector('[data-k=prevV]'), vv=card.querySelector('[data-k=valid]');
@@ -926,12 +935,14 @@ function facSearch(){
   const inp=$("#fFac"), sug=$("#facSug"), q=facKey(inp.value);
   if(q.length<2){ sug.classList.add("hidden"); return; }
   facCache=facIndex();
-  const hits=facCache.filter(f=>f.k.includes(q)).sort((a,b)=>(a.k===q?-1:b.k===q?1:0)||b.last.localeCompare(a.last)).slice(0,10);
-  if(!hits.length){ sug.innerHTML='<button disabled><small>과거에 검사한 사업장이 아닙니다. 입력한 이름 그대로 둡니다.</small></button>'; sug.classList.remove("hidden"); return; }
-  sug.innerHTML=hits.map(f=>{ const items=[...new Set([...f.devs.values()].map(e=>e.item))];
-    return '<button data-fk="'+esc(f.k)+'"><b>'+esc(f.name)+'</b><small>기기 '+f.devs.size+'대 ('+esc(items.join(", "))+') · 최근 검사 '+esc(f.last||"-")+' · '+(f.srcs.has("app")?(f.srcs.has("db")?"실적 DB · 지난 기록":"지난 기록"):"실적 DB")+'</small></button>'; }).join("");
-  sug.classList.remove("hidden");
-  sug.querySelectorAll("button[data-fk]").forEach(b=>b.onmousedown=b.ontouchstart=ev=>{ ev.preventDefault();
+  const all=facCache.filter(f=>f.k.includes(q)).sort((a,b)=>(a.k===q?-1:b.k===q?1:0)||b.last.localeCompare(a.last)), hits=all.slice(0,50);
+  if(!all.length){ sug.innerHTML='<div class="none">과거에 검사한 사업장이 아닙니다. 입력한 이름 그대로 둡니다.</div>'; sug.classList.remove("hidden"); return; }
+  sug.innerHTML='<div class="fh"><span>과거 검사 사업장 <b style="color:var(--ink)">'+all.length+'곳</b>'+(all.length>hits.length?' (최근 '+hits.length+'곳 표시)':'')+(hits.length>3?' · 밀어서 더 보기':'')+'</span><button type="button" data-close>닫기 ✕</button></div><div class="fl">'+hits.map(f=>{ const items=[...new Set([...f.devs.values()].map(e=>e.item))];
+    return '<button data-fk="'+esc(f.k)+'"><b>'+esc(f.name)+'</b><small>기기 '+f.devs.size+'대 ('+esc(items.join(", "))+') · 최근 검사 '+esc(f.last||"-")+' · '+(f.srcs.has("app")?(f.srcs.has("db")?"실적 DB · 지난 기록":"지난 기록"):"실적 DB")+'</small></button>'; }).join("")+'</div>';
+  const wasHidden=sug.classList.contains("hidden"); sug.classList.remove("hidden");
+  if(wasHidden&&all.length>1){ const y=inp.getBoundingClientRect().top+window.scrollY-70; if(Math.abs(window.scrollY-y)>40) window.scrollTo({top:y,behavior:"smooth"}); }
+  sug.querySelector("[data-close]").onclick=()=>sug.classList.add("hidden");
+  sug.querySelectorAll("button[data-fk]").forEach(b=>b.onclick=ev=>{ ev.preventDefault();
     const f=facCache.find(x=>x.k===b.dataset.fk); if(!f) return;
     form.fac=f.name; inp.value=f.name; sug.classList.add("hidden"); facPickKey=f.k; renderFacPick(); scheduleDraft(); });
 }
@@ -976,7 +987,6 @@ function renderFacPick(){
 }
 $("#fFac").oninput=e=>{ form.fac=e.target.value; facSearch(); };
 $("#fFac").onfocus=facSearch;
-$("#fFac").onblur=()=>setTimeout(()=>$("#facSug").classList.add("hidden"),150);
 
 /* ---------- 사진 + 타임스탬프 ---------- */
 let gpsPromise=null;
