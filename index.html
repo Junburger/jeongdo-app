@@ -321,7 +321,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.7</span>
+    <span class="tag">v0.9.8</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -401,6 +401,7 @@ table.it small{color:var(--sub);font-weight:400}
       <label class="f"><span>시설명 — 입력하면 과거에 검사한 사업장을 찾습니다</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"></label>
       <div class="facsug hidden" id="facSug"></div>
       <div id="facPick"></div>
+      <label class="f"><span>접수번호 (선택) — 드라이브 검사 폴더 이름 맨 앞에 붙습니다</span><input type="text" id="fRecv" placeholder="M292-26-00000" autocomplete="off" spellcheck="false"></label>
       <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
     </section>
     </div>
@@ -442,7 +443,7 @@ table.it small{color:var(--sub);font-weight:400}
           <input type="text" id="gdName" placeholder="jeongdo-db.json" autocomplete="off" spellcheck="false" style="width:100%">
           <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
           <div class="hint">구글 클라우드 콘솔의 '승인된 JavaScript 원본'에는 아래 주소를 그대로 넣어야 합니다 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
-          <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. DB 불러오기는 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다. 아래 동기화는 같은 클라이언트 ID로 이 앱 전용 숨김 폴더 권한만 따로 요청합니다.</div>
+          <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. DB 불러오기는 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다. 아래 동기화는 이 앱 전용 숨김 폴더 권한만, 기록 상세의 "드라이브에 검사 폴더 만들기"는 이 앱이 만든 파일·폴더 권한만 같은 클라이언트 ID로 따로 요청합니다.</div>
         </details>
       </div>
     </section>
@@ -703,7 +704,7 @@ const store=(function(){
 /* ---------- 상태 ---------- */
 let records=[], listFilter="all", dbFilter="all", mode="rec", editingId=null, form=null;
 const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null});
-function blankForm(){ const s=siteById(curSite); return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",photos:[]}; }
+function blankForm(){ const s=siteById(curSite); return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",recvNo:"",photos:[]}; }
 
 /* ---------- 검사장소 (현장별로 작성 중 기록 · Raw data 값 · 검사 기록을 따로 보관) ---------- */
 const LEGACY_SITE="legacy";
@@ -903,9 +904,9 @@ function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.la
 /* ---------- 입력폼 ---------- */
 function openForm(rec,preset){
   editingId=rec?rec.id:null;
-  form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",photos:rec.photos})) : (preset||blankForm());
+  form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos})) : (preset||blankForm());
   form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
-  $("#fDate").value=form.date; $("#fFac").value=form.fac; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
+  $("#fDate").value=form.date; $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
   $("#gpsStatus").textContent="위치: 촬영 버튼을 누르면 위치를 확인합니다.";
   renderForm(); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록");
 }
@@ -1067,6 +1068,7 @@ function renderFacPick(){
     else apply(); };
 }
 $("#fFac").oninput=e=>{ form.fac=e.target.value; facSearch(); };
+$("#fRecv").oninput=e=>{ form.recvNo=e.target.value; scheduleDraft(); };
 $("#fFac").onfocus=facSearch;
 
 /* ---------- 사진 + 타임스탬프 ---------- */
@@ -1185,7 +1187,7 @@ $("#btnSave").onclick=async()=>{
   const old=editingId?records.find(r=>r.id===editingId):null;
   const dev={}; form.items.forEach(i=>{ const d=form.dev[i]; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
     dev[i]={result:d.result,raw:d.raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
-  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite};
+  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),recvNo:(form.recvNo||"").trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite};
   { const st=siteById(rec.siteId); if(st){ st.lastAt=Date.now(); saveSites(); } }
   await store.put(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); await clearDraft(); toast("저장했습니다."); openDetail(rec.id);
 };
@@ -1208,14 +1210,17 @@ function openDetail(id){
   const r=records.find(x=>x.id===id); if(!r) return; selKey="r:"+id;
   const el=$("#vDetail");
   el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
-    '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd><dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
+    '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd>'+(r.recvNo?'<dt>접수번호</dt><dd>'+esc(r.recvNo)+'</dd>':'')+'<dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
     '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
     r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
     '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
+    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 기록지는 <b>04.raw data 기록지</b>에 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
+    '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 검사 폴더 만들기</button><div class="hint" id="dDriveInfo"></div></section>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
   el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.find(x=>x.id===p.dataset.pid)));
   $("#dEdit").onclick=()=>openForm(r);
+  dfBind(r);
   el.querySelectorAll("[data-viewraw]").forEach(b=>b.onclick=()=>{ const i=b.dataset.viewraw; openCalc(i,r.dev[i].raw,null,"view"); });
   $("#dDel").onclick=()=>confirmBox("이 검사 기록을 삭제할까요? 되돌릴 수 없습니다.",async()=>{ await store.del(r.id); records=records.filter(x=>x.id!==r.id); goList(); toast("삭제했습니다."); });
   show("vDetail","검사 기록 상세");
@@ -1584,6 +1589,109 @@ $("#btnSync").onclick=()=>{
     }catch(err){ syErr=syErrText(String(err&&err.message||err)); toast(syErr.split(" (")[0]); }
     finally{ syBusy=false; syStep("드라이브와 동기화"); renderSync(); } })();
 };
+
+/* ---------- 구글 드라이브 검사 폴더 (연구원 기본 양식) ---------- */
+// 기록 1건 = 폴더 1개: 내 드라이브/정도검사/<연도>/<접수번호_지역_사업장_시설명>/01~08
+// drive.file 권한: 앱이 만든 폴더·파일만 보고 고침. 사무실에서 직접 넣은 파일은 앱에 보이지 않으므로 건드리지 않음.
+const DF_SCOPE="https://www.googleapis.com/auth/drive.file", DF_ROOT="정도검사", DF_DIR="application/vnd.google-apps.folder";
+const DF_SUBS=["01.정도검사 점검표","02.접수 신청서, 사업자등록증, 견적서","03.정도검사 증명서","04.raw data 기록지","05.사진 첨부","06.형식승인서 사본","07.신호기록계 파일","08.시험기록부"];
+let dfToken=null, dfTokenExp=0, dfClient=null, dfWait=null, dfBusy=false;
+async function dfPrepare(){
+  if(GD_BLOCKED||!gdClientId) return;
+  if(dfClient&&dfClient._cid===gdClientId) return;
+  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ return; }
+  dfClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:DF_SCOPE,
+    callback:r=>{ const w=dfWait; dfWait=null; if(!w) return;
+      if(r&&r.access_token){
+        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,DF_SCOPE)) return w.no(new Error("dfscope"));
+        dfToken=r.access_token; dfTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(dfToken); }
+      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
+    error_callback:e=>{ const w=dfWait; dfWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
+  dfClient._cid=gdClientId;
+}
+function dfRequestToken(){ return new Promise((ok,no)=>{ dfWait={ok,no}; try{ dfClient.requestAccessToken({prompt:""}); }catch(e){ dfWait=null; no(new Error("popup:"+e.message)); } }); }
+async function dfFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+dfToken},opt.headers||{})}));
+  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
+    if(r.status===401) dfToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
+  return r; }
+const dfQs=v=>"'"+String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
+async function dfList(q){ const out=[]; let pt="";
+  do{ const j=await (await dfFetch(GAPI+"?q="+encodeURIComponent(q)+"&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();
+    out.push(...(j.files||[])); pt=j.nextPageToken||""; }while(pt);
+  return out; }
+async function dfMkdir(name,parent,props){ const meta={name,mimeType:DF_DIR,parents:[parent]}; if(props) meta.appProperties=props;
+  return (await (await dfFetch(GAPI+"?fields=id",{method:"POST",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify(meta)})).json()).id; }
+async function dfFolder(name,parent){ const L=await dfList("name="+dfQs(name)+" and mimeType='"+DF_DIR+"' and "+dfQs(parent)+" in parents and trashed=false");
+  return L.length?L[0].id:dfMkdir(name,parent); }
+async function dfPut(id,name,parent,blob,h){ const meta=id?{name,appProperties:{jdh:h}}:{name,parents:[parent],appProperties:{jdh:h}};
+  const b="jd"+uid()+uid();
+  const body=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",blob,"\r\n--"+b+"--"]);
+  await dfFetch(id?GUP+"/"+encodeURIComponent(id)+"?uploadType=multipart&fields=id":GUP+"?uploadType=multipart&fields=id",{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body}); }
+function dfBlob(u){ const m=/^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(u||""); if(!m) return new Blob([]);
+  if(!m[2]) return new Blob([decodeURIComponent(m[3])],{type:m[1]||"text/plain"});
+  const bin=atob(m[3]), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:m[1]||"image/jpeg"}); }
+const dfSafe=t=>String(t||"").replace(/[\\/:*?"<>|\r\n\t]+/g," ").replace(/\s+/g," ").trim();
+const dfItemDir=i=>dfSafe(String(i).replace(/-/g,"")); // 양식 폴더 이름: TN, TP
+function dfName(r){ const s=siteById(r.siteId)||{}; const out=[];
+  for(const p of [r.recvNo,s.region,s.id===LEGACY_SITE?"":s.name,r.fac].map(dfSafe)) if(p&&!out.includes(p)) out.push(p);
+  return out.join("_")||("정도검사_"+r.date); }
+// 올릴 파일 목록: [{dir:[하위 폴더…], name, h, blob:()=>Blob|Promise<Blob>}]
+async function dfFiles(r){ const out=[], seen={};
+  const add=(dir,base,ext,h,blob)=>{ const k=dir.join("/")+"/"+base; seen[k]=(seen[k]||0)+1; out.push({dir,name:base+(seen[k]>1?"_"+seen[k]:"")+ext,h,blob}); };
+  for(const it of r.items){ const cs=catsFor(it);
+    cs.forEach(([k,nm],ci)=>{ for(const p of r.photos.filter(p=>p.item===it&&p.cat===k&&p.data)) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_"+(ci+1)+"_"+dfSafe(nm),".jpg",syHash(p.data),()=>dfBlob(p.data)); });
+    for(const p of r.photos.filter(p=>p.item===it&&p.data&&!cs.some(c=>c[0]===p.cat))) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_기타",".jpg",syHash(p.data),()=>dfBlob(p.data)); }
+  for(const p of r.photos.filter(p=>p.data&&(!p.item||!r.items.includes(p.item)))) add(["05.사진 첨부","분류 안 된 사진"],"사진",".jpg",syHash(p.data),()=>dfBlob(p.data));
+  if(window.JDX&&window.JDX.recBooks) for(const b of await window.JDX.recBooks(r)) add(["04.raw data 기록지"],b.name.replace(/\.xlsx$/,""),".xlsx",syHash(b.key),()=>b.blob);
+  return out; }
+async function dfRun(r,step){
+  step("폴더 확인 중…");
+  const root=await dfFolder(DF_ROOT,"root"), year=await dfFolder(String(r.date||"").slice(0,4)||"연도 없음",root), name=dfName(r);
+  const mine=await dfList("appProperties has { key='jdRec' and value="+dfQs(r.id)+" } and mimeType='"+DF_DIR+"' and trashed=false");
+  let top; if(mine.length){ top=mine[0].id; if(mine[0].name!==name) await dfFetch(GAPI+"/"+encodeURIComponent(top)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify({name})}); }
+  else top=await dfMkdir(name,year,{jdRec:r.id});
+  const dirs={}; const dirOf=async path=>{ let id=top, k="";
+    for(const part of path){ k+="/"+part; if(!dirs[k]) dirs[k]=await dfFolder(part,id); id=dirs[k]; } return id; };
+  for(const s of DF_SUBS) await dirOf([s]);
+  for(const it of r.items){ await dirOf(["05.사진 첨부",dfItemDir(it)]); await dirOf(["07.신호기록계 파일",dfItemDir(it)]); }
+  step("올릴 파일 준비 중…");
+  const files=await dfFiles(r), byDir={};
+  for(const f of files){ const id=await dirOf(f.dir); (byDir[id]=byDir[id]||[]).push(f); }
+  // 앱이 올린 파일이 있는 폴더(04, 05/항목)는 지금 목록과 비교: 같으면 건너뜀, 바뀌면 덮어씀, 기록에서 지운 사진은 정리
+  const managed=new Set(Object.keys(byDir)); managed.add(dirs["/04.raw data 기록지"]);
+  for(const k in dirs) if(k.startsWith("/05.사진 첨부/")) managed.add(dirs[k]);
+  let up=0, skip=0, del=0, n=0;
+  for(const did of managed){ const have=(await dfList(dfQs(did)+" in parents and trashed=false and mimeType!='"+DF_DIR+"'")).filter(x=>x.appProperties&&x.appProperties.jdh);
+    const want=byDir[did]||[];
+    for(const f of want){ const ex=have.find(x=>x.name===f.name); n++;
+      if(ex&&ex.appProperties.jdh===f.h){ skip++; continue; }
+      step("올리는 중 "+n+"/"+files.length); await dfPut(ex&&ex.id,f.name,did,await f.blob(),f.h); up++; }
+    for(const x of have) if(!want.some(f=>f.name===x.name)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
+  const info={id:top,name,at:Date.now()}; await store.rawSet("drv:"+r.id,info);
+  return {up,skip,del,name,id:top}; }
+async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info||!b) return;
+  const last=await store.rawGet("drv:"+r.id); let t="";
+  if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
+  else if(!gdClientId) t="⚙ 설정 → 구글 드라이브에서 불러오기 → 연결 설정에 클라이언트 ID를 먼저 넣으세요.";
+  if(last&&last.id) t=(t?t+"<br>":"")+'마지막으로 올림: '+esc(syTime(last.at))+' · <a href="https://drive.google.com/drive/folders/'+encodeURIComponent(last.id)+'" target="_blank" rel="noopener">'+esc(last.name)+' 열기</a>';
+  info.innerHTML=t; b.textContent=last&&last.id?"드라이브 검사 폴더 다시 올리기 (바뀐 파일만)":"드라이브에 검사 폴더 만들기"; b.disabled=GD_BLOCKED||dfBusy; }
+async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
+  if(!gdClientId) gdClientId=(await store.get("gcid"))||"";
+  dfShow(r); dfPrepare();
+  b.onclick=()=>{
+    if(GD_BLOCKED||dfBusy) return;
+    if(!gdClientId){ toast("⚙ 설정에서 클라이언트 ID를 먼저 넣어 주세요."); return; }
+    if(!(dfToken&&Date.now()<dfTokenExp)&&!dfClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); dfPrepare(); return; }
+    const tokP=(dfToken&&Date.now()<dfTokenExp)?Promise.resolve(dfToken):dfRequestToken(); // 팝업을 클릭 즉시 연다
+    dfBusy=true; b.disabled=true; b.textContent="구글 로그인 중…";
+    const step=t=>{ const x=$("#dDrive"); if(x&&selKey==="r:"+r.id) x.textContent=t; };
+    (async()=>{ try{ await tokP; const res=await dfRun(r,step);
+        toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":""));
+      }catch(err){ const m=String(err&&err.message||err);
+        toast(m==="dfscope"?"로그인 창에서 '이 앱으로 만든 구글 드라이브 파일' 권한에 체크해야 합니다.":/access_denied/.test(m)?"접근이 거부됐습니다. 콘솔의 테스트 사용자와 drive.file 범위를 확인하세요.":gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0]);
+        console.log("drive folder error",m);
+      }finally{ dfBusy=false; if(selKey==="r:"+r.id) dfShow(r); } })();
+  }; }
 
 /* ---------- 공통 ---------- */
 let onYes=null;
@@ -2082,7 +2190,12 @@ async function exportFile(F){
     const done=await saveWorkbooks(entries);
     toast("엑셀 기록지에 넣었습니다: "+done.join(", ")+" 시트");
   }catch(e){ toast("엑셀 기록지를 만들지 못했습니다. ("+e.message+")"); } }
-window.JDX={canExport:item=>!!XL_MAP[item],exportCalc};
+// 드라이브 검사 폴더용: 기록에 들어 있는 Raw data로 양식별 계산시트 엑셀을 만듦 (key: 바뀌었는지 비교용)
+async function recBooks(r){ const groups={};
+  for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(raw&&M) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
+  const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,g}}); }
+  return out; }
+window.JDX={canExport:item=>!!XL_MAP[item],exportCalc,recBooks};
 
 /* ---------- 화면 ---------- */
 let FILES=[];
