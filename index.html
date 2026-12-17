@@ -92,6 +92,17 @@ input.err{border-color:var(--bad);background:#fffafa}
 @media (max-width:420px){ .mode.m4 button{font-size:12.5px} }
 .mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
+.sitebar{display:flex;align-items:center;gap:8px;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer;font:inherit;text-align:left}
+.sitebar .lb{font-size:12px;color:var(--sub);white-space:nowrap}
+.sitebar b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitebar .chev{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.sitegrp{margin:14px 2px 6px;font-size:13px;font-weight:700;color:var(--sub)}
+.siterow{display:flex;gap:6px;margin-bottom:8px}
+.siterow .main{flex:1;display:flex;flex-direction:column;gap:3px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;cursor:pointer;font:inherit}
+.siterow.cur .main{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.siterow .main small{color:var(--sub);font-size:12.5px}
+.siterow .ed{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:0 12px;cursor:pointer;font:inherit;font-size:13px;color:var(--sub)}
+.sitetag{display:inline-block;font-size:11.5px;background:#eef1f5;color:var(--sub);border-radius:6px;padding:1px 6px}
 .tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px;font-weight:600;cursor:pointer}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .rec{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;display:block;width:100%;text-align:left}
@@ -252,15 +263,17 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.2</span>
+    <span class="tag">v0.9.3</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
   <!-- 목록 -->
   <main id="vList">
+    <button class="sitebar" id="siteBtn"><span class="lb">검사장소</span><b id="siteName">-</b><span class="chev">바꾸기 ▾</span></button>
     <div class="mode m4" id="modeSeg"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button><button data-m="csv">CSV 변환</button></div>
     <div id="recPane">
       <div id="draftBanner"></div>
+      <div class="tabs" id="scopeTabs"><button data-s="site" class="on">이 검사장소</button><button data-s="all">전체 검사장소</button></div>
       <div class="stats">
         <div><b id="stAll">0</b><span>전체 기록</span></div>
         <div><b id="stWarn" style="color:var(--warn)">0</b><span>30일 내 만료</span></div>
@@ -273,7 +286,7 @@ table.it small{color:var(--sub);font-weight:400}
       <div id="recList"></div>
     </div>
     <div id="calcPane" class="hidden">
-      <div class="note">국립환경과학원 고시 제2026-30호 기준 Raw data 양식(2026.07.27)의 계산식을 그대로 옮겼습니다. 검사 기록에 저장하지 않고 결과만 확인할 때 쓰세요. 입력한 값은 항목별로 이 휴대폰에 남아 다음에 열면 그대로 나옵니다. 검사 기록에 남기려면 검사 기록의 항목 카드에서 입력하세요.</div>
+      <div class="note">국립환경과학원 고시 제2026-30호 기준 Raw data 양식(2026.07.27)의 계산식을 그대로 옮겼습니다. 검사 기록에 저장하지 않고 결과만 확인할 때 쓰세요. 입력한 값은 검사장소·항목별로 이 휴대폰에 남아 다음에 열면 그대로 나옵니다. 검사 기록에 남기려면 검사 기록의 항목 카드에서 입력하세요.</div>
       <section class="card"><h2>수질 (WTMS)</h2><div class="itemgrid" id="calcW"></div></section>
       <section class="card"><h2>먹는물 (DWMS)</h2><div class="itemgrid" id="calcD"></div></section>
     </div>
@@ -346,6 +359,7 @@ table.it small{color:var(--sub);font-weight:400}
 
   <main id="vDetail" class="hidden"></main>
   <main id="vDev" class="hidden"></main>
+  <main id="vSites" class="hidden"></main>
   <main id="vCalc" class="hidden"></main>
   <main id="vSet" class="hidden">
     <section class="card"><h2>기기 DB (정도검사 실적)</h2>
@@ -589,7 +603,10 @@ function calcValidity(item,ins,result,round,prevV){
 /* ---------- 저장소 ---------- */
 const store=(function(){
   let db=null, mem=[];
-  let kvMem={};
+  let kvMem={}, scope=null;
+  const SC=k=>(scope&&(k==="draft"||String(k).startsWith("calc:")))?"s:"+scope+":"+k:k;
+  async function rawGet(k){ if(!db) return kvMem[k]; try{ return await kvTx("readonly",s=>s.get(k)); }catch(e){ return kvMem[k]; } }
+  async function rawSet(k,v){ kvMem[k]=v; if(db) try{ await kvTx("readwrite",s=>s.put(v,k)); }catch(e){} }
   const open=()=>new Promise(res=>{ try{ const r=indexedDB.open("jeongdo-proto",2);
     r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("records")) d.createObjectStore("records",{keyPath:"id"}); if(!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); };
     r.onsuccess=()=>{db=r.result;res();}; r.onerror=()=>res(); }catch(e){res();} });
@@ -599,14 +616,93 @@ const store=(function(){
     all: async()=>{ if(!db) return mem.slice(); try{ return await tx("readonly",s=>s.getAll())||[]; }catch(e){ return mem.slice(); } },
     put: async r=>{ mem=mem.filter(x=>x.id!==r.id).concat([r]); if(db) try{ await tx("readwrite",s=>s.put(r)); }catch(e){} },
     del: async id=>{ mem=mem.filter(x=>x.id!==id); if(db) try{ await tx("readwrite",s=>s.delete(id)); }catch(e){} },
-    get: async k=>{ if(!db) return kvMem[k]; try{ return await kvTx("readonly",s=>s.get(k)); }catch(e){ return kvMem[k]; } },
-    set: async (k,v)=>{ kvMem[k]=v; if(db) try{ await kvTx("readwrite",s=>s.put(v,k)); }catch(e){} } };
+    // 작성 중 기록("draft")과 Raw data 값("calc:항목")은 현재 검사장소별로 따로 저장 ("s:<장소id>:draft" …)
+    get: async k=>rawGet(SC(k)),
+    set: async (k,v)=>rawSet(SC(k),v),
+    rawGet, rawSet,
+    rawDel: async k=>{ delete kvMem[k]; if(db) try{ await kvTx("readwrite",s=>s.delete(k)); }catch(e){} },
+    keys: async()=>{ if(!db) return Object.keys(kvMem); try{ return (await kvTx("readonly",s=>s.getAllKeys()))||[]; }catch(e){ return Object.keys(kvMem); } },
+    setScope: id=>{ scope=id; } };
 })();
 
 /* ---------- 상태 ---------- */
 let records=[], listFilter="all", dbFilter="all", mode="rec", editingId=null, form=null;
 const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null});
-function blankForm(){ return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:"",photos:[]}; }
+function blankForm(){ const s=siteById(curSite); return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",photos:[]}; }
+
+/* ---------- 검사장소 (현장별로 작성 중 기록 · Raw data 값 · 검사 기록을 따로 보관) ---------- */
+const LEGACY_SITE="legacy";
+let sites=[], curSite=null, recScope="site", editSiteId=null;
+const siteById=id=>sites.find(s=>s.id===id);
+const siteLabel=s=>s?(s.region?s.region+" · ":"")+s.name:"검사장소 없음";
+const saveSites=()=>store.set("sites",sites);
+const newSite=(name,region,id)=>({id:id||uid(),name,region:region||"",done:false,createdAt:Date.now(),lastAt:Date.now()});
+async function initSites(){
+  sites=await store.get("sites");
+  if(!Array.isArray(sites)||!sites.length){
+    // v0.9.2 이전 데이터: '기존 검사' 장소로 복사 (원래 저장 칸은 지우지 않고 그대로 둠)
+    sites=[newSite("기존 검사","",LEGACY_SITE)];
+    for(const k of await store.keys()){ if(k==="draft"||String(k).startsWith("calc:")){ const v=await store.rawGet(k); if(v!=null) await store.rawSet("s:"+LEGACY_SITE+":"+k,v); } }
+    await saveSites();
+  }
+  await adoptRecords(LEGACY_SITE);
+  let cur=await store.get("curSite"); if(!siteById(cur)) cur=(sites.find(s=>!s.done)||sites[0]).id;
+  curSite=cur; store.setScope(cur); renderSiteBar();
+}
+// 검사장소가 없는 기록은 fallback 장소로, 모르는 장소의 기록은 그 id로 장소를 새로 만듦
+async function adoptRecords(fallback){
+  let changed=false;
+  for(const r of records){
+    if(!r.siteId){ if(!siteById(fallback)){ sites.push(newSite(fallback===LEGACY_SITE?"기존 검사":"이름 없는 검사장소","",fallback)); changed=true; } r.siteId=fallback; await store.put(r); }
+    else if(!siteById(r.siteId)){ sites.push(newSite("이름 없는 검사장소","",r.siteId)); changed=true; } }
+  if(changed) await saveSites();
+}
+async function useSite(id){ curSite=id; store.setScope(id); await store.set("curSite",id); const s=siteById(id); if(s){ s.lastAt=Date.now(); await saveSites(); } renderSiteBar(); }
+function renderSiteBar(){ $("#siteName").textContent=siteLabel(siteById(curSite)); }
+const siteRecCount=id=>records.filter(r=>r.siteId===id).length;
+function openSites(){ editSiteId=null; $("#vSites").innerHTML=""; renderSites(); show("vSites","검사장소"); }
+async function renderSites(){
+  const drafts={}; for(const s of sites){ const d=await store.rawGet("s:"+s.id+":draft"); drafts[s.id]=!!(d&&d.form); }
+  const ed=editSiteId?siteById(editSiteId):null;
+  const regions=[...new Set(sites.map(s=>s.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  const row=s=>'<div class="siterow'+(s.id===curSite?' cur':'')+'"><button class="main" data-sid="'+esc(s.id)+'"><b>'+esc(s.name)+(s.id===curSite?' <span class="sitetag">지금 장소</span>':'')+'</b><small>기록 '+siteRecCount(s.id)+'건'+(drafts[s.id]?' · <span style="color:var(--warn);font-weight:700">작성 중인 기록 있음</span>':'')+' · 최근 '+ymd(new Date(s.lastAt||s.createdAt))+'</small></button><button class="ed" data-ed="'+esc(s.id)+'">수정</button></div>';
+  const group=list=>{ const by={}; list.forEach(s=>(by[s.region||""]=by[s.region||""]||[]).push(s));
+    return Object.keys(by).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"ko")).map(rg=>'<div class="sitegrp">'+esc(rg||"지역 미지정")+'</div>'+by[rg].sort((a,b)=>(b.lastAt||0)-(a.lastAt||0)).map(row).join("")).join(""); };
+  const act=sites.filter(s=>!s.done), done=sites.filter(s=>s.done);
+  $("#vSites").innerHTML='<section class="card"><h2>'+(ed?'검사장소 수정':'새 검사장소 추가')+'</h2>'+
+    '<label class="f"><span>지역 (선택)</span><input type="text" id="sfRegion" list="sfRegions" placeholder="예: 포항" value="'+esc(ed?ed.region:"")+'"></label><datalist id="sfRegions">'+regions.map(r=>'<option value="'+esc(r)+'">').join("")+'</datalist>'+
+    '<label class="f"><span>검사장소 이름 <b class="req">*</b></span><input type="text" id="sfName" placeholder="예: ○○하수처리장" value="'+esc(ed?ed.name:"")+'"></label>'+
+    '<div style="display:flex;gap:8px"><button class="btn dark" style="flex:1" id="sfSave">'+(ed?'저장':'추가하고 이 장소로 바꾸기')+'</button>'+(ed?'<button class="btn ghost" id="sfCancel">취소</button>':'')+'</div>'+
+    (ed?'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" id="sfDone">'+(ed.done?'다시 진행 중으로':'검사 완료로 표시')+'</button><button class="btn danger" style="flex:1" id="sfDel">삭제</button></div>'+
+      '<div class="hint">완료로 표시하면 목록 아래 \'완료한 검사장소\'로 내려가고, 기록은 그대로 남습니다. 삭제는 저장된 기록이 없는 장소만 할 수 있습니다.</div>':'')+
+    '</section>'+
+    '<div class="note">장소를 누르면 그 장소로 바뀝니다. 작성 중인 기록, Raw data 계산 값, 검사 기록이 장소마다 따로 저장됩니다.</div>'+
+    (act.length?group(act):'<div class="card" style="text-align:center;color:var(--sub)">진행 중인 검사장소가 없습니다.</div>')+
+    (done.length?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:var(--sub)">완료한 검사장소 ('+done.length+')</summary>'+group(done)+'</details>':'');
+  const el=$("#vSites");
+  el.querySelectorAll("[data-sid]").forEach(b=>b.onclick=async()=>{ await useSite(b.dataset.sid); goList(); toast(siteLabel(siteById(curSite))+"(으)로 바꿨습니다."); });
+  el.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{ editSiteId=b.dataset.ed; renderSites(); window.scrollTo(0,0); });
+  $("#sfSave").onclick=async()=>{ const name=$("#sfName").value.trim(), region=$("#sfRegion").value.trim();
+    if(!name){ $("#sfName").classList.add("err"); toast("검사장소 이름을 입력하세요."); return; }
+    if(sites.some(s=>s.id!==editSiteId&&s.name===name&&s.region===region)){ toast("같은 이름의 검사장소가 이미 있습니다."); return; }
+    if(ed){ ed.name=name; ed.region=region; await saveSites(); editSiteId=null; renderSiteBar(); renderSites(); toast("저장했습니다."); return; }
+    const s=newSite(name,region); sites.push(s); await saveSites(); await useSite(s.id); goList(); toast(siteLabel(s)+" 검사장소를 추가했습니다."); };
+  if(ed){
+    $("#sfCancel").onclick=()=>{ editSiteId=null; renderSites(); };
+    $("#sfDone").onclick=async()=>{ ed.done=!ed.done; await saveSites(); editSiteId=null; renderSites(); toast(ed.done?"완료한 검사장소로 옮겼습니다.":"진행 중으로 되돌렸습니다."); };
+    $("#sfDel").onclick=()=>{ const n=siteRecCount(ed.id);
+      if(n){ toast("저장된 기록이 "+n+"건 있어 삭제할 수 없습니다. 완료로 표시하세요."); return; }
+      if(sites.length<=1){ toast("검사장소가 하나뿐이라 삭제할 수 없습니다."); return; }
+      confirmBox("'"+siteLabel(ed)+"' 검사장소를 삭제할까요? 이 장소의 작성 중 기록과 Raw data 계산 값도 지워지며 되돌릴 수 없습니다.",async()=>{
+        const pre="s:"+ed.id+":"; for(const k of await store.keys()) if(String(k).startsWith(pre)) await store.rawDel(k);
+        sites=sites.filter(s=>s.id!==ed.id); await saveSites(); editSiteId=null;
+        if(curSite===ed.id) await useSite((sites.find(s=>!s.done)||sites[0]).id);
+        renderSites(); toast("삭제했습니다."); }); };
+  }
+}
+$("#siteBtn").onclick=openSites;
+$("#scopeTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; recScope=b.dataset.s;
+  $("#scopeTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderList(); };
 function recExpiry(r){ const vs=r.items.map(i=>r.dev[i]||{}).filter(d=>d.result!=="부적합").map(d=>d.valid).filter(Boolean).sort(); return vs[0]||""; }
 function recFails(r){ return r.items.filter(i=>(r.dev[i]||{}).result==="부적합"); }
 function rawEval(i,raw){ return raw?CalcEngine.evaluate(i,raw):null; }
@@ -620,7 +716,7 @@ function ddayBadge(v,label){
 }
 
 /* ---------- 화면 ---------- */
-const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet"];
+const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites"];
 let backTo=null;
 function show(view,title){
   VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view));
@@ -633,7 +729,7 @@ function show(view,title){
   window.scrollTo(0,0);
 }
 $("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) askLeave(); else goList(); };
-function goList(){ renderList(); renderDB(); renderDraftBanner(); show("vList"); }
+function goList(){ renderSiteBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
 $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
   $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc"); $("#csvPane").classList.toggle("hidden",mode!=="csv");
@@ -643,17 +739,18 @@ $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mo
 /* ---------- 내 기록 목록 ---------- */
 function renderList(){
   const q=$("#q").value.trim().toLowerCase();
-  let rs=records.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+  let rs=records.filter(r=>recScope==="all"||r.siteId===curSite).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
   $("#stAll").textContent=rs.length;
   $("#stWarn").textContent=rs.filter(r=>{const v=recExpiry(r); if(!v) return false; const n=daysLeft(v); return n>=0&&n<=30;}).length;
   $("#stBad").textContent=rs.filter(r=>{const v=recExpiry(r); return v&&daysLeft(v)<0;}).length;
   if(listFilter!=="all") rs=rs.filter(r=>r.cat===listFilter);
   if(q) rs=rs.filter(r=>((r.fac||"")+" "+r.items.map(i=>{const d=r.dev[i]||{};return d.no+" "+d.appr;}).join(" ")).toLowerCase().includes(q));
   const el=$("#recList");
-  if(!rs.length){ el.innerHTML='<div class="card" style="text-align:center;color:var(--sub)">기록이 없습니다.<br>아래 버튼으로 새 정도검사 기록을 만들거나,<br>\'기기 DB\'에서 기기를 골라 시작하세요.</div>'; return; }
+  if(!rs.length){ el.innerHTML='<div class="card" style="text-align:center;color:var(--sub)">'+(recScope==="site"?'이 검사장소('+esc(siteLabel(siteById(curSite)))+')의 ':'')+'기록이 없습니다.<br>아래 버튼으로 새 정도검사 기록을 만들거나,<br>\'기기 DB\'에서 기기를 골라 시작하세요.</div>'; return; }
   el.innerHTML=rs.map(r=>{ const devs=[...new Set(r.items.map(i=>(r.dev[i]||{}).no).filter(Boolean))];
     return '<button class="rec" data-id="'+r.id+'"><div class="top"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span><span class="dev">'+esc(r.fac||devs.join(", ")||"시설명 없음")+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
       '<div class="its">'+r.items.map(i=>'<span class="mini"'+((r.dev[i]||{}).result==="부적합"?' style="background:var(--bad-soft);color:var(--bad)"':'')+'>'+esc(i)+'</span>').join("")+'</div>'+
+      (recScope==="all"?'<div class="meta"><span class="sitetag">'+esc(siteLabel(siteById(r.siteId)))+'</span></div>':'')+
       '<div class="meta"><span>검사일 '+r.date+'</span><span>'+(recExpiry(r)?'최단 유효 ~'+recExpiry(r):'')+'</span><span>사진 '+r.photos.length+'장</span></div></button>'; }).join("");
   el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
 }
@@ -917,7 +1014,8 @@ $("#btnSave").onclick=async()=>{
   const old=editingId?records.find(r=>r.id===editingId):null;
   const dev={}; form.items.forEach(i=>{ const d=form.dev[i]; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
     dev[i]={result:d.result,raw:d.raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
-  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now()};
+  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite};
+  { const st=siteById(rec.siteId); if(st){ st.lastAt=Date.now(); saveSites(); } }
   await store.put(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); await clearDraft(); toast("저장했습니다."); openDetail(rec.id);
 };
 function askLeave(){ confirmBox("입력 중인 내용을 버리고 나갈까요? (나중에 이어서 쓰려면 취소를 누르고 그냥 앱을 닫아도 자동 저장됩니다)",async()=>{ await clearDraft(); form=null; if(editingId) openDetail(editingId); else goList(); }); }
@@ -939,7 +1037,7 @@ function openDetail(id){
   const r=records.find(x=>x.id===id); if(!r) return;
   const el=$("#vDetail");
   el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
-    '<dl class="kv"><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd><dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
+    '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd><dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
     '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
     r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
@@ -1058,7 +1156,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 /* ---------- 설정 · 백업 ---------- */
 function renderSet(){
   $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):''):'아직 불러오지 않았습니다.';
-  $("#setRecInfo").textContent='현재 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
+  $("#setRecInfo").textContent='검사장소 '+sites.length+'곳, 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
   renderGd();
   $("#setAppInfo").innerHTML='형식승인 현황 '+APPR.length+'건 내장 (2026.9) · Raw data 계산: 국립환경과학원 고시 제2026-30호 양식 기준<br>'+(navigator.onLine?'온라인':'오프라인')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' · 오프라인 사용 준비됨':'');
 }
@@ -1139,11 +1237,12 @@ $("#btnGd").onclick=()=>{
 
 function download(name,text){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return true; }catch(e){ return false; } }
 $("#btnBackup").onclick=()=>{ const n="정도검사_기록백업_"+ymd(new Date())+".json";
-  if(download(n,JSON.stringify({type:"jeongdo-backup",ver:1,at:new Date().toISOString(),records})) ) toast(n+" 내려받기를 시작했습니다."); else toast("이 환경에서는 내려받기가 막혀 있습니다."); };
+  if(download(n,JSON.stringify({type:"jeongdo-backup",ver:2,at:new Date().toISOString(),sites,records})) ) toast(n+" 내려받기를 시작했습니다."); else toast("이 환경에서는 내려받기가 막혀 있습니다."); };
 $("#btnRestore").onclick=()=>$("#inRestore").click();
 $("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(j.type!=="jeongdo-backup"||!Array.isArray(j.records)) throw 0;
-    confirmBox("백업의 기록 "+j.records.length+"건을 불러옵니다. 같은 기록은 백업 내용으로 바뀝니다. 진행할까요?",async()=>{ for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } renderSet(); renderList(); toast(j.records.length+"건을 불러왔습니다."); }); }
+    confirmBox("백업의 기록 "+j.records.length+"건을 불러옵니다. 같은 기록은 백업 내용으로 바뀝니다. 진행할까요?",async()=>{ if(Array.isArray(j.sites)){ for(const s of j.sites) if(s&&s.id&&!siteById(s.id)) sites.push(s); await saveSites(); }
+      for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } await adoptRecords(curSite); renderSiteBar(); renderSet(); renderList(); toast(j.records.length+"건을 불러왔습니다."); }); }
   catch(err){ toast("백업 파일 형식이 아닙니다."); } e.target.value=""; };
 
 /* ---------- 공통 ---------- */
@@ -1162,6 +1261,7 @@ let tt; function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add
   records=records.filter(r=>!r.sample).map(r=>{ // v0.1 기록 변환
     r.items.forEach(i=>{ const d=r.dev[i]=r.dev[i]||{}; if(!d.valid&&r.valid) d.valid=r.valid; if(!d.result) d.result=r.result||"적합"; });
     return r; });
+  await initSites();
   renderList(); renderDB(); renderCalcPane(); renderDraftBanner();
   if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
