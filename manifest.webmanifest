@@ -1,6 +1,8 @@
 {
+ "id": "./",
  "name": "정도검사 현장기록",
  "short_name": "정도검사",
+ "description": "정도검사 현장 기록 · Raw data 계산 · CSV 변환 (휴대폰·컴퓨터)",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
