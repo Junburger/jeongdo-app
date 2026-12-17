@@ -64,6 +64,11 @@ input.err{border-color:var(--bad);background:#fffafa}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:9px 12px;cursor:pointer}
 .sug button:last-child{border-bottom:0}
 .sug b{font-size:14px}.sug small{display:block;color:var(--sub);font-size:12px}
+.facpick{border:1.5px solid var(--ink);border-radius:12px;padding:12px;margin:2px 0 12px}
+.facpick h3{margin:0 0 4px;font-size:15px}.facpick .grp{font-weight:700;font-size:13px;margin:12px 0 6px;color:var(--sub)}
+.facdev{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px}
+.facdev input{margin-top:3px;width:18px;height:18px;flex:none}.facdev .b{flex:1;min-width:0}.facdev small{display:block;color:var(--sub);font-size:12px;line-height:1.5}
+.facdev details{margin-top:4px;font-size:12px}.facdev table{font-size:12px;border-collapse:collapse}.facdev td{padding:1px 8px 1px 0}
 .info{font-size:12.5px;border-radius:9px;padding:8px 10px;margin-top:-4px;margin-bottom:10px}
 .info.ok{background:var(--ok-soft);color:#1f5a2e}.info.warn{background:var(--warn-soft);color:#7a4300}.info.bad{background:var(--bad-soft);color:#8a1f1f}.info.n{background:#f4f6f8;color:var(--sub)}
 .calc{background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:2px}
@@ -263,7 +268,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.3</span>
+    <span class="tag">v0.9.4</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -339,7 +344,8 @@ table.it small{color:var(--sub);font-weight:400}
 
     <section class="card">
       <h2><span class="n">3</span>검사 정보</h2>
-      <label class="f"><span>시설명</span><input type="text" id="fFac" placeholder="기기를 불러오면 자동 입력됩니다"></label>
+      <label class="f"><span>시설명 — 입력하면 과거에 검사한 사업장을 찾습니다</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"><div class="sug hidden" id="facSug"></div></label>
+      <div id="facPick"></div>
       <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
     </section>
 
@@ -809,7 +815,7 @@ function openForm(rec,preset){
   editingId=rec?rec.id:null;
   form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",photos:rec.photos})) : (preset||blankForm());
   form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
-  $("#fDate").value=form.date; $("#fFac").value=form.fac;
+  $("#fDate").value=form.date; $("#fFac").value=form.fac; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
   $("#gpsStatus").textContent="위치: 촬영 버튼을 누르면 위치를 확인합니다.";
   renderForm(); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록");
 }
@@ -854,7 +860,7 @@ function renderItemCards(){
   if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div>'; return; }
   form.items.forEach(recompute);
   box.innerHTML=form.items.map(i=>{ const d=form.dev[i]; const two=TWO_YEAR.has(i);
-    return '<div class="itemcard" data-card="'+esc(i)+'"><div class="ih"><span class="badge '+form.cat+'">'+esc(i)+'</span>'+(d.devIdx!=null?'<span class="mini">실적 DB에서 불러옴</span>':'')+'</div>'+
+    return '<div class="itemcard" data-card="'+esc(i)+'"><div class="ih"><span class="badge '+form.cat+'">'+esc(i)+'</span>'+(d.devIdx!=null||d.src?'<span class="mini">'+(d.src==="app"?"지난 기록에서 불러옴":"실적 DB에서 불러옴")+'</span>':'')+'</div>'+
       '<label class="f"><span>기기번호(제조번호) <b class="req">*</b> — 입력하면 실적 DB에서 찾습니다</span><input type="text" data-k="no" value="'+esc(d.no)+'" placeholder="제조번호 또는 시설명 일부" autocomplete="off"><div class="sug hidden"></div></label>'+
       '<label class="f"><span>형식승인번호 <b class="req">*</b></span><input type="text" data-k="appr" list="dl-'+esc(i)+'" value="'+esc(d.appr)+'" placeholder="예: 제WTMS-TOC-2021-2호" autocomplete="off"><datalist id="dl-'+esc(i)+'">'+apprList(i)+'</datalist></label>'+
       '<div data-ai>'+apprInfoHtml(d.appr,i)+'</div>'+resultBlock(i)+
@@ -870,7 +876,7 @@ function wireReset(card,i){ const b=card.querySelector("[data-reset]"); if(b) b.
 function wireCard(card,i){
   const d=form.dev[i];
   const no=card.querySelector('[data-k=no]'), sug=card.querySelector(".sug");
-  no.oninput=()=>{ d.no=no.value; d.devIdx=null; no.classList.remove("err");
+  no.oninput=()=>{ d.no=no.value; d.devIdx=null; d.src=null; no.classList.remove("err");
     const q=no.value.trim(); if(q.length<2){ sug.classList.add("hidden"); return; }
     const qs=normSN(q), qf=q.replace(/\s/g,"").toLowerCase();
     const hits=DEVICES.filter(x=>x.item===i&&((qs&&x.k.includes(qs))||x.fk.includes(qf))).slice(0,8);
@@ -896,7 +902,81 @@ $("#catSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; con
   if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ form.cat=c; form.items=[]; form.dev={}; renderForm(); });
   else { form.cat=c; renderForm(); } };
 $("#fDate").oninput=e=>{ form.date=e.target.value; e.target.classList.remove("err"); renderItemCards(); };
-$("#fFac").oninput=e=>{ form.fac=e.target.value; };
+/* ---------- 시설명 검색: 실적 DB + 이 휴대폰의 지난 검사 기록에서 사업장을 찾아 기기 정보를 불러옴 ---------- */
+const facKey=s=>String(s||"").replace(/\s/g,"").toLowerCase();
+function facIndex(){
+  const map=new Map();
+  const fac=name=>{ const k=facKey(name); if(!k) return null; if(!map.has(k)) map.set(k,{k,name,devs:new Map(),last:"",srcs:new Set()}); return map.get(k); };
+  const add=(f,e)=>{ const key=e.item+"|"+(normSN(e.sn)||"?"); const o=f.devs.get(key);
+    if(!o) f.devs.set(key,e);
+    else{ const newer=(e.lastD||"")>(o.lastD||"")?e:o, older=newer===e?o:e;
+      const h=(older.h||[]).concat(newer.h||[]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+      f.devs.set(key,Object.assign({},older,newer,{h,devIdx:o.devIdx!=null?o.devIdx:e.devIdx,model:newer.model||older.model,maker:newer.maker||older.maker,src:newer.src})); }
+    if((e.lastD||"")>f.last) f.last=e.lastD||""; f.srcs.add(e.src); };
+  DEVICES.forEach(d=>{ const f=fac(d.fac); if(!f) return;
+    add(f,{src:"db",item:d.item,cat:d.cat,sn:d.sn,appr:d.appr,model:d.model,maker:d.maker,lastD:d.lastD||"",lastV:d.lastV||"",round:nextRound(d),h:(d.h||[]).slice(),devIdx:d.idx}); });
+  records.forEach(r=>{ if(r.id===editingId) return; const f=fac(r.fac); if(!f) return;
+    (r.items||[]).forEach(i=>{ const d=(r.dev||{})[i]||{}; if(!d.no&&!d.appr) return; const fail=d.result==="부적합"; const a=APPR_BY_KEY[akey(d.appr)]||{};
+      add(f,{src:"app",item:i,cat:r.cat,sn:d.no||"",appr:d.appr||"",model:a.model||"",maker:a.maker||a.vendor||"",lastD:r.date||"",
+        lastV:fail?(d.prevV||""):(d.valid||""),round:fail?(+d.round||1):Math.min(3,(+d.round||1)+1),h:[[r.date||"",d.result||"적합",fail?"":(d.valid||"")]],devIdx:d.devIdx!=null?d.devIdx:null}); }); });
+  return [...map.values()];
+}
+let facCache=null, facPickKey=null;
+function facSearch(){
+  const inp=$("#fFac"), sug=$("#facSug"), q=facKey(inp.value);
+  if(q.length<2){ sug.classList.add("hidden"); return; }
+  facCache=facIndex();
+  const hits=facCache.filter(f=>f.k.includes(q)).sort((a,b)=>(a.k===q?-1:b.k===q?1:0)||b.last.localeCompare(a.last)).slice(0,10);
+  if(!hits.length){ sug.innerHTML='<button disabled><small>과거에 검사한 사업장이 아닙니다. 입력한 이름 그대로 둡니다.</small></button>'; sug.classList.remove("hidden"); return; }
+  sug.innerHTML=hits.map(f=>{ const items=[...new Set([...f.devs.values()].map(e=>e.item))];
+    return '<button data-fk="'+esc(f.k)+'"><b>'+esc(f.name)+'</b><small>기기 '+f.devs.size+'대 ('+esc(items.join(", "))+') · 최근 검사 '+esc(f.last||"-")+' · '+(f.srcs.has("app")?(f.srcs.has("db")?"실적 DB · 지난 기록":"지난 기록"):"실적 DB")+'</small></button>'; }).join("");
+  sug.classList.remove("hidden");
+  sug.querySelectorAll("button[data-fk]").forEach(b=>b.onmousedown=b.ontouchstart=ev=>{ ev.preventDefault();
+    const f=facCache.find(x=>x.k===b.dataset.fk); if(!f) return;
+    form.fac=f.name; inp.value=f.name; sug.classList.add("hidden"); facPickKey=f.k; renderFacPick(); scheduleDraft(); });
+}
+function renderFacPick(){
+  const box=$("#facPick"); const f=facPickKey&&(facCache||[]).find(x=>x.k===facPickKey);
+  if(!f){ box.innerHTML=""; return; }
+  const devs=[...f.devs.values()];
+  const cats=["water","drink"].filter(c=>devs.some(e=>e.cat===c));
+  const defCat=cats.includes(form.cat)?form.cat:cats.slice().sort((a,b)=>devs.filter(e=>e.cat===b).length-devs.filter(e=>e.cat===a).length)[0];
+  // 항목마다 한 대만 기본 선택 (최근 검사한 기기)
+  const pre=new Set(); const seen=new Set();
+  devs.filter(e=>e.cat===defCat).sort((a,b)=>(b.lastD||"").localeCompare(a.lastD||"")).forEach(e=>{ if(!seen.has(e.item)){ seen.add(e.item); pre.add(e); } });
+  const order=c=>ITEMS[c]||[];
+  const row=(e,n)=>{ const a=APPR_BY_KEY[akey(e.appr)]; const nr=e.round>=3?"3차 이상":e.round+"차";
+    return '<label class="facdev"><input type="checkbox" data-n="'+n+'"'+(pre.has(e)?' checked':'')+'><div class="b"><b>'+esc(e.item)+'</b> · '+esc(e.sn||"기기번호 없음")+
+      '<small>'+esc([e.model||(a&&a.model),e.maker||(a&&(a.maker||a.vendor))].filter(Boolean).join(" · ")||"모델 정보 없음")+'</small>'+
+      '<small>형식승인 '+esc(e.appr||"-")+(a?' (승인 '+esc(a.date)+(a.status==="만료"?', 형식승인 만료':'')+')':'')+'</small>'+
+      '<small>최근 정도검사 '+esc(e.lastD||"-")+' · 유효기간 ~'+esc(e.lastV||"-")+' · 이번 '+nr+' 예상 · '+(e.src==="app"?"지난 기록":"실적 DB")+'</small>'+
+      ((e.h||[]).length?'<details><summary>검사 이력 '+e.h.length+'건</summary><table>'+e.h.slice().reverse().map(x=>'<tr><td>'+esc(x[0]||"-")+'</td><td>'+esc(x[1]||"-")+'</td><td>~'+esc(x[2]||"-")+'</td></tr>').join("")+'</table></details>':'')+
+      '</div></label>'; };
+  box.innerHTML='<div class="facpick"><h3>'+esc(f.name)+' — 지난 검사 기기 '+devs.length+'대</h3><div class="hint">불러올 기기를 고르세요. 기록 하나에는 한 분야(수질/먹는물)와 항목마다 기기 한 대만 들어갑니다.</div>'+
+    cats.map(c=>'<div class="grp">'+CAT_LABEL[c]+'</div>'+devs.map((e,n)=>[e,n]).filter(([e])=>e.cat===c).sort(([a],[b])=>order(c).indexOf(a.item)-order(c).indexOf(b.item)||(b.lastD||"").localeCompare(a.lastD||"")).map(([e,n])=>row(e,n)).join("")).join("")+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn dark" style="flex:1" id="facLoad">선택한 기기 불러오기</button><button class="btn ghost" id="facClose">닫기</button></div></div>';
+  const cbs=[...box.querySelectorAll("input[data-n]")];
+  cbs.forEach(cb=>cb.onchange=()=>{ if(!cb.checked) return; const e=devs[+cb.dataset.n];
+    cbs.forEach(o=>{ if(o===cb) return; const x=devs[+o.dataset.n]; if(x.cat!==e.cat||x.item===e.item) o.checked=false; }); });
+  $("#facClose").onclick=e=>{ e.preventDefault(); facPickKey=null; renderFacPick(); };
+  $("#facLoad").onclick=e=>{ e.preventDefault();
+    const pick=cbs.filter(c=>c.checked).map(c=>devs[+c.dataset.n]);
+    if(!pick.length){ toast("불러올 기기를 고르세요."); return; }
+    const cat=pick[0].cat;
+    const apply=()=>{
+      if(form.cat!==cat){ form.cat=cat; form.items=[]; form.dev={}; }
+      pick.forEach(x=>{ const old=form.dev[x.item]||{};
+        form.dev[x.item]=Object.assign(blankDev(),{no:x.sn,appr:x.appr,round:x.round,prevV:x.round>1?(x.lastV||""):"",devIdx:x.devIdx,src:x.src,raw:old.raw||null,result:old.raw?old.result:"적합"});
+        if(!form.items.includes(x.item)) form.items.push(x.item); });
+      form.items=ITEMS[cat].filter(i=>form.items.includes(i));
+      facPickKey=null; renderFacPick(); renderForm(); scheduleDraft();
+      toast(pick.length+"대의 기기 정보를 불러왔습니다."); };
+    if(form.cat&&form.cat!==cat&&form.items.length) confirmBox("분야가 바뀌어 지금 선택한 항목과 기기 정보가 지워집니다. 불러올까요?",apply);
+    else apply(); };
+}
+$("#fFac").oninput=e=>{ form.fac=e.target.value; facSearch(); };
+$("#fFac").onfocus=facSearch;
+$("#fFac").onblur=()=>setTimeout(()=>$("#facSug").classList.add("hidden"),150);
 
 /* ---------- 사진 + 타임스탬프 ---------- */
 let gpsPromise=null;
