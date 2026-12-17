@@ -269,6 +269,46 @@ table.it small{color:var(--sub);font-weight:400}
 #csvPane .chart>.meta{flex-wrap:wrap}
 @media (max-width:600px){ #csvPane .drop{padding:18px 12px} #csvPane .cvbar #cvDir{display:none} }
 /*/CSV-CSS*/
+/* ---------- 컴퓨터(넓은 화면) ---------- */
+@media (min-width:1000px){
+  body{font-size:15px}
+  .app,.app.wide{max-width:1240px}
+  header{padding:14px 24px}
+  main{padding:18px 24px}
+  .bar .in{max-width:1240px;padding:12px 24px;justify-content:flex-end}
+  .bar .btn{flex:0 0 auto!important;min-width:180px}
+  #barList .btn{min-width:260px}
+  button,.rec,.chip{cursor:pointer}
+  .rec:hover,.siterow .main:hover,.facsug .fl button:hover,.sug button:hover{border-color:#9aa5b3;background:#fbfcfd}
+  .btn.ghost:hover,.tabs button:not(.on):hover,.mode button:not(.on):hover{background:#eef1f4}
+  #vList>.sitebar,#modeSeg{max-width:720px}
+  #recList,#dbList{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
+  #recList>.rec,#dbList>.rec{margin:0;height:100%}
+  #recList>:not(.rec),#dbList>:not(.rec){grid-column:1/-1;margin:0}
+  .itemgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  #calcPane{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+  #calcPane>.note{grid-column:1/-1}
+  /* 입력 화면: 왼쪽 기본 정보, 오른쪽 기기 정보·사진 */
+  #vForm:not(.hidden){display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:14px;align-items:start}
+  #vForm>.fcol:first-child{position:sticky;top:70px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  #vCalc:not(.hidden),#vSet:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+  #vCalc>.vsum,#vCalc>section:nth-child(2),#vCalc>section:last-child{grid-column:1/-1}
+  #vCalc>.vsum{z-index:4}
+  #vSites{max-width:720px;margin:0 auto}
+  .modal .box{max-width:440px}
+  .toast{bottom:90px}
+  /* 목록 + 상세 나란히 */
+  .app.split{display:grid;grid-template-columns:minmax(380px,440px) 1fr;align-items:start}
+  .app.split>header{grid-column:1/-1}
+  .app.split>#vList{position:sticky;top:53px;max-height:calc(100vh - 53px);overflow-y:auto;border-right:1px solid var(--line);padding-right:16px;scrollbar-width:thin}
+  .app.split #recList,.app.split #dbList{grid-template-columns:1fr}
+  .app.split #modeSeg{grid-template-columns:repeat(2,1fr)}
+  .app.split .rec.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .app.split #vDetail .kv{grid-template-columns:120px 1fr}
+  .kbd{display:inline-block;font-size:11px;border:1px solid rgba(128,128,128,.45);border-radius:5px;padding:0 5px;margin-left:8px;font-weight:600;opacity:.75}
+}
+@media (max-width:999px){ .kbd{display:none} }
 </style>
 </head>
 <body>
@@ -276,7 +316,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.5</span>
+    <span class="tag">v0.9.6</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -337,6 +377,7 @@ table.it small{color:var(--sub);font-weight:400}
 
   <!-- 입력 -->
   <main id="vForm" class="hidden">
+    <div class="fcol">
     <section class="card">
       <h2><span class="n">1</span>검사 분야 <span class="req">*</span></h2>
       <div class="seg" id="catSeg">
@@ -357,6 +398,8 @@ table.it small{color:var(--sub);font-weight:400}
       <div id="facPick"></div>
       <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
     </section>
+    </div>
+    <div class="fcol">
 
     <section class="card">
       <h2><span class="n">4</span>항목별 기기 정보 · 검사결과 · 유효기간</h2>
@@ -370,6 +413,7 @@ table.it small{color:var(--sub);font-weight:400}
       <div class="status" id="gpsStatus">위치: 촬영 버튼을 누르면 위치를 확인합니다.</div>
       <div id="photoList" style="margin-top:12px"></div>
     </section>
+    </div>
   </main>
 
   <main id="vDetail" class="hidden"></main>
@@ -381,7 +425,7 @@ table.it small{color:var(--sub);font-weight:400}
       <div id="setDbInfo" class="note" style="margin:0 0 10px"></div>
       <button class="btn dark" style="width:100%" id="btnDbLoad">기기 DB 파일 불러오기 (jeongdo-db.json)</button>
       <input type="file" id="inDb" accept=".json,application/json" class="hidden">
-      <div class="hint">기기 DB는 사업장 정보가 들어 있어 앱 코드와 따로 보관합니다. 한 번 불러오면 이 휴대폰에 저장됩니다.</div>
+      <div class="hint">기기 DB는 사업장 정보가 들어 있어 앱 코드와 따로 보관합니다. 한 번 불러오면 이 기기(휴대폰·컴퓨터)에 저장됩니다. 컴퓨터에서도 같은 방법으로 한 번 불러오세요.</div>
       <div id="gdBox" style="margin-top:14px;border-top:1px solid var(--line,#e3e6ea);padding-top:12px">
         <div style="font-weight:600;margin-bottom:6px">구글 드라이브에서 불러오기</div>
         <button class="btn dark" style="width:100%" id="btnGd">구글 드라이브에서 최신 DB 불러오기</button>
@@ -398,23 +442,27 @@ table.it small{color:var(--sub);font-weight:400}
       </div>
     </section>
     <section class="card"><h2>검사 기록 백업</h2>
-      <div class="note" style="margin:0 0 10px">검사 기록과 사진은 이 휴대폰 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 휴대폰을 바꾸기 전에 백업하세요.</div>
+      <div class="note" style="margin:0 0 10px">검사 기록과 사진은 이 기기(휴대폰·컴퓨터)의 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 백업하세요. <b>휴대폰 기록을 컴퓨터로 옮길 때</b>: 휴대폰에서 백업 파일을 내려받아 컴퓨터로 보낸 뒤(카카오톡 나에게 보내기, 메일, USB 등), 컴퓨터의 이 화면에서 "백업 불러오기"를 누르세요. 컴퓨터→휴대폰도 같은 방법입니다. 작성 중인 기록과 Raw data 입력값도 함께 옮겨집니다.</div>
       <div class="photo-actions"><button class="btn dark" id="btnBackup">백업 파일 내려받기</button><button class="btn ghost" id="btnRestore">백업 불러오기</button></div>
       <input type="file" id="inRestore" accept=".json,application/json" class="hidden">
       <div class="hint" id="setRecInfo"></div>
+    </section>
+    <section class="card"><h2>컴퓨터·휴대폰에 앱으로 설치</h2>
+      <div class="note" style="margin:0 0 10px" id="instInfo"></div>
+      <button class="btn dark hidden" style="width:100%" id="btnInstall">이 기기에 앱으로 설치</button>
     </section>
     <section class="card"><h2>앱 정보</h2><div class="note" style="margin:0" id="setAppInfo"></div></section>
   </main>
 </div>
 
-<div class="bar" id="barList"><div class="in"><button class="btn dark" id="btnNew">＋ 새 정도검사 기록</button></div></div>
+<div class="bar" id="barList"><div class="in"><button class="btn dark" id="btnNew">＋ 새 정도검사 기록<span class="kbd">Ctrl+Enter</span></button></div></div>
 <div class="bar hidden" id="barCalc"><div class="in">
   <button class="btn ghost" id="btnCalcReset" style="flex:0 0 32%">값 지우기</button>
   <button class="btn dark" id="btnCalcDone">완료</button>
 </div></div>
 <div class="bar hidden" id="barForm"><div class="in">
-  <button class="btn ghost" id="btnCancel" style="flex:0 0 32%">취소</button>
-  <button class="btn dark" id="btnSave">저장</button>
+  <button class="btn ghost" id="btnCancel" style="flex:0 0 32%">취소<span class="kbd">Esc</span></button>
+  <button class="btn dark" id="btnSave">저장<span class="kbd">Ctrl+S</span></button>
 </div></div>
 
 <div class="modal" id="confirmM"><div class="box"><p id="confirmText"></p><div class="acts">
@@ -732,9 +780,15 @@ function ddayBadge(v,label){
 
 /* ---------- 화면 ---------- */
 const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites"];
-let backTo=null;
+let backTo=null, curView="vList", curTitle="", selKey="";
+// 컴퓨터처럼 넓은 화면: 기록·기기 상세를 열면 왼쪽에 목록을 그대로 두고 오른쪽에 상세를 보여 줌
+const DESK=window.matchMedia("(min-width:1000px)");
+function isSplit(view){ return DESK.matches&&(view==="vDetail"&&(mode==="rec")||view==="vDev"&&mode==="db"); }
+function markSel(){ document.querySelectorAll("#recList .rec,#dbList .rec").forEach(b=>b.classList.toggle("sel",!!selKey&&(b.dataset.id?"r:"+b.dataset.id:"d:"+b.dataset.i)===selKey)); }
 function show(view,title){
-  VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view));
+  const split=isSplit(view); curView=view; curTitle=title||"";
+  VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view&&!(split&&v==="vList")));
+  document.querySelector(".app").classList.toggle("split",split); if(!split) selKey=""; markSel();
   document.querySelector(".app").classList.toggle("wide",view==="vList"&&mode==="csv");
   $("#barList").classList.toggle("hidden",view!=="vList"||mode!=="rec");
   $("#barForm").classList.toggle("hidden",view!=="vForm");
@@ -743,13 +797,28 @@ function show(view,title){
   $("#title").textContent=title||"정도검사 현장기록";
   window.scrollTo(0,0);
 }
+const onDeskChange=()=>{ if(curView==="vDetail"||curView==="vDev") show(curView,curTitle); };
+if(DESK.addEventListener) DESK.addEventListener("change",onDeskChange); else if(DESK.addListener) DESK.addListener(onDeskChange);
+// 키보드: Esc 뒤로, / 검색칸, Ctrl+S 저장, Ctrl+Enter(목록) 새 기록
+document.addEventListener("keydown",e=>{
+  const modal=document.querySelector(".modal.on");
+  if(e.key==="Escape"){ if(modal){ const c=modal.querySelector("#cNo,.close,[data-close]"); if(c) c.click(); else modal.classList.remove("on"); return; }
+    const sug=$("#facSug"); if(sug&&!sug.classList.contains("hidden")&&document.activeElement===$("#fFac")) return;
+    if(!$("#backBtn").classList.contains("hidden")){ e.preventDefault(); $("#backBtn").click(); } return; }
+  if(modal) return;
+  if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){ if(curView==="vForm"){ e.preventDefault(); $("#btnSave").click(); } else if(curView==="vCalc"){ e.preventDefault(); $("#btnCalcDone").click(); } return; }
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&curView==="vList"&&mode==="rec"){ e.preventDefault(); $("#btnNew").click(); return; }
+  if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if(curView==="vList"||document.querySelector(".app.split")){ const q=mode==="db"?$("#dq"):mode==="rec"?$("#q"):null; if(q){ e.preventDefault(); q.focus(); q.select(); } } }
+});
 $("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) askLeave(); else goList(); };
 function goList(){ renderSiteBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
 $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
   $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc"); $("#csvPane").classList.toggle("hidden",mode!=="csv");
   document.querySelector(".app").classList.toggle("wide",mode==="csv");
-  $("#barList").classList.toggle("hidden",mode!=="rec"); if(mode==="db") renderDB(); };
+  $("#barList").classList.toggle("hidden",mode!=="rec"); if(mode==="db") renderDB();
+  if(document.querySelector(".app.split")) show("vList"); };
 
 /* ---------- 내 기록 목록 ---------- */
 function renderList(){
@@ -767,7 +836,7 @@ function renderList(){
       '<div class="its">'+r.items.map(i=>'<span class="mini"'+((r.dev[i]||{}).result==="부적합"?' style="background:var(--bad-soft);color:var(--bad)"':'')+'>'+esc(i)+'</span>').join("")+'</div>'+
       (recScope==="all"?'<div class="meta"><span class="sitetag">'+esc(siteLabel(siteById(r.siteId)))+'</span></div>':'')+
       '<div class="meta"><span>검사일 '+r.date+'</span><span>'+(recExpiry(r)?'최단 유효 ~'+recExpiry(r):'')+'</span><span>사진 '+r.photos.length+'장</span></div></button>'; }).join("");
-  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
+  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDetail(b.dataset.id)); markSel();
 }
 $("#listTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; listFilter=b.dataset.f;
   $("#listTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderList(); };
@@ -790,7 +859,7 @@ function renderDB(){
   el.innerHTML='<div class="note">'+total.toLocaleString()+'대'+(total>60?' 중 60대 표시 — 검색어를 더 입력하세요':'')+'</div>'+ds.map(d=>
     '<button class="rec" data-i="'+d.idx+'"><div class="top"><span class="badge '+d.cat+'">'+esc(d.item)+'</span><span class="dev">'+esc(d.sn)+'</span>'+ddayBadge(d.lastV,"이력 없음")+'</div>'+
     '<div class="meta"><span>'+esc(d.fac)+'</span></div><div class="meta"><span>'+esc(d.model)+'</span><span>최근 검사 '+(d.lastD||"-")+'</span></div></button>').join("");
-  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDevice(+b.dataset.i));
+  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDevice(+b.dataset.i)); markSel();
 }
 $("#dbTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; dbFilter=b.dataset.f;
   $("#dbTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderDB(); };
@@ -805,7 +874,7 @@ function apprInfoHtml(no,item){
   return '<div class="info '+(a.status==="만료"||itemWarn?"warn":"ok")+'">'+esc(a.no)+' · '+esc(a.model)+' · '+esc(a.maker||a.vendor)+' · 승인 '+esc(a.date)+' · <b>'+(a.status==="만료"?"형식승인 유효기간 만료":"유효")+'</b>'+itemWarn+'</div>';
 }
 function openDevice(i){
-  const d=DEVICES[i]; const nr=nextRound(d);
+  selKey="d:"+i; const d=DEVICES[i]; const nr=nextRound(d);
   const el=$("#vDev");
   el.innerHTML='<section class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><span class="badge '+d.cat+'">'+CAT_LABEL[d.cat]+' · '+esc(d.item)+'</span>'+ddayBadge(d.lastV,"이력 없음")+'</div>'+
     '<dl class="kv"><dt>기기번호</dt><dd>'+esc(d.sn)+'</dd><dt>시설명</dt><dd>'+esc(d.fac)+'</dd><dt>형식승인번호</dt><dd>'+esc(d.appr||"-")+'</dd><dt>모델(형식)</dt><dd>'+esc(d.model)+'</dd><dt>제작회사</dt><dd>'+esc(d.maker)+'</dd>'+
@@ -1124,7 +1193,7 @@ function detailPhotos(r){
   const loose=r.photos.filter(p=>!p.item); if(loose.length) h+='<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,false)).join("")+'</div></div></div>';
   return h; }
 function openDetail(id){
-  const r=records.find(x=>x.id===id); if(!r) return;
+  const r=records.find(x=>x.id===id); if(!r) return; selKey="r:"+id;
   const el=$("#vDetail");
   el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
     '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd><dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
@@ -1247,10 +1316,21 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 function renderSet(){
   $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):''):'아직 불러오지 않았습니다.';
   $("#setRecInfo").textContent='검사장소 '+sites.length+'곳, 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
-  renderGd();
+  renderGd(); renderInstall();
   $("#setAppInfo").innerHTML='형식승인 현황 '+APPR.length+'건 내장 (2026.9) · Raw data 계산: 국립환경과학원 고시 제2026-30호 양식 기준<br>'+(navigator.onLine?'온라인':'오프라인')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' · 오프라인 사용 준비됨':'');
 }
 $("#setBtn").onclick=()=>{ renderSet(); show("vSet","설정"); };
+/* ---------- 앱으로 설치 (컴퓨터: 크롬·엣지 / 휴대폰) ---------- */
+let installEvt=null;
+const isInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: window-controls-overlay)").matches||navigator.standalone===true;
+function renderInstall(){ const el=$("#instInfo"); if(!el) return; const btn=$("#btnInstall");
+  btn.classList.toggle("hidden",!installEvt||isInstalled());
+  if(isInstalled()) el.innerHTML='지금 <b>설치된 앱 창</b>에서 실행 중입니다. 바탕화면·시작 메뉴의 "정도검사" 아이콘으로 열 수 있습니다.';
+  else if(installEvt) el.innerHTML='아래 버튼을 누르면 이 기기에 앱으로 설치됩니다. 컴퓨터에서는 바탕화면·시작 메뉴에 "정도검사" 아이콘이 생기고 별도 창으로 열립니다. 설치 파일(.exe)이 필요 없습니다.';
+  else el.innerHTML='<b>컴퓨터</b>: 크롬 또는 엣지로 이 주소를 열고, 주소창 오른쪽의 설치 아이콘(⊕ 또는 모니터 모양)을 누르세요. 안 보이면 크롬은 메뉴 ⋮ → "전송, 저장, 공유" → "페이지를 앱으로 설치", 엣지는 메뉴 … → "앱" → "이 사이트를 앱으로 설치".<br><b>휴대폰</b>: 크롬 메뉴 ⋮ → "홈 화면에 추가", 아이폰 사파리는 공유 → "홈 화면에 추가".'; }
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEvt=e; renderInstall(); });
+window.addEventListener("appinstalled",()=>{ installEvt=null; renderInstall(); toast("앱으로 설치했습니다."); });
+$("#btnInstall").onclick=async()=>{ if(!installEvt) return; const e=installEvt; installEvt=null; try{ e.prompt(); await e.userChoice; }catch(err){} renderInstall(); };
 $("#btnDbLoad").onclick=()=>$("#inDb").click();
 $("#inDb").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(!Array.isArray(j.D)) throw 0; setDevices(j.D,j.meta); await store.set("devices",j); await store.set("dbSrc",{from:"파일 ("+f.name+")",modified:"",at:ymd(new Date())}); renderSet(); renderDB(); toast("기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."); }
@@ -1326,13 +1406,18 @@ $("#btnGd").onclick=()=>{
 };
 
 function download(name,text){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return true; }catch(e){ return false; } }
-$("#btnBackup").onclick=()=>{ const n="정도검사_기록백업_"+ymd(new Date())+".json";
-  if(download(n,JSON.stringify({type:"jeongdo-backup",ver:2,at:new Date().toISOString(),sites,records})) ) toast(n+" 내려받기를 시작했습니다."); else toast("이 환경에서는 내려받기가 막혀 있습니다."); };
+// 작성 중 기록·Raw data 입력값(검사장소별 "s:<장소id>:draft", "s:<장소id>:calc:항목")도 백업에 넣어 다른 기기로 옮길 수 있게 함
+const isWorkKey=k=>typeof k==="string"&&/^s:[^:]+:(draft$|calc:)/.test(k);
+$("#btnBackup").onclick=async()=>{ const n="정도검사_기록백업_"+ymd(new Date())+".json";
+  const work={}; try{ for(const k of await store.keys()) if(isWorkKey(k)){ const v=await store.rawGet(k); if(v!=null) work[k]=v; } }catch(e){}
+  if(download(n,JSON.stringify({type:"jeongdo-backup",ver:3,at:new Date().toISOString(),sites,records,work})) ) toast(n+" 내려받기를 시작했습니다."); else toast("이 환경에서는 내려받기가 막혀 있습니다."); };
 $("#btnRestore").onclick=()=>$("#inRestore").click();
 $("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(j.type!=="jeongdo-backup"||!Array.isArray(j.records)) throw 0;
-    confirmBox("백업의 기록 "+j.records.length+"건을 불러옵니다. 같은 기록은 백업 내용으로 바뀝니다. 진행할까요?",async()=>{ if(Array.isArray(j.sites)){ for(const s of j.sites) if(s&&s.id&&!siteById(s.id)) sites.push(s); await saveSites(); }
-      for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } await adoptRecords(curSite); renderSiteBar(); renderSet(); renderList(); toast(j.records.length+"건을 불러왔습니다."); }); }
+    const work=(j.work&&typeof j.work==="object")?Object.keys(j.work).filter(isWorkKey):[];
+    confirmBox("백업의 기록 "+j.records.length+"건"+(work.length?"과 작성 중 내용 "+work.length+"건":"")+"을 불러옵니다. 같은 기록은 백업 내용으로 바뀝니다"+(work.length?" (이 기기에 이미 작성 중인 내용은 그대로 둡니다)":"")+". 진행할까요?",async()=>{ if(Array.isArray(j.sites)){ for(const s of j.sites) if(s&&s.id&&!siteById(s.id)) sites.push(s); await saveSites(); }
+      for(const k of work){ if(await store.rawGet(k)==null) await store.rawSet(k,j.work[k]); }
+      for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } await adoptRecords(curSite); renderSiteBar(); renderSet(); renderList(); renderDraftBanner(); toast(j.records.length+"건을 불러왔습니다."); }); }
   catch(err){ toast("백업 파일 형식이 아닙니다."); } e.target.value=""; };
 
 /* ---------- 공통 ---------- */
