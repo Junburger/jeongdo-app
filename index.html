@@ -140,6 +140,11 @@ table.it small{color:var(--sub);font-weight:400}
 .modal .box{background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%}
 .modal .box p{margin:0 0 16px}
 .modal .box .acts{display:flex;gap:8px}.modal .box .acts .btn{flex:1}
+.modal .box.sybox{max-width:560px;max-height:88vh;overflow:auto}
+.syitem{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px;font-size:14px}
+.syitem .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.syitem label{display:flex;gap:6px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:8px;flex:1 1 150px;font-size:13px;cursor:pointer}
+.syitem label:has(input:checked){border-color:var(--ink);background:#f6f8fa}
 .viewer{background:rgba(0,0,0,.92);flex-direction:column}
 .viewer img{max-width:100%;max-height:78vh;border-radius:6px}
 .viewer .cap{color:#dfe5ec;font-size:13px;margin-top:10px;text-align:center}
@@ -316,7 +321,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.6</span>
+    <span class="tag">v0.9.7</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -437,9 +442,14 @@ table.it small{color:var(--sub);font-weight:400}
           <input type="text" id="gdName" placeholder="jeongdo-db.json" autocomplete="off" spellcheck="false" style="width:100%">
           <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
           <div class="hint">구글 클라우드 콘솔의 '승인된 JavaScript 원본'에는 아래 주소를 그대로 넣어야 합니다 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
-          <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. 앱은 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다.</div>
+          <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. DB 불러오기는 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다. 아래 동기화는 같은 클라이언트 ID로 이 앱 전용 숨김 폴더 권한만 따로 요청합니다.</div>
         </details>
       </div>
+    </section>
+    <section class="card"><h2>휴대폰 ↔ 컴퓨터 동기화 (구글 드라이브)</h2>
+      <div class="note" style="margin:0 0 10px">현장에서 휴대폰으로 <b>드라이브와 동기화</b>를 누르고, 사무실 컴퓨터에서 다시 누르면 검사장소·검사 기록·사진·작성 중 기록·Raw data 입력값을 이어서 쓸 수 있습니다. 두 기기에서 같은 구글 계정으로 로그인하세요. 기록은 그 계정 드라이브의 <b>이 앱 전용 숨김 폴더</b>에만 저장되고, 드라이브의 다른 파일은 보지도 바꾸지도 않습니다. 두 기기에서 같은 기록을 따로 고쳤거나 다른 기기에서 지운 기록은 덮어쓰지 않고 어느 쪽을 남길지 물어봅니다.</div>
+      <button class="btn dark" style="width:100%" id="btnSync">드라이브와 동기화</button>
+      <div class="hint" id="syInfo"></div>
     </section>
     <section class="card"><h2>검사 기록 백업</h2>
       <div class="note" style="margin:0 0 10px">검사 기록과 사진은 이 기기(휴대폰·컴퓨터)의 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 백업하세요. <b>휴대폰 기록을 컴퓨터로 옮길 때</b>: 휴대폰에서 백업 파일을 내려받아 컴퓨터로 보낸 뒤(카카오톡 나에게 보내기, 메일, USB 등), 컴퓨터의 이 화면에서 "백업 불러오기"를 누르세요. 컴퓨터→휴대폰도 같은 방법입니다. 작성 중인 기록과 Raw data 입력값도 함께 옮겨집니다.</div>
@@ -467,6 +477,8 @@ table.it small{color:var(--sub);font-weight:400}
 
 <div class="modal" id="confirmM"><div class="box"><p id="confirmText"></p><div class="acts">
   <button class="btn ghost" id="cNo">취소</button><button class="btn danger" id="cYes">확인</button></div></div></div>
+<div class="modal" id="syncM"><div class="box sybox"><h3 style="margin:0 0 6px">어느 쪽을 남길까요?</h3><p class="hint" id="syIntro" style="margin:0 0 12px"></p><div id="syList"></div><div class="acts">
+  <button class="btn ghost" id="syNo" data-close>동기화 취소</button><button class="btn dark" id="syYes">선택대로 적용</button></div></div></div>
 <div class="modal viewer" id="viewer"><button class="close" id="vClose">×</button><img id="vImg" alt=""><div class="cap" id="vCap"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -1367,11 +1379,11 @@ async function renderGd(){
   if(gdErr) t=(t?t+"<br>":"")+'<span style="color:var(--bad,#c62828)">오류: '+esc(gdErr)+'</span>';
   $("#gdInfo").innerHTML=t; $("#btnGd").disabled=GD_BLOCKED;
   $("#gdOrigin").textContent=location.origin;
-  gdPrepare();
+  gdPrepare().then(syPrepare); renderSync();
 }
 $("#btnGdSave").onclick=async()=>{ const cid=$("#gdCid").value.trim().replace(/\s+/g,""), name=$("#gdName").value.trim();
   if(cid&&!/\.apps\.googleusercontent\.com$/.test(cid)){ toast("클라이언트 ID는 .apps.googleusercontent.com 으로 끝나야 합니다."); return; }
-  await store.set("gcid",cid); await store.set("gname",name); gdToken=null; gdClient=null; gdErr=""; await renderGd(); toast("설정을 저장했습니다."); };
+  await store.set("gcid",cid); await store.set("gname",name); gdToken=null; gdClient=null; gdErr=""; syToken=null; syClient=null; syErr=""; await renderGd(); toast("설정을 저장했습니다."); };
 function gdErrText(m){
   if(m==="format") return "드라이브 파일이 기기 DB 형식이 아닙니다";
   if(/popup:popup_failed_to_open/.test(m)) return "로그인 창이 열리지 않았습니다. 브라우저 팝업 차단을 풀어 주세요 ("+m+")";
@@ -1419,6 +1431,159 @@ $("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
       for(const k of work){ if(await store.rawGet(k)==null) await store.rawSet(k,j.work[k]); }
       for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } await adoptRecords(curSite); renderSiteBar(); renderSet(); renderList(); renderDraftBanner(); toast(j.records.length+"건을 불러왔습니다."); }); }
   catch(err){ toast("백업 파일 형식이 아닙니다."); } e.target.value=""; };
+
+/* ---------- 구글 드라이브 동기화 (휴대폰 ↔ 컴퓨터) ---------- */
+// 로그인한 구글 계정의 '앱 전용 숨김 폴더(appDataFolder)'에 검사장소·기록·작성 중 내용을 올리고 받음.
+// 드라이브의 다른 파일은 보지도 바꾸지도 않음 (drive.appdata 권한). 사진은 한 장씩 따로 올려 이미 올린 사진은 다시 올리지 않음.
+// 마지막 동기화 때 상태(syncBase)와 비교: 한쪽만 바뀐 것은 자동 반영, 양쪽이 다르게 바뀐 것과 다른 기기에서 지운 것은 사용자에게 물어봄.
+const SY_SCOPE="https://www.googleapis.com/auth/drive.appdata", SY_FILE="jeongdo-sync.json";
+const GAPI="https://www.googleapis.com/drive/v3/files", GUP="https://www.googleapis.com/upload/drive/v3/files";
+let syToken=null, syTokenExp=0, syClient=null, syWait=null, syBusy=false, syErr="";
+async function syPrepare(){
+  if(GD_BLOCKED||!gdClientId) return;
+  if(syClient&&syClient._cid===gdClientId) return;
+  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ syErr="구글 로그인 모듈을 불러오지 못했습니다 (인터넷 연결 확인)"; return; }
+  syClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:SY_SCOPE,
+    callback:r=>{ const w=syWait; syWait=null; if(!w) return;
+      if(r&&r.access_token){
+        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,SY_SCOPE)) return w.no(new Error("scope"));
+        syToken=r.access_token; syTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(syToken); }
+      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
+    error_callback:e=>{ const w=syWait; syWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
+  syClient._cid=gdClientId;
+}
+function syRequestToken(){ return new Promise((ok,no)=>{ syWait={ok,no}; try{ syClient.requestAccessToken({prompt:""}); }catch(e){ syWait=null; no(new Error("popup:"+e.message)); } }); }
+async function syFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+syToken},opt.headers||{})}));
+  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
+    if(r.status===401) syToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
+  return r; }
+async function syFind(){ const q=encodeURIComponent("name='"+SY_FILE+"' and trashed=false");
+  const L=await (await syFetch(GAPI+"?spaces=appDataFolder&q="+q+"&orderBy=modifiedTime%20desc&pageSize=10&fields=files(id,modifiedTime)")).json();
+  return (L.files&&L.files[0])||null; }
+async function syCreate(name,body,mime){ const b="jd"+uid()+uid();
+  const data="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name,parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: "+mime+"\r\n\r\n"+body+"\r\n--"+b+"--";
+  const r=await syFetch(GUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:data});
+  return (await r.json()).id; }
+const syUpdate=(id,body)=>syFetch(GUP+"/"+encodeURIComponent(id)+"?uploadType=media&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body});
+const syGetText=async id=>(await syFetch(GAPI+"/"+encodeURIComponent(id)+"?alt=media")).text();
+const syDelete=id=>syFetch(GAPI+"/"+encodeURIComponent(id),{method:"DELETE"});
+const syDevName=()=>/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?"휴대폰":"컴퓨터";
+const syTime=t=>{ if(!t) return "시각 모름"; const d=new Date(t); if(isNaN(d)) return "시각 모름"; return ymd(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+function syHash(o){ const s=JSON.stringify(o); let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+"."+s.length; }
+const syStrip=r=>Object.assign({},r,{photos:(r.photos||[]).map(p=>{ const q=Object.assign({},p); delete q.data; return q; })});
+// 검사장소의 '마지막 사용 시각'은 고를 때마다 바뀌고, 만든 시각은 기기마다 다를 수 있어('기존 검사') 비교에서 뺌
+const SY_H={rec:r=>syHash(syStrip(r)), site:s=>syHash(Object.assign({},s,{lastAt:0,createdAt:0})), work:v=>syHash(v)};
+async function syLocal(){ const rec={}, site={}, work={}, photos={};
+  for(const r of records){ rec[r.id]=r; for(const p of r.photos||[]) if(p.data) photos[p.id]=p.data; }
+  for(const s of sites) site[s.id]=s;
+  for(const k of await store.keys()) if(isWorkKey(k)){ const v=await store.rawGet(k); if(v!=null) work[k]=v; }
+  return {rec,site,work,photos}; }
+function syHashes(S){ const o={}; for(const k of ["rec","site","work"]){ o[k]={}; for(const id in S[k]) o[k][id]=SY_H[k](S[k][id]); } return o; }
+const syWhen=(kind,v)=>v==null?0:kind==="rec"?(v.updatedAt||v.createdAt||0):kind==="work"?(v.at||0):0;
+// L: 이 기기, R: 드라이브, B: 마지막 동기화 때의 해시
+function syPlan(L,R,B){ const auto=[], ask=[];
+  for(const kind of ["site","rec","work"]){ const b=B[kind]||{};
+    const ids=new Set([...Object.keys(L[kind]),...Object.keys(R[kind]),...Object.keys(b)]);
+    for(const id of ids){ const l=L[kind][id], r=R[kind][id];
+      const hl=l!=null?SY_H[kind](l):null, hr=r!=null?SY_H[kind](r):null, hb=b[id]||null;
+      if(hl===hr) continue;
+      if(hl===hb){ if(hr) auto.push({kind,id,l,r}); else ask.push({kind,id,l,r,type:"remoteDeleted"}); }
+      else if(hr===hb){ /* 이 기기만 바뀜 → 올릴 때 반영 */ }
+      else ask.push({kind,id,l,r,type:!hl?"localDeleted":!hr?"remoteDeleted2":"both"}); } }
+  return {auto,ask}; }
+function syDesc(it,R){ const v=it.l||it.r;
+  if(it.kind==="rec") return ["검사 기록",(v.fac||"시설명 없음")+" · "+v.date+" · "+(v.items||[]).join(", ")];
+  if(it.kind==="site") return ["검사장소",siteLabel(v)];
+  const m=String(it.id).match(/^s:([^:]+):(draft|calc:(.+))$/)||[]; const st=siteById(m[1])||R.site[m[1]];
+  return [m[2]==="draft"?"작성 중 기록":"Raw data 입력값 ("+(m[3]||"")+")",siteLabel(st)]; }
+function syInfo(kind,v){ if(v==null) return "삭제됨";
+  if(kind==="rec") return "저장 "+syTime(v.updatedAt||v.createdAt)+" · 사진 "+(v.photos||[]).length+"장";
+  if(kind==="site") return siteLabel(v)+(v.done?" (완료)":"");
+  return v.at?"마지막 입력 "+syTime(v.at):"입력 내용 있음"; }
+function syOptions(it){ const L="이 기기: "+syInfo(it.kind,it.l), Rr="드라이브: "+syInfo(it.kind,it.r);
+  if(it.type==="remoteDeleted") return {why:"다른 기기에서 지웠습니다.",opts:[["remote","이 기기에서도 지우기"],["local","지우지 않고 남기기"]],def:"remote"};
+  if(it.type==="remoteDeleted2") return {why:"다른 기기에서 지웠지만 이 기기에서는 고쳤습니다.",opts:[["local","남기기 ("+L+")"],["remote","지우기"]],def:"local"};
+  if(it.type==="localDeleted") return {why:"이 기기에서 지웠지만 다른 기기에서 고쳤습니다.",opts:[["remote","되살리기 ("+Rr+")"],["local","지운 채로 두기"]],def:"remote"};
+  const o=[["local",L],["remote",Rr]]; if(it.kind==="rec") o.push(["both","둘 다 보관 (드라이브 것을 별도 기록으로)"]);
+  return {why:"두 기기에서 서로 다르게 고쳤습니다.",opts:o,def:syWhen(it.kind,it.r)>syWhen(it.kind,it.l)?"remote":"local"}; }
+function syAsk(ask,R){ return new Promise(done=>{
+  $("#syIntro").textContent="드라이브와 이 기기의 내용이 달라 자동으로 고를 수 없는 항목이 "+ask.length+"건 있습니다. 항목마다 남길 쪽을 고른 뒤 '선택대로 적용'을 누르세요. 취소하면 아무것도 바뀌지 않습니다.";
+  $("#syList").innerHTML=ask.map((it,i)=>{ const [t,n]=syDesc(it,R), o=syOptions(it);
+    return '<div class="syitem"><div><b>'+esc(t)+'</b> · '+esc(n)+'</div><div class="hint" style="margin:2px 0 0">'+esc(o.why)+'</div><div class="opts">'+
+      o.opts.map(([v,lab])=>'<label><input type="radio" name="sy'+i+'" value="'+v+'"'+(v===o.def?' checked':'')+'><span>'+esc(lab)+'</span></label>').join("")+'</div></div>'; }).join("");
+  const close=v=>{ $("#syncM").classList.remove("on"); $("#syYes").onclick=$("#syNo").onclick=null; done(v); };
+  $("#syNo").onclick=()=>close(null);
+  $("#syYes").onclick=()=>close(ask.map((it,i)=>({it,choice:(document.querySelector('input[name="sy'+i+'"]:checked')||{}).value||syOptions(it).def})));
+  $("#syncM").classList.add("on"); }); }
+function syStep(t){ $("#btnSync").textContent=t; }
+async function syRun(){
+  syStep("드라이브 확인 중…");
+  const f=await syFind(); const R={rec:{},site:{},work:{},photos:{}};
+  if(f){ let m; try{ m=JSON.parse(await syGetText(f.id)); }catch(e){ throw new Error("format"); }
+    if(!m||m.type!=="jeongdo-sync") throw new Error("format"); if(m.ver>1) throw new Error("newer");
+    for(const s of m.sites||[]) if(s&&s.id) R.site[s.id]=s;
+    for(const r of m.records||[]) if(r&&r.id) R.rec[r.id]=r;
+    for(const k in m.work||{}) if(isWorkKey(k)&&m.work[k]!=null) R.work[k]=m.work[k];
+    R.photos=m.photos||{}; }
+  const L=await syLocal(); let B=(await store.rawGet("syncBase"))||{};
+  if(!f||B.fid!==f.id) B={}; // 드라이브 파일이 새로 생겼거나 다른 계정이면 처음 동기화처럼 처리 (지우기 없이 합치기)
+  const {auto,ask}=syPlan(L,R,B);
+  let picks=auto.map(it=>({it,choice:"remote"}));
+  if(ask.length){ syStep("선택 기다리는 중…"); const ch=await syAsk(ask,R); if(!ch) return {cancel:true}; picks=picks.concat(ch); }
+  // 받을 기록의 사진을 먼저 모두 받아 둠 (중간에 실패하면 이 기기는 그대로)
+  const need=[]; for(const {it,choice} of picks) if(it.kind==="rec"&&(choice==="remote"||choice==="both")&&it.r) for(const p of it.r.photos||[]) if(!L.photos[p.id]) need.push(p.id);
+  const got={}; let n=0;
+  for(const pid of [...new Set(need)]){ syStep("사진 받는 중 "+(++n)+"/"+new Set(need).size);
+    if(!R.photos[pid]) throw new Error("photo"); got[pid]=await syGetText(R.photos[pid]); }
+  const full=r=>Object.assign({},r,{photos:(r.photos||[]).map(p=>Object.assign({},p,{data:L.photos[p.id]||got[p.id]}))});
+  syStep("이 기기에 반영 중…"); let recv=0;
+  const order={site:0,rec:1,work:2}; picks.sort((a,b)=>order[a.it.kind]-order[b.it.kind]);
+  for(const {it,choice} of picks){ if(choice==="local") continue; recv++; const r=it.r;
+    if(it.kind==="site"){ if(r){ const old=siteById(it.id); const s=Object.assign({},r,{lastAt:Math.max(r.lastAt||0,old&&old.lastAt||0)}); sites=sites.filter(x=>x.id!==it.id).concat([s]); } else sites=sites.filter(x=>x.id!==it.id); }
+    else if(it.kind==="rec"){
+      if(choice==="both"){ const c=Object.assign(full(r),{id:uid()}); await store.put(c); records.push(c); }
+      else if(r){ const c=full(r); await store.put(c); records=records.filter(x=>x.id!==c.id).concat([c]); }
+      else { await store.del(it.id); records=records.filter(x=>x.id!==it.id); } }
+    else { if(r!=null) await store.rawSet(it.id,r); else await store.rawDel(it.id); } }
+  if(!sites.length) sites=[newSite("기존 검사","",LEGACY_SITE)];
+  await saveSites(); if(!siteById(curSite)) await useSite((sites.find(s=>!s.done)||sites[0]).id);
+  await adoptRecords(curSite);
+  // 이 기기 상태(= 합친 결과)를 드라이브에 올림
+  const L2=await syLocal(), pm={}, used=new Set(); let up=0, sent=0;
+  for(const k of ["site","rec","work"]){ const a=syHashes(L2)[k], b=syHashes(R)[k]; for(const id of new Set([...Object.keys(a),...Object.keys(b)])) if(a[id]!==b[id]) up++; }
+  const todo=[]; for(const r of records) for(const p of r.photos||[]){ used.add(p.id); if(R.photos[p.id]) pm[p.id]=R.photos[p.id]; else if(L2.photos[p.id]&&!todo.includes(p.id)) todo.push(p.id); }
+  for(const pid of todo){ syStep("사진 올리는 중 "+(++sent)+"/"+todo.length); pm[pid]=await syCreate("p_"+pid+".txt",L2.photos[pid],"text/plain; charset=UTF-8"); }
+  syStep("드라이브에 저장 중…");
+  const man=JSON.stringify({type:"jeongdo-sync",ver:1,at:new Date().toISOString(),by:syDevName(),sites,records:records.map(syStrip),work:L2.work,photos:pm});
+  let fid=f&&f.id; if(fid) await syUpdate(fid,man); else fid=await syCreate(SY_FILE,man,"application/json; charset=UTF-8");
+  await store.rawSet("syncBase",Object.assign(syHashes(L2),{fid,at:Date.now()}));
+  for(const pid in R.photos) if(!used.has(pid)) try{ await syDelete(R.photos[pid]); }catch(e){} // 더 이상 쓰지 않는 사진 정리
+  return {recv,up,sent}; }
+function syErrText(m){
+  if(m==="scope") return "로그인 창에서 '앱 데이터' 권한(구글 드라이브에서 자체 구성 데이터 보기 및 관리)에 체크해야 동기화할 수 있습니다";
+  if(m==="format") return "드라이브의 동기화 파일을 읽지 못했습니다";
+  if(m==="newer") return "드라이브의 동기화 파일이 더 새 버전 앱에서 만들어졌습니다. 이 앱을 새로고침해 최신 버전으로 바꾼 뒤 다시 하세요";
+  if(m==="photo") return "드라이브에서 일부 사진을 찾지 못했습니다. 사진을 찍은 기기에서 먼저 동기화하세요";
+  if(/access_denied/.test(m)) return "구글 계정 접근이 거부됐습니다. OAuth 동의 화면의 테스트 사용자에 이 계정이 있는지, 데이터 액세스에 drive.appdata 범위가 있는지 확인하세요 ("+m+")";
+  return gdErrText(m).replace("불러오지 못했습니다","동기화하지 못했습니다"); }
+async function renderSync(){ const el=$("#syInfo"); if(!el) return; const b=await store.rawGet("syncBase");
+  let t=GD_BLOCKED?"claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다.":(!gdClientId?"위 '구글 드라이브에서 불러오기' → 연결 설정에 클라이언트 ID를 먼저 넣으세요.":"");
+  if(b&&b.at) t=(t?t+"<br>":"")+"이 기기의 마지막 동기화: "+esc(syTime(b.at)); else if(!t) t="아직 동기화한 적이 없습니다.";
+  if(syErr) t+='<br><span style="color:var(--bad,#c62828)">오류: '+esc(syErr)+'</span>';
+  el.innerHTML=t; $("#btnSync").disabled=GD_BLOCKED||syBusy; }
+$("#btnSync").onclick=()=>{
+  if(GD_BLOCKED||syBusy) return;
+  if(!gdClientId){ document.querySelector("#gdBox details").open=true; toast("클라이언트 ID를 먼저 넣고 설정 저장을 눌러 주세요."); return; }
+  if(!(syToken&&Date.now()<syTokenExp)&&!syClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); syPrepare().then(()=>{ if(syErr) renderSync(); }); return; }
+  const tokP=(syToken&&Date.now()<syTokenExp)?Promise.resolve(syToken):syRequestToken(); // 팝업을 클릭 즉시 연다
+  const btn=$("#btnSync"); syBusy=true; btn.disabled=true; syStep("구글 로그인 중…");
+  (async()=>{ try{ await tokP; const res=await syRun(); syErr="";
+      if(res.cancel) toast("동기화를 취소했습니다. 아무것도 바뀌지 않았습니다.");
+      else toast("동기화했습니다. 받은 항목 "+res.recv+"건, 올린 항목 "+res.up+"건"+(res.sent?", 사진 "+res.sent+"장 올림":""));
+      renderSiteBar(); renderList(); renderDraftBanner(); renderSet();
+    }catch(err){ syErr=syErrText(String(err&&err.message||err)); toast(syErr.split(" (")[0]); }
+    finally{ syBusy=false; syStep("드라이브와 동기화"); renderSync(); } })();
+};
 
 /* ---------- 공통 ---------- */
 let onYes=null;
