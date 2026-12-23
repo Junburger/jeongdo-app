@@ -321,7 +321,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.8</span>
+    <span class="tag">v0.9.9</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -344,7 +344,7 @@ table.it small{color:var(--sub);font-weight:400}
       <div id="recList"></div>
     </div>
     <div id="calcPane" class="hidden">
-      <div class="note">국립환경과학원 고시 제2026-30호 기준 Raw data 양식(2026.07.27)의 계산식을 그대로 옮겼습니다. 검사 기록에 저장하지 않고 결과만 확인할 때 쓰세요. 입력한 값은 검사장소·항목별로 이 휴대폰에 남아 다음에 열면 그대로 나옵니다. 검사 기록에 남기려면 검사 기록의 항목 카드에서 입력하세요.</div>
+      <div class="note">국립환경과학원 고시 제2026-30호 기준 Raw data 양식(2026.07.27)의 계산식을 그대로 옮겼습니다. 입력을 마치고 <b>완료</b>를 누르면 화면 위에서 고른 검사 기록에 값이 들어갑니다. 입력한 값은 검사장소·항목별로 이 기기에 남아 다음에 열면 그대로 나옵니다.</div>
       <section class="card"><h2>수질 (WTMS)</h2><div class="itemgrid" id="calcW"></div></section>
       <section class="card"><h2>먹는물 (DWMS)</h2><div class="itemgrid" id="calcD"></div></section>
     </div>
@@ -903,7 +903,7 @@ function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.la
 
 /* ---------- 입력폼 ---------- */
 function openForm(rec,preset){
-  editingId=rec?rec.id:null;
+  editingId=rec?rec.id:null; calcOffer={}; calcAuto=new Set();
   form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos})) : (preset||blankForm());
   form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
   $("#fDate").value=form.date; $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
@@ -923,7 +923,7 @@ function renderForm(){
       renderForm(); });
     $("#allItems").onclick=()=>{ form.items=form.items.length===ITEMS[form.cat].length?[]:ITEMS[form.cat].slice(); form.items.forEach(i=>form.dev[i]=Object.assign(blankDev(),form.dev[i]||{})); renderForm(); };
   }
-  renderItemCards(); renderPhotos();
+  renderItemCards(); renderPhotos(); formCalc();
 }
 function syncResult(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); if(ev&&ev.verdict) d.result=ev.verdict; }
 function recompute(i){
@@ -942,7 +942,7 @@ function resultBlock(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); const a
   return '<div style="margin:2px 0 12px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px">'+
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><b style="font-size:13.5px">검사결과 · Raw data</b>'+
     '<button class="btn ghost" style="padding:7px 12px;font-size:13px" data-raw>'+(d.raw?'Raw data 수정':'Raw data 입력')+' ('+(ev?ev.done:0)+'/'+CalcEngine.SPECS[i].tests.length+')</button></div>'+
-    rawChips(i,d.raw)+
+    rawChips(i,d.raw)+(calcOffer[i]&&!rawHas(d.raw)?'<button class="btn ghost" style="width:100%;margin-bottom:8px;font-size:13px" data-pullcalc>계산 탭 값 불러오기 ('+esc(calcWhen(calcOffer[i]))+')</button>':'')+
     '<div class="seg small" data-resseg><button data-r="적합" class="okc'+(d.result==="적합"?' on':'')+'"'+(auto?' disabled':'')+'>적합</button><button data-r="부적합" class="badc'+(d.result==="부적합"?' on':'')+'"'+(auto?' disabled':'')+'>부적합</button></div>'+
     '<div class="hint">'+(auto?'Raw data 계산 결과로 판정했습니다.':'Raw data를 모두 입력하면 자동으로 판정합니다. 지금은 직접 선택하세요.')+'</div></div>'; }
 function apprList(i){ return APPR.filter(a=>a.item===i&&a.status!=="만료").map(a=>'<option value="'+esc(a.no)+'">'+esc(a.model+" · "+(a.maker||a.vendor))+'</option>').join(""); }
@@ -988,6 +988,7 @@ function wireCard(card,i){
   wireReset(card,i);
   card.querySelector("[data-resseg]").onclick=e=>{ e.preventDefault(); const b=e.target.closest("button"); if(!b||b.disabled) return; d.result=b.dataset.r; renderItemCards(); };
   card.querySelector("[data-raw]").onclick=e=>{ e.preventDefault(); openCalc(i,d.raw,raw=>{ d.raw=raw; renderItemCards(); },"form"); };
+  const pc=card.querySelector("[data-pullcalc]"); if(pc) pc.onclick=e=>{ e.preventDefault(); d.raw=JSON.parse(JSON.stringify(calcOffer[i])); delete calcOffer[i]; renderItemCards(); toast(i+" 계산 탭 값을 불러왔습니다."); };
 }
 $("#catSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c; if(form.cat===c) return;
   if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ form.cat=c; form.items=[]; form.dev={}; renderForm(); });
@@ -1214,13 +1215,14 @@ function openDetail(id){
     '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
     r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
+    '<section class="card"><h2>Raw data 계산시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 같은 파일이 만들어집니다.</div><div id="dBook"></div></section>'+
     '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
     '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 기록지는 <b>04.raw data 기록지</b>에 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
     '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 검사 폴더 만들기</button><div class="hint" id="dDriveInfo"></div></section>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
   el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.find(x=>x.id===p.dataset.pid)));
   $("#dEdit").onclick=()=>openForm(r);
-  dfBind(r);
+  dfBind(r); renderBookInfo(r);
   el.querySelectorAll("[data-viewraw]").forEach(b=>b.onclick=()=>{ const i=b.dataset.viewraw; openCalc(i,r.dev[i].raw,null,"view"); });
   $("#dDel").onclick=()=>confirmBox("이 검사 기록을 삭제할까요? 되돌릴 수 없습니다.",async()=>{ await store.del(r.id); records=records.filter(x=>x.id!==r.id); goList(); toast("삭제했습니다."); });
   show("vDetail","검사 기록 상세");
@@ -1230,28 +1232,110 @@ function openDetail(id){
 /* ---------- Raw data 계산기 ---------- */
 let calcCtx=null;
 const fmtN=x=>{ if(!Number.isFinite(x)) return "-"; const a=Math.abs(x); const d=a>=100?2:a>=1?4:6; return String(+x.toFixed(d)); };
-function blankRaw(i){ const s=CalcEngine.SPECS[i]; return {range:String(s.range),v:{},skip:{}}; }
+function blankRaw(i){ const s=CalcEngine.SPECS[i]; return {range:String(s.range),v:{},skip:{},cid:uid()}; }
 function openCalc(item,raw,onDone,mode){
   calcCtx={item,raw:raw?JSON.parse(JSON.stringify(raw)):blankRaw(item),onDone,mode:mode||"standalone"};
-  calcCtx.raw.v=calcCtx.raw.v||{}; calcCtx.raw.skip=calcCtx.raw.skip||{};
+  calcCtx.raw.v=calcCtx.raw.v||{}; calcCtx.raw.skip=calcCtx.raw.skip||{}; if(!calcCtx.raw.cid) calcCtx.raw.cid=uid();
   renderCalc(); show("vCalc",item+" Raw data 계산");
   $("#btnCalcReset").classList.toggle("hidden",calcCtx.mode==="view");
   $("#btnCalcDone").textContent=calcCtx.mode==="form"?"검사 기록에 반영":"완료";
 }
 function closeCalc(){
   const c=calcCtx; if(!c) return;
-  if(c.mode==="form"){ const has=Object.values(c.raw.v).some(o=>Object.values(o).some(x=>String(x).trim()!==""));
-    c.onDone(has?c.raw:null); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록"); }
+  if(c.mode==="form"){ c.onDone(rawHas(c.raw)?c.raw:null); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록"); }
   else if(c.mode==="view"){ show("vDetail","검사 기록 상세"); }
-  else goList();
+  else { goList(); clearTimeout(calcMemTimer); store.set("calc:"+c.item,c.raw); linkApply(c); }
   calcCtx=null;
 }
 $("#btnCalcDone").onclick=closeCalc;
 $("#btnCalcReset").onclick=()=>confirmBox("입력한 값을 모두 지울까요?",()=>{ calcCtx.raw=blankRaw(calcCtx.item); renderCalc(); if(calcCtx.mode==="standalone") store.set("calc:"+calcCtx.item,null); });
+
+/* ---------- Raw data 계산 탭·CSV 값 → 검사 기록에 반영 ---------- */
+// 계산 탭 값마다 고유 번호(cid)가 있고, 기록에 넣으면 cid도 같이 복사됨. 같은 cid를 가진 기록 = 이미 연결된 기록
+const rawHas=raw=>!!raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""));
+const rawFlat=raw=>{ const o={}; if(!raw) return o;
+  const put=(k,x)=>{ x=String(x==null?"":x).trim(); if(x!=="") o[k]=x; };
+  for(const k of ["range","cr","E","cr20","cr30"]) put(k,raw[k]);
+  for(const t in raw.v||{}) for(const f in raw.v[t]||{}) put("v."+t+"."+f,raw.v[t][f]);
+  for(const t in raw.skip||{}) if(raw.skip[t]) o["skip."+t]="1";
+  return o; };
+const rawSame=(a,b)=>{ const x=rawFlat(a), y=rawFlat(b), k=Object.keys(x); return k.length===Object.keys(y).length&&k.every(i=>x[i]===y[i]); };
+// 이미 적어 둔 값이 바뀌거나 없어지는지 (빈칸을 채우기만 하면 false)
+const rawLoses=(old,nw)=>{ if(!rawHas(old)) return false; const x=rawFlat(old), y=rawFlat(nw); return Object.keys(x).some(i=>x[i]!==y[i]); };
+const calcOf=(siteId,item)=>store.rawGet("s:"+siteId+":calc:"+item);
+const recLabel=r=>[r.recvNo,r.fac||"시설명 없음",r.date].filter(Boolean).join(" · ");
+// 지금 검사장소에서 이 항목을 넣을 수 있는 기록들 (작성 중 기록 포함)
+async function linkTargets(item){ const d=await store.get("draft"), df=d&&d.form, out=[];
+  if(df&&(df.items||[]).includes(item)&&!d.editingId) out.push({id:"draft",label:"작성 중인 기록 · "+recLabel(df),date:df.date,raw:((df.dev||{})[item]||{}).raw||null});
+  records.filter(r=>r.siteId===curSite&&r.items.includes(item)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(r=>out.push({id:r.id,label:recLabel(r),date:r.date,raw:(r.dev[item]||{}).raw||null}));
+  return out; }
+// 자동 선택: 이미 연결된 기록 → 없으면 최근 31일 안의, 이 항목 값이 빈 기록이 딱 하나일 때만
+function linkPick(T,raw){ const l=T.find(t=>t.raw&&t.raw.cid&&t.raw.cid===raw.cid); if(l) return l.id;
+  const open=T.filter(t=>!rawHas(t.raw)&&(t.id==="draft"||t.date&&Math.abs(diffDays(t.date,ymd(new Date())))<=31)); return open.length===1?open[0].id:""; }
+async function renderLink(){ const c=calcCtx; if(!c||c.mode!=="standalone") return;
+  const T=await linkTargets(c.item), el=$("#calcLink"); if(calcCtx!==c||!el) return;
+  if(c.linkCid!==c.raw.cid||!T.some(t=>t.id===c.link)){ c.link=linkPick(T,c.raw); c.linkCid=c.raw.cid; }
+  const st=siteLabel(siteById(curSite));
+  el.innerHTML='<h2>반영할 검사 기록</h2>'+(T.length?
+    '<select id="calcLinkSel" style="width:100%"><option value="">반영 안 함 (계산만)</option>'+T.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===c.link?' selected':'')+'>'+esc(t.label)+(rawHas(t.raw)?" (값 있음)":"")+'</option>').join("")+'</select>'+
+    '<div class="hint"><b>완료</b>를 누르면 고른 기록의 '+esc(c.item)+' Raw data에 들어가고, 그 기록을 드라이브에 올릴 때 계산시트 엑셀에도 들어갑니다. 시설이 맞는지 확인하세요.</div>'
+    :'<div class="hint" style="margin:0">'+esc(st)+'에 '+esc(c.item)+' 항목이 있는 검사 기록이 아직 없습니다. 값은 남아 있으니, 검사 기록을 만들 때 항목 카드에서 불러올 수 있습니다.</div>');
+  const sel=$("#calcLinkSel"); if(sel) sel.onchange=()=>{ c.link=sel.value; c.linkCid=c.raw.cid; }; }
+// 저장된 기록에 Raw data를 넣고 판정·유효기간도 다시 계산
+async function setRecRaw(id,item,raw){ const r=records.find(x=>x.id===id); if(!r||!r.items.includes(item)) return false;
+  const copy=()=>JSON.parse(JSON.stringify(raw)), d=r.dev[item]=Object.assign(blankDev(),r.dev[item]||{});
+  d.raw=copy(); const ev=rawEval(item,d.raw); if(ev&&ev.verdict) d.result=ev.verdict;
+  if(d.result==="부적합"||!d.validManual||!d.valid){ const v=calcValidity(item,r.date,d.result,+d.round,d.prevV); d.valid=v.valid; d.why=v.why; if(d.result!=="부적합") d.validManual=false; }
+  r.updatedAt=Date.now(); await store.put(r);
+  // 같은 기록을 고치던 중이면 그쪽에도 넣어, 나중에 이어서 저장해도 값이 사라지지 않게 함
+  const k="s:"+r.siteId+":draft", dr=await store.rawGet(k);
+  if(dr&&dr.form&&dr.editingId===id&&(dr.form.items||[]).includes(item)){ dr.form.dev[item]=Object.assign(blankDev(),dr.form.dev[item]||{},{raw:copy()}); dr.calc=null; await store.rawSet(k,dr); }
+  return true; }
+async function linkApply(c){ if(!rawHas(c.raw)) return;
+  const T=await linkTargets(c.item); if(c.linkCid!==c.raw.cid) c.link=linkPick(T,c.raw);
+  const t=T.find(x=>x.id===c.link); if(!t){ if(T.length) toast("검사 기록에는 넣지 않고 계산 탭에만 남겼습니다."); return; }
+  if(t.raw&&t.raw.cid===c.raw.cid&&rawSame(t.raw,c.raw)) return;
+  const run=async()=>{
+    if(t.id==="draft"){ const d=await store.get("draft"); if(!d||!d.form||!(d.form.items||[]).includes(c.item)) return;
+      d.form.dev[c.item]=Object.assign(blankDev(),d.form.dev[c.item]||{},{raw:JSON.parse(JSON.stringify(c.raw))}); d.calc=null; await store.set("draft",d); }
+    else if(!await setRecRaw(t.id,c.item,c.raw)) return;
+    renderList(); renderDraftBanner(); toast(c.item+" 값을 검사 기록에 넣었습니다: "+t.label); };
+  if(rawLoses(t.raw,c.raw)) confirmBox("'"+t.label+"' 기록에 이미 다른 "+c.item+" Raw data가 있습니다. 지금 값으로 바꿀까요?",run); else await run(); }
+// 입력 화면: 계산 탭에 남아 있고 아직 어느 기록에도 안 넣은 값. 오늘 검사하는 새 기록이면 자동으로, 아니면 단추로 불러옴
+let calcOffer={}, calcAuto=new Set();
+const cidUsed=(siteId,item,cid,f)=>records.some(r=>r.siteId===siteId&&((r.dev[item]||{}).raw||{}).cid===cid)||!!f&&((f.dev[item]||{}).raw||{}).cid===cid;
+async function formCalc(){ const f=form; if(!f) return; const offer={}, put=[];
+  for(const i of f.items.slice()){ const c=await store.get("calc:"+i); if(!rawHas(c)) continue;
+    if(!c.cid){ c.cid=uid(); await store.set("calc:"+i,c); }
+    if(form!==f) return; const er=editingId&&records.find(r=>r.id===editingId); if(er&&er.siteId!==curSite) return;
+    if(!f.items.includes(i)||rawHas(f.dev[i].raw)||cidUsed(curSite,i,c.cid)) continue;
+    if(!editingId&&c.at&&ymd(new Date(c.at))===f.date&&!calcAuto.has(c.cid)){ calcAuto.add(c.cid); f.dev[i].raw=JSON.parse(JSON.stringify(c)); put.push(i); }
+    else offer[i]=c; }
+  if(form!==f) return; const ch=put.length||JSON.stringify(Object.keys(offer))!==JSON.stringify(Object.keys(calcOffer)); calcOffer=offer;
+  if(ch){ renderItemCards(); scheduleDraft(); }
+  if(put.length) toast("오늘 계산 탭에 넣은 값을 불러왔습니다: "+put.join(", ")); }
+const calcWhen=c=>{ const t=c.at||(c.from&&c.from.at); return t?fmtDT(new Date(t)).slice(5,-3)+" 입력":"입력 시각 모름"; };
+// 기록 상세: 계산시트에 들어가는 항목·빠진 항목
+async function renderBookInfo(r){ const el=$("#dBook"); if(!el) return; const rows=[], offers={};
+  for(const i of r.items){ const d=r.dev[i]||{}; let t="", b="";
+    if(rawHas(d.raw)){ const ev=rawEval(i,d.raw), left=ev.res.filter(x=>!x.r&&!x.skipped).map(x=>x.t.name.split(" /")[0]);
+      t=left.length?'<span style="color:var(--warn)">'+ev.done+' / '+ev.total+' 시험 · 남은 시험: '+esc(left.join(", "))+'</span>':'<span style="color:var(--ok)">모두 입력 · '+esc(ev.verdict)+'</span>'; }
+    else { t='<span style="color:var(--bad)">입력값 없음</span>'; const c=await calcOf(r.siteId,i);
+      if(rawHas(c)&&!(c.cid&&cidUsed(r.siteId,i,c.cid))){ offers[i]=c; b='<br><button class="linkbtn" data-pull="'+esc(i)+'">계산 탭 값 넣기 ('+esc(calcWhen(c))+')</button>'; } }
+    rows.push('<tr><td style="white-space:nowrap"><b>'+esc(i)+'</b></td><td>'+t+b+'</td></tr>'); }
+  if($("#dBook")!==el) return;
+  const any=r.items.some(i=>rawHas((r.dev[i]||{}).raw));
+  el.innerHTML='<table class="it"><tbody>'+rows.join("")+'</tbody></table>'+(any?'<button class="btn ghost" style="width:100%;margin-top:10px" id="dBookGet">계산시트 엑셀 내려받기</button>':'');
+  el.querySelectorAll("[data-pull]").forEach(b=>b.onclick=()=>{ const i=b.dataset.pull;
+    confirmBox("계산 탭의 "+i+" 값을 '"+recLabel(r)+"' 기록에 넣을까요?",async()=>{ const c=offers[i];
+      if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+r.siteId+":calc:"+i,c); }
+      if(await setRecRaw(r.id,i,c)){ renderList(); openDetail(r.id); toast(i+" 값을 넣었습니다."); } }); });
+  const g=$("#dBookGet"); if(g) g.onclick=()=>window.JDX.saveBooks(r); }
+
 function renderCalc(){
   const {item,raw,mode}=calcCtx, s=CalcEngine.SPECS[item], ro=mode==="view"?" disabled":"";
   const crTest=s.tests.find(t=>t.needsCr), eTest=s.tests.find(t=>t.needsE), dTemp=s.tests.find(t=>t.params);
-  let h='<div class="vsum" id="cSum"></div>'+
+  let h='<div class="vsum" id="cSum"></div>'+(mode==="standalone"?'<section class="card" id="calcLink"></section>':'')+
     '<section class="card"><h2>'+esc(item)+' 연속자동측정기 · '+(s.cat==="drink"?"먹는물":"수질")+(s.method?' · '+esc(s.method):'')+'</h2><div class="ins">'+
     '<div><label>측정범위 (0 ~ , '+esc(s.unit)+')</label><input data-p="range" inputmode="decimal" value="'+esc(raw.range)+'"'+ro+'></div>'+
     (crTest?'<div><label>직선성 주입농도 Cr ('+esc(s.unit)+')</label><input data-p="cr" inputmode="decimal" value="'+esc(raw.cr??"")+'" placeholder="" '+ro+'></div>':'')+
@@ -1273,7 +1357,8 @@ function renderCalc(){
     card.querySelectorAll("[data-f]").forEach(inp=>inp.oninput=()=>{ (calcCtx.raw.v[tid]=calcCtx.raw.v[tid]||{})[inp.dataset.f]=inp.value; updateCalc(); });
     const sk=card.querySelector("[data-skip]"); if(sk) sk.onchange=()=>{ calcCtx.raw.skip[tid]=sk.checked; updateCalc(); };
     const bs=card.querySelector("[data-basis]"); if(bs) bs.onchange=()=>{ calcCtx.raw.basis=bs.value; updateCalc(); }; });
-  updateCalc();
+  el.oninput=e=>{ if(calcCtx&&calcCtx.mode!=="view"&&e.target.closest("[data-p],[data-f],[data-skip],[data-basis]")) calcCtx.raw.at=Date.now(); };
+  updateCalc(); renderLink();
 }
 let calcMemTimer=null;
 function updateCalc(){
@@ -1302,7 +1387,9 @@ function rawTable(i,raw){ const ev=CalcEngine.evaluate(i,raw);
 function renderCalcPane(){
   const mk=items=>items.map(i=>'<button data-ci="'+esc(i)+'">'+esc(i)+'</button>').join("");
   $("#calcW").innerHTML=mk(ITEMS.water); $("#calcD").innerHTML=mk(ITEMS.drink);
-  document.querySelectorAll("[data-ci]").forEach(b=>b.onclick=async()=>{ const saved=await store.get("calc:"+b.dataset.ci); openCalc(b.dataset.ci,saved||null,null,"standalone"); if(saved) toast("지난번에 입력한 값을 불러왔습니다."); });
+  document.querySelectorAll("[data-ci]").forEach(b=>b.onclick=async()=>{ const i=b.dataset.ci; let saved=await store.get("calc:"+i);
+    const lk=saved&&saved.cid&&(await linkTargets(i)).find(t=>t.raw&&t.raw.cid===saved.cid); if(lk&&(lk.raw.at||0)>(saved.at||0)) saved=lk.raw;
+    openCalc(i,saved||null,null,"standalone"); if(rawHas(saved)) toast("지난번에 입력한 값을 불러왔습니다. 다른 시설이면 '값 지우기'를 먼저 누르세요."); });
 }
 
 /* ---------- 작성 중 자동 저장 ---------- */
@@ -1668,7 +1755,8 @@ async function dfRun(r,step){
       step("올리는 중 "+n+"/"+files.length); await dfPut(ex&&ex.id,f.name,did,await f.blob(),f.h); up++; }
     for(const x of have) if(!want.some(f=>f.name===x.name)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
   const info={id:top,name,at:Date.now()}; await store.rawSet("drv:"+r.id,info);
-  return {up,skip,del,name,id:top}; }
+  const has=r.items.filter(i=>rawHas((r.dev[i]||{}).raw)); // 계산시트에 들어간 항목
+  return {up,skip,del,name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
 async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info||!b) return;
   const last=await store.rawGet("drv:"+r.id); let t="";
   if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
@@ -1686,7 +1774,8 @@ async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
     dfBusy=true; b.disabled=true; b.textContent="구글 로그인 중…";
     const step=t=>{ const x=$("#dDrive"); if(x&&selKey==="r:"+r.id) x.textContent=t; };
     (async()=>{ try{ await tokP; const res=await dfRun(r,step);
-        toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":""));
+        toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
+          (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다"),5000);
       }catch(err){ const m=String(err&&err.message||err);
         toast(m==="dfscope"?"로그인 창에서 '이 앱으로 만든 구글 드라이브 파일' 권한에 체크해야 합니다.":/access_denied/.test(m)?"접근이 거부됐습니다. 콘솔의 테스트 사용자와 drive.file 범위를 확인하세요.":gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0]);
         console.log("drive folder error",m);
@@ -1698,7 +1787,7 @@ let onYes=null;
 function confirmBox(t,fn){ $("#confirmText").textContent=t; onYes=fn; $("#confirmM").classList.add("on"); }
 $("#cNo").onclick=()=>$("#confirmM").classList.remove("on");
 $("#cYes").onclick=()=>{ $("#confirmM").classList.remove("on"); if(onYes) onYes(); };
-let tt; function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove("on"),2400); }
+let tt; function toast(t,ms){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove("on"),ms||2400); }
 
 /* ---------- 시작 ---------- */
 (async()=>{
@@ -2048,7 +2137,7 @@ async function buildRaw(F,k){
   let n=0, out=0;
   for(const [l,t] of Object.entries(L)){ const f=labelToField(item,l); if(!f) continue; if(!sv.has(t)){ out++; continue; }
     (raw.v[f[0]]=raw.v[f[0]]||{})[f[1]]=String(sv.get(t)); n++; }
-  raw.from={file:F.name,at:Date.now()};
+  raw.from={file:F.name,at:Date.now()}; raw.at=Date.now();
   return {item,raw,n,out,rg,ri,info};
 }
 async function sendToCalc(F,k){
@@ -2124,6 +2213,53 @@ function xlSet(xml,ref,val){
   if(rm[2]==="/>") return xml.slice(0,rm.index)+'<row r="'+row+'"'+rm[1]+'>'+cell("")+'</row>'+xml.slice(rm.index+rm[0].length);
   const pos=after?start+after.index:start+inner.length;
   return xml.slice(0,pos)+cell("")+xml.slice(pos); }
+// 양식 수식(ROUND·ABS·AVERAGE·STDEV·LARGE·MAX·IF, 사칙연산·비교)을 계산해 결과값도 파일에 저장
+// → 엑셀 '제한된 보기'나 휴대폰·드라이브 미리보기처럼 다시 계산하지 않는 화면에서도 결과·판정이 보임. 엑셀에서 열면 다시 계산됨
+function xlCalc(xml){
+  const un=t=>t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&"), xe=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const RC=/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, cells={}, memo={}, DIV="#DIV/0!";
+  for(const m of xml.matchAll(RC)){ const b=m[3]||"", f=/<f[^>]*>([^<]*)<\/f>/.exec(b), v=/<v>([^<]*)<\/v>/.exec(b);
+    cells[m[1]]=f?{f:un(f[1])}:{v:v&&!/ t="/.test(m[2])?Number(v[1]):null}; }
+  const err=c=>{ throw {xl:c}; };
+  const val=ref=>{ const c=cells[ref]; if(!c) return null; if(!c.f) return c.v;
+    if(!(ref in memo)){ memo[ref]={e:"#REF!"}; try{ memo[ref]={v:run(c.f,ref)}; }catch(e){ if(!e.xl) throw e; memo[ref]={e:e.xl}; } }
+    if(memo[ref].e) err(memo[ref].e); return memo[ref].v; };
+  const colL=n=>{ let s=""; while(n>0){ s=String.fromCharCode(65+(n-1)%26)+s; n=Math.floor((n-1)/26); } return s; };
+  function run(src,at){
+    const tk=src.match(/"[^"]*"|\d+(?:\.\d+)?|[A-Z]+\d+|[A-Z]+|<=|>=|<>|[-+*\/(),:<>=]/g)||[]; let p=0;
+    if(tk.join("")!==src.replace(/\s(?=(?:[^"]*"[^"]*")*[^"]*$)/g,"")) throw new Error("수식 "+src);
+    const eat=t=>{ if(tk[p]!==t) throw new Error("수식 "+src); p++; };
+    const one=x=>{ if(x&&x.rng){ const c=x.rng.find(r=>r.replace(/\D/g,"")===at.replace(/\D/g,"")); return c?val(c):err("#VALUE!"); } return x; }; // 범위를 값 하나로 쓰면 같은 행
+    const num=x=>{ x=one(x); return x==null?0:typeof x==="number"?x:err("#VALUE!"); };
+    const list=a=>a.flatMap(x=>x&&x.rng?x.rng.map(val).filter(v=>typeof v==="number"):x&&x.ref?[val(x.ref)].filter(v=>typeof v==="number"):[num(x)]);
+    const de=x=>x&&x.ref?val(x.ref):x;
+    const prim=()=>{ const t=tk[p++];
+      if(t==="("){ const v=cmp(); eat(")"); return v; }
+      if(/^"/.test(t)) return t.slice(1,-1);
+      if(/^\d/.test(t)) return Number(t);
+      if(/^[A-Z]+\d+$/.test(t)){ if(tk[p]!==":") return {ref:t}; p++; const u=tk[p++], rng=[];
+        for(let r=+t.replace(/\D/g,"");r<=+u.replace(/\D/g,"");r++) for(let c=xlCol(t);c<=xlCol(u);c++) rng.push(colL(c)+r); return {rng}; }
+      if(/^[A-Z]+$/.test(t||"")){ eat("("); 
+        if(t==="IF"){ const c=de(cmp()); eat(","); const a=de(cmp()); eat(","); const b=de(cmp()); eat(")"); return one(c)?a:b; }
+        const a=[]; if(tk[p]!==")") do{ a.push(cmp()); }while(tk[p]===","&&++p); eat(")");
+        const n=x=>num(de(x));
+        if(t==="ABS") return Math.abs(n(a[0]));
+        if(t==="ROUND"){ const x=n(a[0]), k=Math.pow(10,n(a[1])), y=Math.sign(x)*Math.round(Number((Math.abs(x)*k).toPrecision(15)))/k; return y===0?0:y; }
+        const L=list(a);
+        if(t==="MAX") return L.length?Math.max(...L):0;
+        if(t==="AVERAGE") return L.length?L.reduce((s,x)=>s+x,0)/L.length:err(DIV);
+        if(t==="STDEV"){ if(L.length<2) err(DIV); const m=L.reduce((s,x)=>s+x,0)/L.length; return Math.sqrt(L.reduce((s,x)=>s+(x-m)*(x-m),0)/(L.length-1)); }
+        if(t==="LARGE"){ const k=n(a[1]), S=list([a[0]]).sort((x,y)=>y-x); return k>=1&&k<=S.length?S[k-1]:err("#NUM!"); } }
+      throw new Error("수식 "+src); };
+    const una=()=>{ if(tk[p]==="+"){ p++; return una(); } if(tk[p]==="-"){ p++; return -num(de(una())); } return prim(); };
+    const mul=()=>{ let v=una(); while(tk[p]==="*"||tk[p]==="/"){ const o=tk[p++], a=num(de(v)), b=num(de(una())); if(o==="/"&&b===0) err(DIV); v=o==="*"?a*b:a/b; } return v; };
+    const add=()=>{ let v=mul(); while(tk[p]==="+"||tk[p]==="-"){ const o=tk[p++], a=num(de(v)), b=num(de(mul())); v=o==="+"?a+b:a-b; } return v; };
+    function cmp(){ let v=add(); const o=tk[p]; if(["<",">","<=",">=","=","<>"].includes(o)){ p++; const a=num(de(v)), b=num(de(add())); v=o==="<"?a<b:o===">"?a>b:o==="<="?a<=b:o===">="?a>=b:o==="="?a===b:a!==b; } return v; }
+    const r=one(de(cmp())); if(p!==tk.length) throw new Error("수식 "+src); return r==null?0:r; }
+  return xml.replace(RC,(m,ref,at,b)=>{ const f=b&&/<f[^>]*>[^<]*<\/f>/.exec(b); if(!f) return m;
+    let t="", v; try{ v=val(ref); if(typeof v==="string"){ t=' t="str"'; v=xe(v); } else if(typeof v==="boolean"){ t=' t="b"'; v=+v; } }
+    catch(e){ if(!e.xl) return '<c r="'+ref+'"'+at.replace(/\st="[^"]*"/,"")+'>'+f[0]+'</c>'; t=' t="e"'; v=e.xl; } // 모르는 수식이면 값 없이 두어 엑셀이 계산
+    return '<c r="'+ref+'"'+at.replace(/\st="[^"]*"/,"")+t+'>'+f[0]+'<v>'+v+'</v></c>'; }); }
 const xlNum=v=>{ if(v==null||v==="") return null; const n=Number(String(v).replace(/,/g,"")); return Number.isFinite(n)?String(n):null; };
 // entries: [{item, raw}] (같은 양식만)
 async function buildWorkbook(entries){
@@ -2143,15 +2279,14 @@ async function buildWorkbook(entries){
       x=xlSet(x,ref,v); }
     for(const [tid,fs] of Object.entries(M.cells)){ const vv=(raw.v&&raw.v[tid])||{}, skip=raw.skip&&raw.skip[tid];
       for(const [f,ref] of Object.entries(fs)) x=xlSet(x,ref,skip?null:xlNum(vv[f])); }
-    x=x.replace(/(<f[^>]*?(?:\/>|>[^<]*<\/f>))<v>[^<]*<\/v>/g,"$1");   // 예전 계산값 지움 → 엑셀이 열 때 다시 계산
-    put(p,x); }
+    put(p,xlCalc(x)); }
   // 채우지 않은 시트는 빈 양식(입력칸 0)으로 — 양식 파일에 남아 있던 예시 값이 섞이지 않게
   const usedSheets=new Set(entries.map(e=>XL_MAP[e.item]&&XL_MAP[e.item].sheet));
   for(const [it,M] of Object.entries(XL_MAP)){ if(M.tpl!==tpl||usedSheets.has(M.sheet)||!sheets.some(s=>s.name===M.sheet)) continue;
     const p=pathOf(M.sheet); let x=txt(p);
     for(const fs of Object.values(M.cells)) for(const ref of Object.values(fs)) x=xlSet(x,ref,"0");
     for(const [k,ref] of Object.entries(M.params)) if(k==="cr") x=xlSet(x,ref,"0"); else if(k==="E") x=xlSet(x,ref,null);
-    x=x.replace(/(<f[^>]*?(?:\/>|>[^<]*<\/f>))<v>[^<]*<\/v>/g,"$1"); put(p,x); }
+    put(p,xlCalc(x)); }
   // 채운 첫 시트를 열린 상태로, 열 때 전체 다시 계산
   const idx=sheets.findIndex(s=>s.name===first);
   wb=wb.replace(/activeTab="\d+"/,'activeTab="'+idx+'"').replace(/<calcPr([^>]*?)\/>/,(m,a)=>'<calcPr'+a.replace(/\sfullCalcOnLoad="[^"]*"/,"")+' fullCalcOnLoad="1"/>');
@@ -2192,10 +2327,11 @@ async function exportFile(F){
   }catch(e){ toast("엑셀 기록지를 만들지 못했습니다. ("+e.message+")"); } }
 // 드라이브 검사 폴더용: 기록에 들어 있는 Raw data로 양식별 계산시트 엑셀을 만듦 (key: 바뀌었는지 비교용)
 async function recBooks(r){ const groups={};
-  for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(raw&&M) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
-  const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,g}}); }
+  for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(M&&raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""))) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
+  const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g}}); }
   return out; }
-window.JDX={canExport:item=>!!XL_MAP[item],exportCalc,recBooks};
+async function saveBooks(r){ try{ const B=await recBooks(r); for(const b of B) save(b.name,b.blob); if(B.length) toast("계산시트 엑셀을 내려받았습니다."); }catch(e){ toast("계산시트를 만들지 못했습니다. ("+e.message+")"); } }
+window.JDX={canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks};
 
 /* ---------- 화면 ---------- */
 let FILES=[];
