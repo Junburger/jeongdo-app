@@ -322,7 +322,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.10.0</span>
+    <span class="tag">v0.10.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -1370,6 +1370,7 @@ function photoRead(){
   const fields=s.tests.filter(t=>!c.raw.skip[t.id]).flatMap(t=>t.fields.map(f=>({t:t.id,test:t.name,k:f.k,label:f.label,manual:t.id==="resp"||/^A\d/.test(f.k)}))); // 주시험법·응답시간은 화면 값이 아니라 자동으로 고르지 않음
   window.JDPhoto.open({item:c.item,range:CalcEngine.num(c.raw.range),fields,toast,confirm:confirmBox,
     value:f=>String(((c.raw.v[f.t]||{})[f.k])??"").trim(),
+    suggest:S=>window.JDX?window.JDX.suggestFields(c.item,S,c.raw.range,c.raw.cr):{},
     apply:list=>{ if(calcCtx!==c) return; list.forEach(x=>{ (c.raw.v[x.t]=c.raw.v[x.t]||{})[x.k]=x.v; }); c.raw.at=Date.now(); renderCalc(); toast("사진에서 읽은 값 "+list.length+"개를 넣었습니다."); }});
 }
 let calcMemTimer=null;
@@ -1996,10 +1997,12 @@ function pct(a,p){ const b=[...a].sort((x,y)=>x-y); return b[Math.min(b.length-1
 // 반복성: 제로드리프트2+스팬드리프트1 / 이어서 찍은 제로·스팬 / 제로드리프트4+스팬드리프트3
 // 현장적용은 자동 표시하지 않음
 function niceRange(g){ const e=Math.pow(10,Math.floor(Math.log10(g))); return [1,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*e).reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a); }
+// 화면 사진에서 읽은 측정 이력 → 계산 칸 제안 {"zd.Z0-1": 시각(ms), …}
+function suggestFields(item,S,range,cr){ const d=S.slice(1).map((s,i)=>s.t-S[i].t).sort((a,b)=>a-b), all=!d.length||d[d.length>>1]>=6e5, g=suggestLabels(S,protoFor(item),{all,range,cr}) /* 5분 자료는 같은 값이 이어지므로 갱신 시점을 찾음 */, out={}; for(const [l,t] of Object.entries(g)){ const f=labelToField(item,l); if(f) out[f.join(".")]=t; } return out; }
 // opt: {range, cr} 를 주면 직선성 ±5 % 확인에 씀. 결과 설명은 opt.info 에 남김
 function suggestLabels(S,proto,opt){
   const out={}; opt=opt||{}; opt.info=null; if(!proto.auto||S.length<5) return out;
-  const {pts}=readingPoints(S,proto.resp); if(pts.length<6) return out;
+  const pts=opt.all?S.map((_,i)=>i):readingPoints(S,proto.resp).pts; if(pts.length<6) return out; // all: 한 줄이 측정 1회인 이력(화면 사진)
   const vals=pts.map(i=>S[i].v), desc=[...vals].sort((a,b)=>b-a), top=(desc[1]!=null?desc[1]:desc[0])||1; // 두 번째로 큰 값 = 스팬 농도 (튀는 값 1개는 무시)
   // 현장 기준(측정범위 대비): 제로 5 %, 직선성 45 %, 스팬 90 % → 스팬 값 대비 경계를 그 중간으로
   //  제로 < (5+45)/2/90 ≈ 0.28, 스팬 > (45+90)/2/90 = 0.75
@@ -2343,7 +2346,7 @@ async function recBooks(r){ const groups={};
   const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g}}); }
   return out; }
 async function saveBooks(r){ try{ const B=await recBooks(r); for(const b of B) save(b.name,b.blob); if(B.length) toast("계산시트 엑셀을 내려받았습니다."); }catch(e){ toast("계산시트를 만들지 못했습니다. ("+e.message+")"); } }
-window.JDX={canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks};
+window.JDX={suggestFields,canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks};
 
 /* ---------- 화면 ---------- */
 let FILES=[];

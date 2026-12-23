@@ -1,5 +1,6 @@
 /* 사진 속 숫자 판독 (휴대폰·PC 안에서만 실행, 사진은 어디로도 전송하지 않음)
    글자 위치 찾기(det) → 줄 단위 판독(rec). 모델: PP-OCRv6 small (ocr/NOTICE.txt) */
+importScripts("photo-table.js");
 const OCR_CACHE="jeongdo-ocr-1", DIR="ocr/";
 const FILES=[["ort.wasm.min.js",53796],["ort-wasm-simd-threaded.mjs",24738],["ort-wasm-simd-threaded.wasm",14848852],["det.onnx",5032438],["rec.onnx",10708386],["keys.txt",75000]];
 const TOTAL=FILES.reduce((s,f)=>s+f[1],0);
@@ -77,10 +78,10 @@ async function detect(){
     const b=minRect(edge); if(!b||Math.min(b.w,b.h)<3) continue;
     const m=b.w*b.h*1.6/(2*(b.w+b.h)); // 모델이 글자보다 좁게 표시하므로 바깥으로 넓힘
     const sx=w/W, sy=h/H; boxes.push({cx:b.cx*sx,cy:b.cy*sy,w:(b.w+2*m)*sx,h:(b.h+2*m)*sy,a:b.a}); }
-  return boxes.sort((a,b)=>Math.abs(a.cy-b.cy)<Math.min(a.h,b.h)*.5?a.cx-b.cx:a.cy-b.cy).slice(0,150);
+  return boxes.sort((a,b)=>Math.abs(a.cy-b.cy)<Math.min(a.h,b.h)*.5?a.cx-b.cx:a.cy-b.cy).slice(0,400);
 }
 async function readBox(b){
-  const c=Math.cos(b.a), s=Math.sin(b.a), W=Math.min(1600,Math.max(8,Math.round(48*b.w/b.h))), T=Math.max(320,W);
+  const c=Math.cos(b.a), s=Math.sin(b.a), W=Math.min(1600,Math.max(8,Math.round(48*b.w/b.h))), T=Math.max(160,Math.ceil((W+8)/8)*8);
   const x0=b.cx-b.w/2*c+b.h/2*s, y0=b.cy-b.w/2*s-b.h/2*c;
   const x=sample(x0,y0,b.w*c,b.w*s,-b.h*s,b.h*c,W,48,T);
   if(T>W) for(let ch=0;ch<3;ch++) for(let j=0;j<48;j++) x.fill(0,(ch*48+j)*T+W,(ch*48+j)*T+T);
@@ -110,16 +111,28 @@ function place(b,n,count){ // 줄에서 숫자 부분만 네모로
   const l=Math.max(0,n.x0-ch*.8), r=Math.min(1,n.x1+ch*.8), off=((l+r)/2-.5)*b.w;
   return {cx:b.cx+off*Math.cos(b.a),cy:b.cy+off*Math.sin(b.a),w:(r-l)*b.w,h:b.h,a:b.a};
 }
+function rotated(s,t){ const {data:d,w,h}=s, W=h, H=w, A=new Uint32Array(d.buffer,d.byteOffset,w*h), B=new Uint32Array(w*h); // t=1 시계 방향 90°, 3 반시계 방향
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) B[t===1?x*W+(h-1-y):(w-1-x)*W+y]=A[y*w+x];
+  return {data:new Uint8ClampedArray(B.buffer),w:W,h:H}; }
 let busy=Promise.resolve();
 onmessage=e=>{ const m=e.data; busy=busy.then(async()=>{
   try{
     await load(); let result=null;
-    if(m.type==="load") img={data:m.data,w:m.w,h:m.h}; // 직접 지정할 사진
-    if(m.type==="image"){ img={data:m.data,w:m.w,h:m.h}; const found=[];
-      for(const b of await detect()){ const cs=await readBox(b); for(const n of numbers(cs)) found.push({text:n.text,p:n.p,box:place(b,n,cs.length)}); }
-      result=found; }
+    if(m.type==="image"){ img={data:m.data,w:m.w,h:m.h}; const nums=[], lines=[];
+      let boxes=await detect(), turn=0;
+      const long=boxes.filter(b=>b.w>b.h*2.5||b.h>b.w*2.5), tall=long.filter(b=>b.h>b.w);
+      if(tall.length>=6&&tall.length>long.length*.6){ // 옆으로 누운 화면: 두 방향 중 글자가 더 또렷한 쪽으로 돌림
+        const src=img, pick=async t=>{ img=rotated(src,t); const bs=await detect(), some=bs.filter(b=>b.w>b.h*4).sort((a,b)=>b.w-a.w).slice(1,7); let s=0; for(const b of some){ const cs=await readBox(b); s+=cs.reduce((x,k)=>x+k.p,0)/Math.max(cs.length,b.w/b.h); } return {t,bs,im:img,s:s/Math.max(1,some.length)}; };
+        const A=await pick(1), B=await pick(3), R=A.s>=B.s?A:B; img=R.im; boxes=R.bs; turn=R.t; }
+      const N=boxes.length; let k=0;
+      for(const b of boxes){ const cs=await readBox(b); lines.push({box:b,chars:cs}); for(const n of numbers(cs)) nums.push({text:n.text,p:n.p,box:place(b,n,cs.length)});
+        if(++k%8===0) postMessage({type:"reading",id:m.id,p:k/N}); }
+      const table=JDTable.build(lines,img.w,img.h,m.item);
+      if(table&&table.todo) for(const t of table.todo) JDTable.patch(table,t.i,{box:t.box,chars:await readBox(t.box)});
+      if(m.raw) m.raw=lines;
+      result={nums,table,turn,lines:m.raw}; }
     else if(m.type==="area"){ // 사람이 직접 지정한 네모: 안에서 글자 줄을 다시 찾지 않고 통째로 읽음
-      const cs=await readBox(m.box), n=numbers(cs,true).sort((a,b)=>b.text.length-a.text.length)[0];
+      img={data:m.data,w:m.w,h:m.h}; const cs=await readBox(m.box), n=numbers(cs,true).sort((a,b)=>b.text.length-a.text.length)[0];
       result=n?{text:n.text,p:n.p,box:m.box}:null; }
     postMessage({type:"done",id:m.id,result});
   }catch(err){ postMessage({type:"fail",id:m.id,error:String(err&&err.message||err)}); } }); };
