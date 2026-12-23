@@ -137,6 +137,7 @@ table.it th{font-size:12px;color:var(--sub);font-weight:600}
 table.it small{color:var(--sub);font-weight:400}
 .modal{position:fixed;inset:0;z-index:20;background:rgba(10,15,22,.6);display:none;align-items:center;justify-content:center;padding:18px}
 .modal.on{display:flex}
+#confirmM{z-index:30}
 .modal .box{background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%}
 .modal .box p{margin:0 0 16px}
 .modal .box .acts{display:flex;gap:8px}.modal .box .acts .btn{flex:1}
@@ -321,7 +322,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.9.9</span>
+    <span class="tag">v0.10.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -620,6 +621,7 @@ return {SPECS,evaluate,fmt,num};
 
 
 </script>
+<script src="photo-read.js"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -1342,6 +1344,7 @@ function renderCalc(){
     (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"'+ro+'></div>':'')+
     (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"'+ro+'></div>').join(""):'')+
     '</div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
+  if(mode!=="view"&&window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><div class="hint" style="margin:0 0 10px">화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어가고, 사진은 이 기기 밖으로 나가지 않습니다.</div><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button></section>';
   s.tests.forEach((t,ti)=>{ const v=raw.v[t.id]||{};
     h+='<section class="card tcard" data-t="'+t.id+'"><h3><span>'+"①②③④⑤⑥⑦"[ti]+' '+esc(t.name)+'</span><span data-st></span></h3><div class="d">'+esc(t.desc)+'<br>기준: <b>'+esc(t.crit)+'</b></div>'+
       (t.skippable?'<label class="skip"><input type="checkbox" data-skip'+(raw.skip[t.id]?' checked':'')+ro+'> 시약식이라 측정하지 않음</label>':'')+
@@ -1350,6 +1353,7 @@ function renderCalc(){
       '<div class="rbox" data-res></div></section>'; });
   if(window.JDX&&window.JDX.canExport(item)) h+='<section class="card"><h2>엑셀 기록지</h2><div class="hint" style="margin:0 0 10px">국립환경과학원 고시 제2026-30호 <b>Raw data 기록지(계산시트)</b> 양식의 '+esc(item)+' 시트에 지금 값을 넣어 내려받습니다. 엑셀에서 열면 결과값·판정이 다시 계산됩니다.'+(raw.from&&raw.from.file?' 같은 CSV('+esc(raw.from.file)+')에서 넘긴 다른 항목도 한 파일에 같이 넣습니다.':'')+'</div><button class="btn dark" style="width:100%" id="btnXlsx">엑셀 기록지로 내려받기</button></section>';
   const el=$("#vCalc"); el.innerHTML=h;
+  const pb=$("#btnPhotoRead"); if(pb) pb.onclick=photoRead;
   const xb=$("#btnXlsx"); if(xb) xb.onclick=()=>window.JDX.exportCalc(calcCtx.item,calcCtx.raw);
   el.querySelectorAll("[data-p]").forEach(inp=>inp.oninput=()=>{ calcCtx.raw[inp.dataset.p]=inp.value; updateCalc();
     if(inp.dataset.p==="E"&&!calcCtx.raw.basis){ const bs=document.querySelector("[data-basis]"); if(bs) bs.value=inp.value?"emis":"auto"; } });
@@ -1359,6 +1363,14 @@ function renderCalc(){
     const bs=card.querySelector("[data-basis]"); if(bs) bs.onchange=()=>{ calcCtx.raw.basis=bs.value; updateCalc(); }; });
   el.oninput=e=>{ if(calcCtx&&calcCtx.mode!=="view"&&e.target.closest("[data-p],[data-f],[data-skip],[data-basis]")) calcCtx.raw.at=Date.now(); };
   updateCalc(); renderLink();
+}
+// 사진 판독 창(photo-read.js)을 열고, 사람이 확인한 값만 계산 화면에 넣음
+function photoRead(){
+  const c=calcCtx, s=CalcEngine.SPECS[c.item];
+  const fields=s.tests.filter(t=>!c.raw.skip[t.id]).flatMap(t=>t.fields.map(f=>({t:t.id,test:t.name,k:f.k,label:f.label,manual:t.id==="resp"||/^A\d/.test(f.k)}))); // 주시험법·응답시간은 화면 값이 아니라 자동으로 고르지 않음
+  window.JDPhoto.open({item:c.item,range:CalcEngine.num(c.raw.range),fields,toast,confirm:confirmBox,
+    value:f=>String(((c.raw.v[f.t]||{})[f.k])??"").trim(),
+    apply:list=>{ if(calcCtx!==c) return; list.forEach(x=>{ (c.raw.v[x.t]=c.raw.v[x.t]||{})[x.k]=x.v; }); c.raw.at=Date.now(); renderCalc(); toast("사진에서 읽은 값 "+list.length+"개를 넣었습니다."); }});
 }
 let calcMemTimer=null;
 function updateCalc(){
