@@ -1,4 +1,4 @@
-const CACHE="jeongdo-v0.10.1";
+const CACHE="jeongdo-v0.11.0";
 const OCR="jeongdo-ocr-1"; // 사진 판독 도구(ocr/, 약 30MB). 앱 버전이 바뀌어도 다시 받지 않게 따로 보관. ocr/ 파일을 바꾸면 photo-worker.js의 OCR_CACHE와 함께 번호를 올릴 것
 const FILES=["./","index.html","photo-read.js","photo-worker.js","photo-table.js","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))); self.skipWaiting(); });
