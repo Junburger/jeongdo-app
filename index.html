@@ -322,7 +322,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.12.1</span>
+    <span class="tag">v0.12.2</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -1995,11 +1995,14 @@ function readingPoints(S,shift){ // S: [{t(ms),v}]
     if(best>=0.5*clear.length) for(let q=0;q<ev.length;q++){ const i=ev[q]; if(clear.includes(i)) continue; const p=((S[i].t%C0)+C0)%C0;
       if(((p0-p+C0)%C0)===sm&&i+1<n&&S[i+1].v===S[i].v) ev[q]=i+1; } }
   // 주기대로 걸어가며, 예상 시각 근처에 갱신이 있으면 그 행으로 다시 맞춤
-  const C=cycle*60000, tol=C/3, pts=[]; let k=0, exp=S[ev[0]].t;
+  const C=cycle*60000, tol=C/3, big=0.1*S.reduce((m,s)=>Math.max(m,s.v),0), pts=[]; let k=0, exp=S[ev[0]].t;
   // 처음 갱신 이전 구간도 주기만큼 거슬러 채움
   while(exp-C>=S[0].t-tol) exp-=C;
   const idxAt=t=>{ let lo=0,hi=n-1; while(lo<hi){ const m=(lo+hi)>>1; if(S[m].t<t) lo=m+1; else hi=m; } return (lo>0&&Math.abs(S[lo-1].t-t)<Math.abs(S[lo].t-t))?lo-1:lo; };
   while(exp<=S[n-1].t+tol/2){
+    // 예상 시각에는 갱신이 없는데 그보다 앞선 갱신이 주기대로 이어지면 갱신 시각이 옮겨진 것이므로 그쪽에 맞춤. 농도가 크게 바뀐 갱신만 봄 (0이 오래 이어진 뒤, 시험 시작으로 주기가 새로 시작된 경우)
+    const near=t=>ev.some(i=>Math.abs(S[i].t-t)<=tol);
+    if(!near(exp)) for(let q=k;q<ev.length&&S[ev[q]].t<exp-tol;q++) if(pts.length&&ev[q]>pts[pts.length-1]&&Math.abs(S[ev[q]].v-S[pts[pts.length-1]].v)>big&&near(S[ev[q]].t+C)){ k=q; exp=S[ev[q]].t; break; }
     while(k<ev.length&&S[ev[k]].t<exp-tol) k++;
     let i;
     if(k<ev.length&&Math.abs(S[ev[k]].t-exp)<=tol){ i=ev[k]; k++; }
@@ -2031,10 +2034,11 @@ function suggestLabels(S,proto,opt){
   //  - 블록: 제로 2회 이상 → 스팬 2회 이상 (제로드리프트 2회 + 스팬드리프트 2회)
   //  - 단독: 제로 1회 → 스팬 1회 (반복성만)
   const tr=[]; let nb=0;
-  for(let b=1;b<cls.length&&nb<2;b++){
+  for(let b=1;b<cls.length&&(nb<2||tr.length<3);b++){
     if(cls[b]!=="S"||cls[b-1]!=="Z") continue;
     let zr=0; for(let q=b-1;q>=0&&cls[q]==="Z";q--) zr++;
     const block=zr>=2;
+    if(nb>=2&&block) continue; // 드리프트 두 번 뒤에는 반복성 3회째(제로 1회 → 스팬 1회)만 찾음
     tr.push({b,block,za:b-zr}); if(block) nb++;
   }
   const blocks=tr.filter(x=>x.block);
@@ -2043,7 +2047,7 @@ function suggestLabels(S,proto,opt){
   // 반복성 번호
   //  - 단독(제로1→스팬1) 3회가 따로 있으면 그 3회를 1,2,3
   //  - 블록→단독→블록이면 블록1=1, 단독=3, 블록2=2 (기존 기록 방식)
-  //  - 그 밖에는 시간 순서대로 1,2,3
+  //  - 그 밖에는 시간 순서대로 1,2,3 (블록→블록→단독이면 단독=3)
   const singles=tr.filter(x=>!x.block), pat=tr.map(x=>x.block?"B":"s").join("");
   let rep;
   if(singles.length>=3) rep=singles.slice(0,3).map((x,n)=>[x,n+1]);
