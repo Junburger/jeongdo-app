@@ -322,14 +322,14 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.11.0</span>
+    <span class="tag">v0.12.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
   <!-- 목록 -->
   <main id="vList">
     <button class="sitebar" id="siteBtn"><span class="lb">검사장소</span><b id="siteName">-</b><span class="chev">바꾸기 ▾</span></button>
-    <div class="mode m4" id="modeSeg"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button><button data-m="csv">CSV 변환</button></div>
+    <div class="mode m4" id="modeSeg"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button><button data-m="csv">CSV·엑셀</button></div>
     <div id="recPane">
       <div id="draftBanner"></div>
       <div class="tabs" id="scopeTabs"><button data-s="site" class="on">이 검사장소</button><button data-s="all">전체 검사장소</button></div>
@@ -352,9 +352,9 @@ table.it small{color:var(--sub);font-weight:400}
 <!--CSV-PANE-->
     <div id="csvPane" class="hidden">
   <div class="drop" id="cvDrop">
-    <b>CSV 파일을 여기에 끌어다 놓거나 눌러서 선택하세요</b>
+    <b>CSV나 엑셀 파일을 여기에 끌어다 놓거나 눌러서 선택하세요</b>
     <p>여러 개를 한 번에 넣어도 됩니다 · 신호기록계 5MIN/1HOUR 자료는 측정항목별 엑셀(예: TN_Raw_data.xlsx)로 나눠 저장합니다</p>
-    <input type="file" id="cvInp" accept=".csv,.CSV,.txt,text/csv" multiple hidden>
+    <input type="file" id="cvInp" accept=".csv,.CSV,.txt,.xlsx,.xlsm,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroenabled.12" multiple hidden>
   </div>
   <div class="cvbar">
     <div class="grow meta" id="cvSum"></div>
@@ -367,7 +367,8 @@ table.it small{color:var(--sub);font-weight:400}
     <b>변환 규칙</b><br>
     · <b>신호기록계 자료</b> (시각, 항목, 값, 항목, 값 … 형식): 고른 측정항목마다 엑셀 파일 하나. A열 일시, B열 항목명, C열 값. 시트 이름은 CSV 파일 이름. 항목마다 시작·끝 시각을 정하면 그 구간만 담습니다.<br>
     · <b>머리글이 있는 CSV</b> (pH 측정기 등): 같은 이름의 엑셀 파일로 바꿉니다. 내용이 빈 열은 빼고, 숫자는 숫자로, 일시는 엑셀 날짜로 저장합니다.<br>
-    · <b>검사항목 표시</b>: TN·TP·TOC·COD·SS는 측정값이 갱신된 시점과 농도(제로 약 5 %·직선성 약 45 %·스팬 약 90 %)를 보고 직선성·드리프트·반복성을 자동으로 표시합니다. 직선성은 첫 제로 직전의 미들 3회를 쓰고, ±5 %를 벗어나면 그 전에 찍은 미들값 중 기준 안에 드는 3회로 바꿉니다. 반복성은 D열, 나머지는 E열에 적습니다. 현장적용과 pH·DO는 그래프를 클릭해 직접 고릅니다. 색칠은 하지 않습니다.<br>· 한글 CSV(EUC-KR/CP949)와 UTF-8을 자동으로 구분합니다.
+    · <b>검사항목 표시</b>: TN·TP·TOC·COD·SS는 측정값이 갱신된 시점과 농도(제로 약 5 %·직선성 약 45 %·스팬 약 90 %)를 보고 직선성·드리프트·반복성을 자동으로 표시합니다. 직선성은 첫 제로 직전의 미들 3회를 쓰고, ±5 %를 벗어나면 그 전에 찍은 미들값 중 기준 안에 드는 3회로 바꿉니다. 반복성은 D열, 나머지는 E열에 적습니다. 현장적용과 pH·DO는 그래프를 클릭해 직접 고릅니다. 색칠은 하지 않습니다.<br>
+    · <b>엑셀로 받은 자료</b>(.xlsx, .xls): CSV와 같은 방법으로 넣으면 됩니다. 제목 줄은 건너뛰고 일시와 측정항목(T-N, 총질소, TN(mg/L) 등) 열을 찾습니다. 항목마다 시트가 나뉜 파일은 하나로 합치고, 같은 항목이 여러 시트에 있으면 시트별로 나눠 보여 줍니다. 원본 파일은 바꾸지 않습니다.<br>· 한글 CSV(EUC-KR/CP949)와 UTF-8을 자동으로 구분합니다.
   </div>
 </div>
 <!--/CSV-PANE-->
@@ -622,6 +623,7 @@ return {SPECS,evaluate,fmt,num};
 
 </script>
 <script src="photo-read.js"></script>
+<script src="excel-read.js"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -1829,7 +1831,7 @@ let tt; function toast(t,ms){ const e=$("#toast"); e.textContent=t; e.classList.
   renderList(); renderDB(); renderCalcPane(); renderDraftBanner();
   if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
-// CSV 변환 화면에서 쓰는 연결
+// CSV·엑셀 변환 화면에서 쓰는 연결
 window.JD={store,blankRaw,openCalc,toast};
 })();
 </script>
@@ -1850,6 +1852,7 @@ const FILE_KEY=n=>n.replace(/[-\s]/g,"").replace(/[\\/:*?"<>|]/g,"_");
 
 /* ---------- 읽기 ---------- */
 function decode(buf){
+  const b=new Uint8Array(buf); if(b[0]===0xFF&&b[1]===0xFE) return new TextDecoder("utf-16le").decode(b); // 엑셀 "유니코드 텍스트"
   try{ return new TextDecoder("utf-8",{fatal:true}).decode(buf).replace(/^﻿/,""); }
   catch(e){ return new TextDecoder("euc-kr").decode(buf); }
 }
@@ -1872,12 +1875,13 @@ function toDate(s){ let m=RE_DT.exec(s); if(m) return new Date(+m[1],m[2]-1,+m[3
 const RE_NUM=/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/;
 const isNum=s=>RE_NUM.test(s);
 
-function analyze(name,text){
-  const rows=parseCSV(text);
+// xl: 엑셀에서 읽어 모양까지 가린 표 {kind,rows} (excel-read.js). 없으면 CSV 글자
+function analyze(name,text,xl){
+  const rows=xl?xl.rows:parseCSV(text);
   if(!rows.length) return {name,kind:"empty",rows};
   // 신호기록계: 시각, 항목, 값, 항목, 값 ...
   const r0=rows[0];
-  if(toDate(r0[0]) && r0.length>=3 && !isNum(r0[1]) && r0[1].trim()!=="" ){
+  if(xl?xl.kind==="rec":toDate(r0[0]) && r0.length>=3 && !isNum(r0[1]) && r0[1].trim()!=="" ){
     const data=[], items=new Map();
     for(const r of rows){
       const d=toDate(r[0]); if(!d) continue;
@@ -1889,9 +1893,10 @@ function analyze(name,text){
       data.push(rec);
     }
     const list=[...items.values()];
-    list.forEach(it=>{ it.numeric=it.num>0&&it.txt===0; it.known=KNOWN.some(k=>k.toLowerCase()===it.name.toLowerCase()); });
+    if(xl) data.sort((a,b)=>a.d-b.d); // 최신순으로 적힌 파일, 시트를 합친 자료
+    list.forEach(it=>{ it.numeric=it.num>0&&(it.txt===0||!!xl&&it.num>it.txt); /* 엑셀은 '점검중' 같은 글자가 섞여도 측정값으로 */ it.known=KNOWN.some(k=>k.toLowerCase()===it.name.toLowerCase()); });
     const t0=data[0].d, t1=data[data.length-1].d;
-    let step=0; if(data.length>1) step=Math.round((data[1].d-data[0].d)/60000);
+    let step=0; if(data.length>1) step=Math.round(((data.find(r=>r.d>data[0].d)||data[1]).d-data[0].d)/60000);
     return {name,kind:"rec",data,items:list,t0,t1,step,
       sel:new Set(list.filter(i=>i.known&&i.numeric&&!(i.min===0&&i.max===0)).map(i=>i.name)),rg:{}};
   }
@@ -1957,7 +1962,7 @@ const LBL_WTMS=["직선성1","직선성2","직선성3","제로드리프트1","�
 const LBL_PH=["반복성(7)1","반복성(4)1","반복성(7)2","반복성(4)2","반복성(7)3","반복성(4)3","직선성(4)1","직선성(7)1","직선성(10)1","직선성(4)2","직선성(7)2","직선성(10)2","직선성(4)3","직선성(7)3","직선성(10)3","스팬드리프트1","스팬드리프트2","스팬드리프트3","제로드리프트1","제로드리프트2","제로드리프트3","제로드리프트4","제로드리프트5","제로드리프트6","응답시간","스팬드리프트4","스팬드리프트5","스팬드리프트6","온도보상(10)","온도보상(15)","온도보상(20)","온도보상(25)","온도보상(30)","현장적용1","현장적용2"];
 const LBL_DO=["제로드리프트1","제로드리프트2","제로드리프트3","제로드리프트4","스팬드리프트1","스팬드리프트2","스팬드리프트3","스팬드리프트4","반복성1","반복성2","반복성3","응답시간","온도보상(20)","온도보상(30)","현장적용1","현장적용2"];
 const LBL_TAB=["현장적용1-1","현장적용1-2","현장적용2-1","현장적용2-2"];
-const normItem=k=>String(k).toUpperCase().replace(/[-\s]/g,"");
+const normItem=k=>String(k).toUpperCase().replace(/\(\d+\)$/,"").replace(/[-\s]/g,""); // T-N(2): 한 표에 같은 항목이 두 열일 때
 function protoFor(k){ const n=normItem(k);
   if(n==="__TAB") return {kind:"tab",list:LBL_TAB,auto:false};
   if(n==="PH") return {kind:"ph",list:LBL_PH,auto:false};
@@ -2122,7 +2127,7 @@ function outputs(F){
     // 검사항목 표시: 데이터 오른쪽 한 칸 띄운 열
     const byT=labelsByTime(F,"__tab"), off=F.head?1:0; let nl=0;
     if(byT.size){ W.push(3,14); for(const s of series(F,"__tab")){ const ls=byT.get(s.t); if(!ls) continue; nl+=ls.length; const row=R[s.ri+off]; row[keep.length+1]={t:"s",v:ls.join(", ")}; } }
-    return [{file:base(F.name)+".xlsx",count:F.body.length,nl,make:()=>makeXlsx(base(F.name),R,W,F.head)}];
+    return [{file:base(F.name)+(F.xl?"_변환":"")+".xlsx",count:F.body.length,nl,make:()=>makeXlsx(base(F.name),R,W,F.head)}];
   }
   return [];
 }
@@ -2160,13 +2165,13 @@ async function buildRaw(F,k){
   const saved=await store.get("calc:"+item);
   const raw=blankRaw(item), ri=(F.rin&&F.rin[k])||{}, info=F.linfo&&F.linfo[k];
   if(saved){ ["cr20","cr30","basis"].forEach(p=>{ if(saved[p]!=null&&saved[p]!=="") raw[p]=saved[p]; }); }
-  // 측정범위·주입농도: CSV 변환에서 넣은 값 → 없으면 스팬으로 추정한 값
+  // 측정범위·주입농도: 변환 화면에서 넣은 값 → 없으면 스팬으로 추정한 값
   const rg=+ri.range>0?+ri.range:(info&&info.range); if(rg) raw.range=String(rg);
   if(+ri.cr>0) raw.cr=String(ri.cr);
   let n=0, out=0;
   for(const [l,t] of Object.entries(L)){ const f=labelToField(item,l); if(!f) continue; if(!sv.has(t)){ out++; continue; }
     (raw.v[f[0]]=raw.v[f[0]]||{})[f[1]]=String(sv.get(t)); n++; }
-  raw.from={file:F.name,at:Date.now()}; raw.at=Date.now();
+  raw.from={file:F.name,k,at:Date.now()}; raw.at=Date.now();
   return {item,raw,n,out,rg,ri,info};
 }
 async function sendToCalc(F,k){
@@ -2174,7 +2179,7 @@ async function sendToCalc(F,k){
   if(!n){ toast("넘길 수 있는 검사항목 값이 없습니다."); return; }
   await store.set("calc:"+item,raw);
   openCalc(item,raw,null,"standalone");
-  const est=rg?'측정범위 <b>'+esc(String(rg))+'</b>'+(+ri.range>0?' (CSV 변환에서 입력)':' (스팬 값으로 추정: 스팬 ≈ 측정범위의 90 %)')+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. ':'';
+  const est=rg?'측정범위 <b>'+esc(String(rg))+'</b>'+(+ri.range>0?' (변환 화면에서 입력)':' (스팬 값으로 추정: 스팬 ≈ 측정범위의 90 %)')+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. ':'';
   const linNote=info&&info.sub?'직선성은 제로 직전 3회가 ±5 %를 벗어나 앞서 찍은 미들값 3회를 썼습니다. ':'';
   const v=document.getElementById("vCalc");
   v.insertAdjacentHTML("afterbegin",'<div class="note" style="margin-bottom:12px;border-color:#1f6feb">'+esc(F.name)+'에서 '+esc(item)+' 값 '+n+'개를 넣었습니다'+(out?' (구간 밖 '+out+'개 제외)':'')+'.<br>'+est+linNote+'<b>측정범위'+(item==="pH"?'':'와 직선성 주입농도')+'</b>가 이 기기와 맞는지 확인하세요.'+(raw.v.field?' 현장적용계수는 주시험법 값(A)을 직접 넣어야 합니다.':'')+(item==="TOC"?' 사업장 배출허용기준은 필요하면 직접 넣으세요.':'')+'</div>');
@@ -2345,14 +2350,15 @@ async function exportCalc(item,raw){
 // CSV 화면에서: 이 파일의 검사항목 표시가 있는 항목 모두
 async function exportFile(F){
   try{
-    const entries=[];
+    const entries=[], dup=[];
     for(const k of F.sel){ const item=specKey(k); if(!item||!XL_MAP[item]||!canSend(F,k)) continue;
+      if(entries.some(e=>e.item===item)){ dup.push(k); continue; }
       const sv=await store.get("calc:"+item);
-      if(sv&&sv.from&&sv.from.file===F.name) entries.push({item,raw:sv});   // 계산 화면에서 고친 값이 있으면 그것을 씀
+      if(sv&&sv.from&&sv.from.file===F.name&&(sv.from.k||k)===k) entries.push({item,raw:sv});   // 계산 화면에서 고친 값이 있으면 그것을 씀
       else { const b=await buildRaw(F,k); if(b&&b.n) entries.push({item,raw:b.raw}); } }
     if(!entries.length){ toast("기록지에 넣을 검사항목 표시가 없습니다."); return; }
     const done=await saveWorkbooks(entries);
-    toast("엑셀 기록지에 넣었습니다: "+done.join(", ")+" 시트");
+    toast("엑셀 기록지에 넣었습니다: "+done.join(", ")+" 시트"+(dup.length?" (같은 항목인 "+dup.join(", ")+"는 뺐습니다)":""));
   }catch(e){ toast("엑셀 기록지를 만들지 못했습니다. ("+e.message+")"); } }
 // 드라이브 검사 폴더용: 기록에 들어 있는 Raw data로 양식별 계산시트 엑셀을 만듦 (key: 바뀌었는지 비교용)
 async function recBooks(r){ const groups={};
@@ -2424,6 +2430,7 @@ function labPanel(F,k){
     +g+'<div class="lgrid">'+ord.map(l=>'<div class="lc'+(l===act?' on':'')+(l in L?' set':'')+'"><button data-pick="'+esc(l)+'">'+esc(l)+'</button>'+opt(l)+(l in L?'<button data-lx="'+esc(l)+'" title="지우기">✕</button>':'')+'</div>').join("")+'</div>';
 }
 const fmtN=n=>Number.isFinite(n)?(+n.toPrecision(6)).toString():"-";
+const xlTag=F=>F.xl?'<span class="tag h">엑셀</span>'+(F.xl.note?esc(F.xl.note)+' · ':''):'';
 let rendering=false;
 function render(){ if(rendering) return; rendering=true; try{ render0(); } finally{ rendering=false; } }
 function render0(){
@@ -2433,7 +2440,7 @@ function render0(){
   L.innerHTML=FILES.map((F,fi)=>{
     let h='<section class="card" data-fi="'+fi+'"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><h2>'+esc(F.name)+'</h2>';
     if(F.kind==="rec"){
-      h+='<div class="meta"><span class="tag">신호기록계 자료</span>'+F.data.length.toLocaleString()+'행'+(F.step?' · '+F.step+'분 간격':'')+' · '+fmtDT(F.t0)+' ~ '+fmtDT(F.t1)+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
+      h+='<div class="meta"><span class="tag">신호기록계 자료</span>'+xlTag(F)+F.data.length.toLocaleString()+'행'+(F.step?' · '+F.step+'분 간격':'')+' · '+fmtDT(F.t0)+' ~ '+fmtDT(F.t1)+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
       h+='<div class="row"><div class="col"><div class="lbl">엑셀로 만들 측정항목</div><div class="items">'+F.items.filter(i=>i.numeric).map(i=>'<label class="'+(F.sel.has(i.name)?"on":"")+'"><input type="checkbox" data-it="'+esc(i.name)+'"'+(F.sel.has(i.name)?" checked":"")+'>'+esc(i.name)+'</label>').join("")+'</div>'
         +(F.items.some(i=>!i.numeric)?'<div class="meta" style="margin-top:6px">상태 정보(채수기상태, 도어개폐 등 '+F.items.filter(i=>!i.numeric).length+'개)는 제외합니다.</div>':'')+'</div>'
         +'</div>';
@@ -2441,7 +2448,7 @@ function render0(){
       if(shown.length) h+='<div class="lbl" style="margin-top:12px">항목별 담을 구간 (그래프의 초록 부분) · 시험 시작~끝 시각으로 맞추세요</div><div class="charts">'+shown.map(i=>chart(F,i)).join("")+'</div>';
     } else if(F.kind==="tab"){
       const drop=F.cols.filter(c=>!c.keep);
-      h+='<div class="meta"><span class="tag h">'+(F.head?'머리글 있는 표':'표')+'</span>'+F.body.length.toLocaleString()+'행 · '+F.cols.filter(c=>c.keep).length+'열'+(drop.length?' · 빈 열 '+drop.length+'개 제외('+esc(drop.map(c=>c.name).join(", "))+')':'')+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
+      h+='<div class="meta"><span class="tag h">'+(F.head?'머리글 있는 표':'표')+'</span>'+xlTag(F)+F.body.length.toLocaleString()+'행 · '+F.cols.filter(c=>c.keep).length+'열'+(drop.length?' · 빈 열 '+drop.length+'개 제외('+esc(drop.map(c=>c.name).join(", "))+')':'')+'</div></div><button class="x" data-del title="목록에서 빼기">✕</button></div>';
       const keep=F.cols.filter(c=>c.keep);
       h+='<div class="pvw"><table class="pv"><tr>'+keep.map(c=>'<th>'+esc(c.name)+' <small style="font-weight:400;color:#8a93a0">'+({num:"숫자",date:"일시",text:"글자"}[c.type])+'</small></th>').join("")+'</tr>'
         +F.body.slice(0,6).map(r=>'<tr>'+keep.map(c=>'<td>'+esc(r[c.j]||"")+'</td>').join("")+'</tr>').join("")+(F.body.length>6?'<tr><td colspan="'+keep.length+'" style="color:#8a93a0">… '+(F.body.length-6).toLocaleString()+'행 더</td></tr>':'')+'</table></div>';
@@ -2449,7 +2456,7 @@ function render0(){
         h+='<div class="charts"><div class="chart'+(F.open==="__tab"?' wide':'')+'" data-k="__tab"><div class="t">검사항목 표시<span>'+esc((F.cols.find(c=>c.keep&&c.type==="num")||{}).name||"")+' 기준 · 데이터 오른쪽 한 칸 띄운 열에 기록</span></div>'
           +(F.open==="__tab"?labPanel(F,"__tab"):'<div class="meta" style="display:flex;align-items:center;gap:8px;margin:4px 0">표시 '+n+'개<span style="flex:1"></span><button class="ghost small" data-lab>검사항목 표시</button></div>')+'</div></div>'; }
     } else {
-      h+='<div class="meta"><span class="tag x">읽을 수 없음</span>내용이 비어 있거나 CSV 형식이 아닙니다.</div></div><button class="x" data-del>✕</button></div>';
+      h+='<div class="meta"><span class="tag x">읽을 수 없음</span>'+esc(F.why||"내용이 비어 있거나 CSV·엑셀 자료 형식이 아닙니다.")+'</div></div><button class="x" data-del>✕</button></div>';
     }
     const mine=outs.filter(o=>o.fi===fi);
     if(mine.length) h+='<div class="outs">'+(F.kind==="rec"&&[...F.sel].some(k=>{ const it=specKey(k); return it&&XL_MAP[it]&&canSend(F,k); })?'<div class="out"><span class="n">Raw data 기록지(계산시트) 엑셀</span><span class="grow">검사항목을 표시한 항목을 고시 양식의 해당 시트에 넣습니다</span><button class="small" data-xlf>기록지 엑셀로 내려받기</button></div>':'')+mine.map(o=>'<div class="out"><span class="n">'+esc(o.file)+'</span><span class="grow">'+o.count.toLocaleString()+'행'+(o.nl?' · 검사항목 '+o.nl+'개 표시':'')+'</span>'+(o.k&&canSend(F,o.k)?'<button class="ghost small" data-send="'+esc(o.k)+'">Raw data 계산으로 →</button>':'')+'<button class="small" data-dl="'+esc(o.file)+'">내려받기</button></div>').join("")+'</div>';
@@ -2513,7 +2520,14 @@ $("#cvDir").onclick=async()=>{
 $("#cvClear").onclick=()=>{ FILES=[]; render(); };
 async function addFiles(list){
   let bad=0;
-  for(const f of list){ try{ const t=decode(await f.arrayBuffer()); const F=analyze(f.name,t); if(F.kind==="empty") bad++; if(F.kind==="rec") F.sel.forEach(k=>autoLabel(F,k)); FILES.push(F); }catch(e){ bad++; FILES.push({name:f.name,kind:"empty"}); } }
+  for(const f of list){ try{
+      const u=new Uint8Array(await f.arrayBuffer()), text=()=>decode(u), xs=await JDExcel.read(u,{unzip:xlUnzip,text,excel:/\.xl\w+$/i.test(f.name)});
+      const add=F=>{ if(F.kind==="empty") bad++; if(F.kind==="rec") F.sel.forEach(k=>autoLabel(F,k)); FILES.push(F); };
+      if(!xs){ add(analyze(f.name,text())); continue; }
+      const {list:T,skipped}=JDExcel.tables(xs,f.name); if(!T.length){ add({name:f.name,kind:"empty",why:"엑셀 파일에서 표를 찾지 못했습니다."}); continue; }
+      T.forEach((t,i)=>{ const F=analyze(T.length>1?base(f.name)+"_"+t.name.replace(/\./g,"_")+".xlsx":f.name,null,t);
+        F.xl={note:[xs.length>1?"시트: "+t.name:"",t.extra?"일시가 없는 "+t.extra+"줄 제외":"",i===0&&skipped.length?"일시가 없는 시트 제외: "+skipped.join(", "):""].filter(Boolean).join(" · ")}; add(F); });
+    }catch(e){ bad++; FILES.push({name:f.name,kind:"empty",why:e instanceof JDExcel.ReadError?e.message:""}); } }
   render(); if(bad) toast(bad+"개 파일은 읽지 못했습니다.");
 }
 const drop=$("#cvDrop");
