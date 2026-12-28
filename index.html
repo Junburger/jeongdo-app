@@ -72,6 +72,10 @@ input.err{border-color:var(--bad);background:#fffafa}
 .facsug .fl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:13px 14px;cursor:pointer}
 .facsug .fl button:last-child{border-bottom:0}.facsug .fl button:active{background:#eef1f4}
 .facsug .fl b{display:block;font-size:15.5px;margin-bottom:3px}.facsug small{display:block;color:var(--sub);font-size:12.5px;line-height:1.45}.facsug .none{padding:13px 14px;color:var(--sub);font-size:13px}
+.apprrow{display:flex;gap:8px}.apprrow input{flex:1;min-width:0}
+.apprrow button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.facsug .gh{padding:7px 14px;background:#f4f6f8;font-size:12.5px;font-weight:700;color:var(--sub);border-bottom:1px solid var(--line)}
+.facsug .fl button.cur{background:var(--ok-soft)}.facsug .fl b .mini{margin-left:6px;vertical-align:1px}.facsug .fl b .mini.w{background:var(--warn-soft);color:#7a4300}
 .facpick{border:1.5px solid var(--ink);border-radius:12px;padding:12px;margin:2px 0 12px}
 .facpick h3{margin:0 0 4px;font-size:15px}.facpick .grp{font-weight:700;font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .facdev{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px}
@@ -322,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.12.2</span>
+    <span class="tag">v0.13.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -960,7 +964,20 @@ function resultBlock(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); const a
     rawChips(i,d.raw)+(calcOffer[i]&&!rawHas(d.raw)?'<button class="btn ghost" style="width:100%;margin-bottom:8px;font-size:13px" data-pullcalc>계산 탭 값 불러오기 ('+esc(calcWhen(calcOffer[i]))+')</button>':'')+
     '<div class="seg small" data-resseg><button data-r="적합" class="okc'+(d.result==="적합"?' on':'')+'"'+(auto?' disabled':'')+'>적합</button><button data-r="부적합" class="badc'+(d.result==="부적합"?' on':'')+'"'+(auto?' disabled':'')+'>부적합</button></div>'+
     '<div class="hint">'+(auto?'Raw data 계산 결과로 판정했습니다.':'Raw data를 모두 입력하면 자동으로 판정합니다. 지금은 직접 선택하세요.')+'</div></div>'; }
-function apprList(i){ return APPR.filter(a=>a.item===i&&a.status!=="만료").map(a=>'<option value="'+esc(a.no)+'">'+esc(a.model+" · "+(a.maker||a.vendor))+'</option>').join(""); }
+/* 형식승인번호 목록: ① 이 사업장에서 쓴 번호 ② 지난 검사(실적 DB·지난 기록)에서 쓴 번호, 많이 쓴 순 ③ 형식승인 현황의 나머지(만료는 뒤로) */
+function apprChoices(i){
+  const map=new Map(), fk=facKey(form.fac);
+  const get=no=>{ const k=akey(no); if(!k) return null; let o=map.get(k);
+    if(!o){ const a=APPR_BY_KEY[k]; o={k,no:a?a.no:String(no).trim(),model:a?a.model:"",maker:a?(a.maker||a.vendor):"",a,devs:new Set(),here:false}; map.set(k,o); } return o; };
+  const use=(no,sn,fac,model,maker)=>{ const o=get(no); if(!o) return; o.devs.add(normSN(sn)||"?"+o.devs.size); if(fk&&facKey(fac)===fk) o.here=true; o.model=o.model||model||""; o.maker=o.maker||maker||""; };
+  DEVICES.forEach(d=>{ if(d.item===i) use(d.appr,d.sn,d.fac,d.model,d.maker); });
+  records.forEach(r=>{ const d=r.id!==editingId&&(r.items||[]).includes(i)&&(r.dev||{})[i]; if(d) use(d.appr,d.no,r.fac); });
+  APPR.forEach(a=>{ if(a.item===i) get(a.no); });
+  const old=o=>o.a&&o.a.status==="만료"?1:0;
+  return [...map.values()].map(o=>Object.assign(o,{g:o.here?0:o.devs.size?1:2,hay:(o.no+" "+o.model+" "+o.maker).toLowerCase().replace(/\s/g,"")}))
+    .sort((a,b)=>a.g-b.g||(a.g===2?old(a)-old(b)||String(b.a.date).localeCompare(String(a.a.date)):b.devs.size-a.devs.size));
+}
+function apprMatch(o,q){ return q.trim().toLowerCase().split(/\s+/).every(t=>{ const k=akey(t).toLowerCase(), n=normSN(t); return o.hay.includes(t)||(k&&o.k.toLowerCase().includes(k))||(n.length>=4&&normSN(o.k).includes(n)); }); }
 function renderItemCards(){
   const box=$("#itemCards");
   if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div>'; return; }
@@ -969,7 +986,7 @@ function renderItemCards(){
     return '<div class="itemcard" data-card="'+esc(i)+'"><div class="ih"><span class="badge '+form.cat+'">'+esc(i)+'</span>'+(d.devIdx!=null||d.src?'<span class="mini">'+(d.src==="app"?"지난 기록에서 불러옴":"실적 DB에서 불러옴")+'</span>':'')+'</div>'+
       '<div data-chkbox>'+chkHtml(d.chk,true)+'</div>'+
       '<label class="f"><span>기기번호(제조번호) <b class="req">*</b> — 입력하면 실적 DB에서 찾습니다</span><input type="text" data-k="no" value="'+esc(d.no)+'" placeholder="제조번호 또는 시설명 일부" autocomplete="off"><div class="sug hidden"></div></label>'+
-      '<label class="f"><span>형식승인번호 <b class="req">*</b></span><input type="text" data-k="appr" list="dl-'+esc(i)+'" value="'+esc(d.appr)+'" placeholder="예: 제WTMS-TOC-2021-2호" autocomplete="off"><datalist id="dl-'+esc(i)+'">'+apprList(i)+'</datalist></label>'+
+      '<label class="f"><span>형식승인번호 <b class="req">*</b></span><div class="apprrow"><input type="text" data-k="appr" value="'+esc(d.appr)+'" placeholder="번호·모델·제작사로 검색" autocomplete="off"><button type="button" data-apprbtn>목록 ▾</button></div></label><div class="facsug hidden" data-apprsug></div>'+
       '<div data-ai>'+apprInfoHtml(d.appr,i)+'</div>'+resultBlock(i)+
       '<div class="row2"><label class="f"><span>검사 차수</span><select data-k="round"><option value="1"'+(+d.round===1?' selected':'')+'>1차 (최초)</option><option value="2"'+(+d.round===2?' selected':'')+'>2차</option><option value="3"'+(+d.round>=3?' selected':'')+'>3차 이상</option></select></label>'+
       '<label class="f"><span>종전 유효기간</span><input type="date" data-k="prevV" value="'+esc(d.prevV)+'"'+(+d.round===1?' disabled':'')+'></label></div>'+
@@ -996,7 +1013,24 @@ function wireCard(card,i){
   };
   no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),300);
   const ap=card.querySelector('[data-k=appr]');
-  ap.oninput=()=>{ d.appr=ap.value; ap.classList.remove("err"); card.querySelector("[data-ai]").innerHTML=apprInfoHtml(ap.value,i); };
+  const as=card.querySelector("[data-apprsug]"), GH=["이 사업장에서 쓴 번호","지난 검사에서 쓴 번호 (많이 쓴 순)","형식승인 현황의 다른 번호"];
+  const setAppr=()=>{ d.appr=ap.value; ap.classList.remove("err"); card.querySelector("[data-ai]").innerHTML=apprInfoHtml(ap.value,i); };
+  const closeAppr=()=>as.classList.add("hidden");
+  const openAppr=typing=>{ const all=apprChoices(i), cur=akey(ap.value);
+    // 이미 완성된 번호가 들어 있으면 다른 번호로 바꿀 수 있게 전체를 보여준다
+    const q=!typing&&all.some(o=>o.k===cur)?"":ap.value, hits=q.trim()?all.filter(o=>apprMatch(o,q)):all;
+    let g=-1;
+    as.innerHTML='<div class="fh"><span>'+esc(i)+' 형식승인번호 <b style="color:var(--ink)">'+hits.length+'건</b></span><button type="button" data-close>닫기 ✕</button></div><div class="fl">'+(hits.length?hits.map(o=>{
+      const h=o.g!==g?'<div class="gh">'+GH[g=o.g]+'</div>':'';
+      const tag=o.a?(o.a.status==="만료"?'<span class="mini w">형식승인 만료</span>':''):SPECIAL_APPR[o.k]?'<span class="mini">임시 승인</span>':'<span class="mini w">현황에 없음</span>';
+      return h+'<button type="button" data-no="'+esc(o.no)+'"'+(o.k===cur?' class="cur"':'')+'><b>'+esc(o.no)+tag+'</b><small>'+esc([o.model,o.maker].filter(Boolean).join(" · ")||"모델 정보 없음")+(o.devs.size?' · 지난 검사 '+o.devs.size+'대':'')+'</small></button>'; }).join(""):'<div class="none">맞는 번호가 없습니다. 입력한 번호 그대로 둡니다.</div>')+'</div>';
+    as.classList.remove("hidden");
+    as.querySelector("[data-close]").onclick=closeAppr;
+    as.querySelectorAll("button[data-no]").forEach(b=>b.onclick=()=>{ ap.value=b.dataset.no; setAppr(); closeAppr(); scheduleDraft(); }); };
+  ap.oninput=()=>{ setAppr(); openAppr(true); };
+  ap.onfocus=()=>{ if(as.classList.contains("hidden")) openAppr(false); };
+  ap.onkeydown=e=>{ if(as.classList.contains("hidden")) return; if(e.key==="Tab") closeAppr(); if(e.key==="Escape"){ e.stopPropagation(); closeAppr(); } };
+  card.querySelector("[data-apprbtn]").onclick=e=>{ e.preventDefault(); as.classList.contains("hidden")?openAppr(false):closeAppr(); };
   const rd=card.querySelector('[data-k=round]'), pv=card.querySelector('[data-k=prevV]'), vv=card.querySelector('[data-k=valid]');
   rd.onchange=()=>{ d.round=+rd.value; pv.disabled=d.round===1; refreshCalc(card,i); };
   pv.oninput=()=>{ d.prevV=pv.value; refreshCalc(card,i); };
@@ -1007,6 +1041,8 @@ function wireCard(card,i){
   card.querySelector("[data-raw]").onclick=e=>{ e.preventDefault(); openCalc(i,d.raw,raw=>{ d.raw=raw; renderItemCards(); },"form"); };
   const pc=card.querySelector("[data-pullcalc]"); if(pc) pc.onclick=e=>{ e.preventDefault(); d.raw=JSON.parse(JSON.stringify(calcOffer[i])); delete calcOffer[i]; renderItemCards(); toast(i+" 계산 탭 값을 불러왔습니다."); };
 }
+// 형식승인번호 목록은 바깥을 누르면 닫는다
+document.addEventListener("click",e=>{ document.querySelectorAll("[data-apprsug]:not(.hidden)").forEach(p=>{ const l=p.previousElementSibling; if(!p.contains(e.target)&&!l.contains(e.target)) p.classList.add("hidden"); }); });
 $("#catSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c; if(form.cat===c) return;
   if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ form.cat=c; form.items=[]; form.dev={}; renderForm(); });
   else { form.cat=c; renderForm(); } };
