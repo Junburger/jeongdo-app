@@ -322,7 +322,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.12.0</span>
+    <span class="tag">v0.12.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -2526,7 +2526,7 @@ async function addFiles(list){
       if(!xs){ add(analyze(f.name,text())); continue; }
       const {list:T,skipped}=JDExcel.tables(xs,f.name); if(!T.length){ add({name:f.name,kind:"empty",why:"엑셀 파일에서 표를 찾지 못했습니다."}); continue; }
       T.forEach((t,i)=>{ const F=analyze(T.length>1?base(f.name)+"_"+t.name.replace(/\./g,"_")+".xlsx":f.name,null,t);
-        F.xl={note:[xs.length>1?"시트: "+t.name:"",t.extra?"일시가 없는 "+t.extra+"줄 제외":"",i===0&&skipped.length?"일시가 없는 시트 제외: "+skipped.join(", "):""].filter(Boolean).join(" · ")}; add(F); });
+        F.xl={note:[xs.length>1||t.part?(t.part?"":"시트: ")+t.name:"",t.extra?"일시가 없는 "+t.extra+"줄 제외":"",i===0&&skipped.length?"일시가 없는 시트 제외: "+skipped.join(", "):""].filter(Boolean).join(" · ")}; add(F); });
     }catch(e){ bad++; FILES.push({name:f.name,kind:"empty",why:e instanceof JDExcel.ReadError?e.message:""}); } }
   render(); if(bad) toast(bad+"개 파일은 읽지 못했습니다.");
 }

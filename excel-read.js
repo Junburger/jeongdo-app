@@ -124,7 +124,8 @@ function readText(t){
       for(const c of kids(r,"Cell")){ const y=c.getAttributeNS(NS,"Index"); ci=y?+y-1:ci+1; const d=kids(c,"Data")[0]; if(d){ const s=d.textContent, ty=d.getAttributeNS(NS,"Type"); row[ci]=ty==="DateTime"?s.replace("T"," ").replace(/\.\d+$/,"").replace(/^1899-12-3[01] /,""):ty==="Number"?numText(+s):s; } ci+=+c.getAttributeNS(NS,"MergeAcross")||0; } }
       return {name:w.getAttributeNS(NS,"Name")||"Sheet",rows}; }); }
   if(/<table[\s>]/i.test(t)){ const D=new DOMParser().parseFromString(t,"text/html");
-    return [...D.querySelectorAll("table")].filter(x=>!x.querySelector("table")).map((x,i)=>({name:"표"+(i+1),rows:[...x.rows].map(r=>{ const a=[]; for(const c of r.cells){ a.push(c.textContent.replace(/\s+/g," ").trim()); for(let k=1;k<Math.min(c.colSpan,200);k++) a.push(""); } return a; })})); }
+    return [...D.querySelectorAll("table")].filter(x=>!x.querySelector("table")).map((x,i)=>({name:"표"+(i+1),rows:(()=>{ const G=[...x.rows].map(()=>[]); [...x.rows].forEach((r,i)=>{ let j=0; for(const c of r.cells){ while(G[i][j]!=null) j++; const cs=Math.min(c.colSpan,200), rs=Math.min(c.rowSpan,G.length-i);
+        for(let q=0;q<rs;q++) for(let k=0;k<cs;k++) G[i+q][j+k]=q||k?"":c.textContent.replace(/\s+/g," ").trim(); j+=cs; } }); return G; })()})); }
   return null; }
 
 // 파일 내용으로 종류를 가림. 엑셀이 아니면 null (→ CSV로 읽음)
@@ -155,6 +156,7 @@ function dateText(s){ if(!s||RE_FULL.test(s)||RE_DAY.test(s)||RE_N.test(s)) retu
 // 날짜 서식 없이 숫자로 들어 있는 일시: 202612011505 / 46357.628
 function rawDate(s){ const m=/^(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/.exec(s); if(m) return +m[2]>=1&&m[2]<=12&&+m[3]>=1&&m[3]<=31&&m[4]<=24&&m[5]<60?m[1]+"-"+m[2]+"-"+m[3]+" "+m[4]+":"+m[5]+(m[6]?":"+m[6]:""):null;
   return RE_N.test(s)&&+s>=36526&&+s<73051?serialText(+s,{d:1,t:1,s:0}):null; }
+const RE_NOTVAL=/기준|상태|상한|하한|플래그|limit|status|flag/i;
 const RE_UNIT=/^[(\[]?\s*(mg\/L|㎎\/L|NTU|ppm|m?V|mA|℃|°C|%|[μµu]?S\/cm|㎥\/?[a-z]*|m3\/?[a-z]*)\s*[)\]]?$/i; // 머리글 아래 단위 줄
 const RE_TH=/일시|시각|시간|날짜|일자|date|time/i;
 
@@ -184,17 +186,26 @@ function table(sheet,fname){
   // 2) 일시, T-N, T-P … (항목마다 한 열)
   const cols=[]; for(let j=0;j<w;j++){ if(j===dc) continue; let num=0, fill=0; for(const r of body){ const c=r[j]; if(!c) continue; fill++; if(RE_N.test(c)) num++; } if(!fill) continue;
     const hs=up.map(r=>r[j]||"").filter(Boolean), isN=num>=fill/2; cols.push({j,isN,item:isN?hs.map(itemOf).find(Boolean)||null:null,name:hs.find(h=>!RE_UNIT.test(h))||"열"+(j+1)}); }
+  // 항목 이름 한 칸 아래에 기준치·측정치·상태정보가 나뉜 표 (수질TMS 측정자료조회): 측정치 열만 그 항목으로
+  up.forEach((row,k)=>{ if(!k) return; for(let j=0;j<w;j++){ const it=itemOf(row[j]); if(!it) continue; let e=j+1; while(e<w&&!row[e]) e++;
+      const G=cols.filter(c=>c.j>=j&&c.j<e), sub=c=>up[k-1][c.j]||""; if(G.length<2||!G.some(c=>sub(c)&&!RE_UNIT.test(sub(c)))) continue;
+      const ok=G.filter(c=>c.isN&&!RE_NOTVAL.test(sub(c))), v=ok.find(c=>/측정|농도|값|value|data/i.test(sub(c)))||ok[0];
+      for(const c of G){ c.item=c===v?it:null; c.name=it+" "+(sub(c)||c.j+1); } } });
   const nums=cols.filter(c=>c.isN); if(where&&!nums.some(c=>c.item)&&(nums.length===1||nums.length&&/값|측정|농도|value|data/i.test(nums[0].name))) nums[0].item=where;
   if(nums.some(c=>c.item&&!["수온","전기전도도"].includes(c.item)&&(slow||!["pH","DO"].includes(c.item)))){ // 초 단위로 적는 휴대용 pH·DO 측정기 자료는 표 그대로
     const used=new Map(); for(const c of cols){ const n=c.item||c.name, k=(used.get(n)||0)+1; used.set(n,k); c.key=k>1?n+"("+k+")":n; }
-    return {kind:"rec",dated:true,extra,rows:body.map(r=>{ const a=[r[dc]]; for(const c of cols) a.push(c.key,r[c.j]||""); return a; })}; }
+    // 방류구가 여럿 섞인 표는 방류구별로 나눔
+    const oc=cols.find(c=>/^(방류구|배출구)/.test(c.name)), outs=oc?[...new Set(body.map(r=>r[oc.j]||""))]:[], use=cols.filter(c=>c!==oc);
+    const mk=B=>B.map(r=>{ const a=[r[dc]]; for(const c of use) a.push(c.key,r[c.j]||""); return a; });
+    if(outs.length>1&&outs.length<=20) return outs.map((o,i)=>({kind:"rec",dated:true,extra:i?0:extra,part:/^\d+$/.test(o)?o+"방류구":o||"방류구 없음",rows:mk(body.filter(r=>(r[oc.j]||"")===o))}));
+    return {kind:"rec",dated:true,extra,rows:mk(body)}; }
   // 3) 그 밖의 표
   const head=up[0]?up[0].map((c,j)=>c||(up[1]&&up[1][j])||""):null;
   return {kind:"tab",dated:true,extra,rows:head?[head,...body]:body}; }
 
 // → {list:[{name(시트),kind,rows}], skipped:[시트 이름]}
 function tables(sheets,fname){
-  const vis=sheets.filter(s=>!s.hidden), T=(vis.length?vis:sheets).map(s=>({name:s.name,...table(s,fname)})).filter(t=>t.kind);
+  const vis=sheets.filter(s=>!s.hidden), T=(vis.length?vis:sheets).flatMap(s=>[table(s,fname)].flat().filter(Boolean).map(t=>({...t,name:t.part?(sheets.length>1?s.name+" ":"")+t.part:s.name})));
   const list=T.some(t=>t.dated)?T.filter(t=>t.dated):T;
   // 항목마다 시트가 나뉜 파일(TN 시트, TP 시트 …)은 한 자료로 합침. 같은 항목이 겹치면 시트별로 둠
   const rec=list.filter(t=>t.kind==="rec"), seen=new Set(); let clash=rec.length<2;
