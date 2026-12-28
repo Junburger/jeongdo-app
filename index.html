@@ -326,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.14.1</span>
+    <span class="tag">v0.15.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -1189,7 +1189,7 @@ function stamp(file,when,gps,tgt){
 function photoProgress(i){
   const need=catsFor(i); const got=need.filter(c=>form.photos.some(p=>p.item===i&&p.cat===c[0]&&!p.busy));
   return {need:need.length,got:got.length,missing:need.filter(c=>!got.includes(c)).map(c=>c[1])}; }
-function thumbHtml(p,del){ return p.busy?'<div class="ph busy">처리 중…</div>':'<div class="ph" data-pid="'+p.id+'"><img src="'+p.data+'" alt="">'+(del?'<button class="x" data-del="'+p.id+'">×</button>':'')+'</div>'; }
+function thumbHtml(p,del){ return p.busy?'<div class="ph busy">처리 중…</div>':'<div class="ph" data-pid="'+p.id+'">'+(p.data?'<img src="'+p.data+'" alt="">':'<small>사진 없음</small>')+(del?'<button class="x" data-del="'+p.id+'">×</button>':'')+'</div>'; }
 function renderPhotos(){
   const box=$("#photoList"); if(!box) return;
   if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목별 사진 목록이 생깁니다.</div>'; return; }
@@ -1208,7 +1208,9 @@ function renderPhotos(){
       sl.querySelectorAll("[data-shoot]").forEach(b=>b.onclick=()=>shoot(i,k,b.dataset.shoot==="1")); }); });
   box.querySelectorAll(".ph[data-pid]").forEach(el=>el.onclick=e=>{ if(e.target.dataset.del){ e.stopPropagation(); form.photos=form.photos.filter(p=>p.id!==e.target.dataset.del); renderPhotos(); return; } viewPhoto(form.photos.find(x=>x.id===el.dataset.pid)); });
 }
-function viewPhoto(p){ $("#vImg").src=p.data; const src={device:"촬영 시각",exif:"사진 원본(EXIF) 시각",file:"파일 수정 시각"}[p.timeSrc]||"";
+function viewPhoto(p){ if(!p||!p.data){ toast("이 기기에 사진 파일이 없습니다. 사진을 읽은 기기에서 동기화해 주세요."); return; }
+  if(p.cells){ $("#vImg").src=p.data; $("#vCap").textContent="판독한 사진"+(p.at?" · 사진 파일 시각 "+fmtDT(new Date(p.at)):"")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); return; }
+  $("#vImg").src=p.data; const src={device:"촬영 시각",exif:"사진 원본(EXIF) 시각",file:"파일 수정 시각"}[p.timeSrc]||"";
   $("#vCap").textContent=(p.item?p.item+(p.cat?" · "+CAT_NAME[p.cat]:"")+" — ":"")+src+" 기준 · "+(p.gps?(p.gps.src==="device"?"기기 GPS":"사진 EXIF GPS"):"위치 정보 없음")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); }
 $("#vClose").onclick=()=>$("#viewer").classList.remove("on");
 $("#viewer").onclick=e=>{ if(e.target.id==="viewer") $("#viewer").classList.remove("on"); };
@@ -1254,11 +1256,12 @@ $("#btnNew").onclick=async()=>{ const d=await store.get("draft");
 
 /* ---------- 상세 ---------- */
 function detailPhotos(r){
-  let h=r.items.map(i=>{ const cs=catsFor(i); const got=cs.filter(([k])=>r.photos.some(p=>p.item===i&&p.cat===k)).length;
+  let h=r.items.map(i=>{ const cs=catsFor(i), sh=shotsOf((r.dev[i]||{}).raw); const got=cs.filter(([k])=>r.photos.some(p=>p.item===i&&p.cat===k)).length;
     const rows=cs.map(([k,nm])=>{ const ps=r.photos.filter(p=>p.item===i&&p.cat===k);
       return '<div class="pslot'+(ps.length?' done':'')+'"><div class="top"><div class="nm"><b>'+nm+'</b><small'+(ps.length?'>촬영 완료 ('+ps.length+'장)':' style="color:var(--bad)">미촬영')+'</small></div></div>'+
         (ps.length?'<div class="thumbs">'+ps.map(p=>thumbHtml(p,false)).join("")+'</div>':'')+'</div>'; }).join("");
-    return '<div class="pgroup"><div class="pgh"><span class="badge '+r.cat+'">'+esc(i)+'</span><span class="cnt" style="color:'+(got===cs.length?'var(--ok)':'var(--warn)')+'">'+got+' / '+cs.length+'</span></div>'+rows+'</div>'; }).join("");
+    return '<div class="pgroup"><div class="pgh"><span class="badge '+r.cat+'">'+esc(i)+'</span><span class="cnt" style="color:'+(got===cs.length?'var(--ok)':'var(--warn)')+'">'+got+' / '+cs.length+'</span></div>'+rows+
+      (sh.length?'<div class="pslot done"><div class="top"><div class="nm"><b>판독한 사진</b><small>Raw data를 읽은 화면 ('+sh.length+'장)</small></div></div><div class="thumbs">'+sh.map(p=>thumbHtml(p,false)).join("")+'</div></div>':'')+'</div>'; }).join("");
   const loose=r.photos.filter(p=>!p.item); if(loose.length) h+='<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,false)).join("")+'</div></div></div>';
   return h; }
 function openDetail(id){
@@ -1271,10 +1274,10 @@ function openDetail(id){
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
     '<section class="card"><h2>Raw data 계산시트 · 기록시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 계산시트와 기록시트가 함께 만들어집니다. 기록시트에는 접수번호·검사일자·검사장소와 값을 모두 넣은 시험의 진행여부(○)를 채우고, 검사자·구조확인·표시사항은 비워 둡니다.</div><div id="dBook"></div></section>'+
     '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
-    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
+    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에, Raw data를 읽은 화면 사진은 <b>07.신호기록계 파일/항목별</b>로 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
     '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 검사 폴더 만들기</button><div class="hint" id="dDriveInfo"></div></section>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
-  el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.find(x=>x.id===p.dataset.pid)));
+  el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.concat(shotsOf(r)).find(x=>x.id===p.dataset.pid)));
   $("#dEdit").onclick=()=>openForm(r);
   dfBind(r); renderBookInfo(r);
   el.querySelectorAll("[data-viewraw]").forEach(b=>b.onclick=()=>{ const i=b.dataset.viewraw; openCalc(i,r.dev[i].raw,null,"view"); });
@@ -1307,11 +1310,19 @@ $("#btnCalcReset").onclick=()=>confirmBox("입력한 값을 모두 지울까요?
 /* ---------- Raw data 계산 탭·CSV 값 → 검사 기록에 반영 ---------- */
 // 계산 탭 값마다 고유 번호(cid)가 있고, 기록에 넣으면 cid도 같이 복사됨. 같은 cid를 가진 기록 = 이미 연결된 기록
 const rawHas=raw=>!!raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""));
+// 사진으로 읽은 값의 원본 사진: raw.shots=[{id,name,at,data,cells:["시험.칸"…]}]. 값과 함께 계산 탭 → 작성 중 기록 → 저장된 기록으로 옮겨 다님
+const shotsOf=v=>v?[v,v.calc&&v.calc.raw,...Object.values((v.form||v).dev||{}).map(d=>d&&d.raw)].flatMap(x=>x&&Array.isArray(x.shots)?x.shots:[]):[];
+const noShotData=v=>JSON.parse(JSON.stringify(v,(k,x)=>k==="shots"&&Array.isArray(x)?x.map(p=>Object.assign({},p,{data:undefined})):x));
+// 새로 읽은 사진을 더함. 같은 사진은 합치고, 모든 칸이 다른 사진 값으로 바뀐 예전 사진은 뺌
+function addShots(raw,list){ const now=new Set(list.flatMap(p=>p.cells)), out=(raw.shots||[]).map(p=>Object.assign({},p,{cells:(p.cells||[]).filter(c=>!now.has(c))}));
+  for(const p of list){ const o=out.find(x=>x.data===p.data); if(o) o.cells=o.cells.concat(p.cells); else out.push(Object.assign({id:uid()},p)); }
+  raw.shots=out.filter(p=>p.cells.length); }
 const rawFlat=raw=>{ const o={}; if(!raw) return o;
   const put=(k,x)=>{ x=String(x==null?"":x).trim(); if(x!=="") o[k]=x; };
   for(const k of ["range","cr","E","cr20","cr30"]) put(k,raw[k]);
   for(const t in raw.v||{}) for(const f in raw.v[t]||{}) put("v."+t+"."+f,raw.v[t][f]);
   for(const t in raw.skip||{}) if(raw.skip[t]) o["skip."+t]="1";
+  for(const p of raw.shots||[]) o["shot."+p.id]="1";
   return o; };
 const rawSame=(a,b)=>{ const x=rawFlat(a), y=rawFlat(b), k=Object.keys(x); return k.length===Object.keys(y).length&&k.every(i=>x[i]===y[i]); };
 // 이미 적어 둔 값이 바뀌거나 없어지는지 (빈칸을 채우기만 하면 false)
@@ -1398,7 +1409,8 @@ function renderCalc(){
     (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"'+ro+'></div>':'')+
     (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"'+ro+'></div>').join(""):'')+
     '</div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
-  if(mode!=="view"&&window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><div class="hint" style="margin:0 0 10px">화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어가고, 사진은 이 기기 밖으로 나가지 않습니다.</div><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button></section>';
+  if(mode!=="view"&&window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><div class="hint" style="margin:0 0 10px">화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어갑니다. 판독은 이 기기 안에서만 하고, 값을 넣은 사진은 검사 기록에 함께 저장됩니다.</div><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button></section>';
+  if((raw.shots||[]).length) h+='<section class="card" id="calcShots"><h2>판독한 사진 ('+raw.shots.length+')</h2><div class="thumbs">'+raw.shots.map(p=>thumbHtml(p,mode!=="view")).join("")+'</div><div class="hint">검사 폴더를 만들면 드라이브의 <b>07.신호기록계 파일/'+esc(dfItemDir(item))+'</b>에 들어갑니다.</div></section>';
   s.tests.forEach((t,ti)=>{ const v=raw.v[t.id]||{};
     h+='<section class="card tcard" data-t="'+t.id+'"><h3><span>'+"①②③④⑤⑥⑦"[ti]+' '+esc(t.name)+'</span><span data-st></span></h3><div class="d">'+esc(t.desc)+'<br>기준: <b>'+esc(t.crit)+'</b></div>'+
       (t.skippable?'<label class="skip"><input type="checkbox" data-skip'+(raw.skip[t.id]?' checked':'')+ro+'> 시약식이라 측정하지 않음</label>':'')+
@@ -1416,6 +1428,9 @@ function renderCalc(){
     const sk=card.querySelector("[data-skip]"); if(sk) sk.onchange=()=>{ calcCtx.raw.skip[tid]=sk.checked; updateCalc(); };
     const bs=card.querySelector("[data-basis]"); if(bs) bs.onchange=()=>{ calcCtx.raw.basis=bs.value; updateCalc(); }; });
   el.oninput=e=>{ if(calcCtx&&calcCtx.mode!=="view"&&e.target.closest("[data-p],[data-f],[data-skip],[data-basis]")) calcCtx.raw.at=Date.now(); };
+  el.querySelectorAll("#calcShots .ph[data-pid]").forEach(b=>b.onclick=e=>{ const L=calcCtx.raw.shots, id=b.dataset.pid;
+    if(!e.target.dataset.del){ viewPhoto(L.find(p=>p.id===id)); return; }
+    confirmBox("이 판독 사진을 뺄까요? 넣은 값은 그대로 남습니다.",()=>{ if(!calcCtx) return; calcCtx.raw.shots=calcCtx.raw.shots.filter(p=>p.id!==id); calcCtx.raw.at=Date.now(); renderCalc(); }); });
   updateCalc(); renderLink();
 }
 // 사진 판독 창(photo-read.js)을 열고, 사람이 확인한 값만 계산 화면에 넣음
@@ -1425,7 +1440,7 @@ function photoRead(){
   window.JDPhoto.open({item:c.item,range:CalcEngine.num(c.raw.range),fields,toast,confirm:confirmBox,
     value:f=>String(((c.raw.v[f.t]||{})[f.k])??"").trim(),
     suggest:S=>window.JDX?window.JDX.suggestFields(c.item,S,c.raw.range,c.raw.cr):{},
-    apply:list=>{ if(calcCtx!==c) return; list.forEach(x=>{ (c.raw.v[x.t]=c.raw.v[x.t]||{})[x.k]=x.v; }); c.raw.at=Date.now(); renderCalc(); toast("사진에서 읽은 값 "+list.length+"개를 넣었습니다."); }});
+    apply:(list,shots)=>{ if(calcCtx!==c) return; addShots(c.raw,shots); list.forEach(x=>{ (c.raw.v[x.t]=c.raw.v[x.t]||{})[x.k]=x.v; }); c.raw.at=Date.now(); renderCalc(); toast("사진에서 읽은 값 "+list.length+"개와 사진 "+shots.length+"장을 넣었습니다."); }});
 }
 let calcMemTimer=null;
 function updateCalc(){
@@ -1629,13 +1644,13 @@ const syDelete=id=>syFetch(GAPI+"/"+encodeURIComponent(id),{method:"DELETE"});
 const syDevName=()=>/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?"휴대폰":"컴퓨터";
 const syTime=t=>{ if(!t) return "시각 모름"; const d=new Date(t); if(isNaN(d)) return "시각 모름"; return ymd(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
 function syHash(o){ const s=JSON.stringify(o); let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+"."+s.length; }
-const syStrip=r=>Object.assign({},r,{photos:(r.photos||[]).map(p=>{ const q=Object.assign({},p); delete q.data; return q; })});
+const syStrip=r=>Object.assign(noShotData(Object.assign({},r,{photos:[]})),{photos:(r.photos||[]).map(p=>{ const q=Object.assign({},p); delete q.data; return q; })});
 // 검사장소의 '마지막 사용 시각'은 고를 때마다 바뀌고, 만든 시각은 기기마다 다를 수 있어('기존 검사') 비교에서 뺌
-const SY_H={rec:r=>syHash(syStrip(r)), site:s=>syHash(Object.assign({},s,{lastAt:0,createdAt:0})), work:v=>syHash(v)};
+const SY_H={rec:r=>syHash(syStrip(r)), site:s=>syHash(Object.assign({},s,{lastAt:0,createdAt:0})), work:v=>syHash(noShotData(v))};
 async function syLocal(){ const rec={}, site={}, work={}, photos={};
-  for(const r of records){ rec[r.id]=r; for(const p of r.photos||[]) if(p.data) photos[p.id]=p.data; }
+  for(const r of records){ rec[r.id]=r; for(const p of (r.photos||[]).concat(shotsOf(r))) if(p.data) photos[p.id]=p.data; }
   for(const s of sites) site[s.id]=s;
-  for(const k of await store.keys()) if(isWorkKey(k)){ const v=await store.rawGet(k); if(v!=null) work[k]=v; }
+  for(const k of await store.keys()) if(isWorkKey(k)){ const v=await store.rawGet(k); if(v!=null){ work[k]=v; for(const p of shotsOf(v)) if(p.data) photos[p.id]=p.data; } }
   return {rec,site,work,photos}; }
 function syHashes(S){ const o={}; for(const k of ["rec","site","work"]){ o[k]={}; for(const id in S[k]) o[k][id]=SY_H[k](S[k][id]); } return o; }
 const syWhen=(kind,v)=>v==null?0:kind==="rec"?(v.updatedAt||v.createdAt||0):kind==="work"?(v.at||0):0;
@@ -1691,11 +1706,16 @@ async function syRun(){
   if(ask.length){ syStep("선택 기다리는 중…"); const ch=await syAsk(ask,R); if(!ch) return {cancel:true}; picks=picks.concat(ch); }
   // 받을 기록의 사진을 먼저 모두 받아 둠 (중간에 실패하면 이 기기는 그대로)
   const need=[]; for(const {it,choice} of picks) if(it.kind==="rec"&&(choice==="remote"||choice==="both")&&it.r) for(const p of it.r.photos||[]) if(!L.photos[p.id]) need.push(p.id);
+  // 판독 사진: 드라이브에 없으면 건너뜀. 예전 버전 앱으로 받아 사진이 빠진 기록도 여기서 채움
+  const heal=[...Object.values(L.rec),...Object.values(L.work)].filter(v=>shotsOf(v).some(p=>!p.data&&(L.photos[p.id]||R.photos[p.id])));
+  for(const v of heal.concat(picks.filter(x=>x.choice!=="local"&&x.it.kind!=="site"&&x.it.r).map(x=>x.it.r))) for(const p of shotsOf(v)) if(!L.photos[p.id]&&R.photos[p.id]) need.push(p.id);
   const got={}; let n=0;
   for(const pid of [...new Set(need)]){ syStep("사진 받는 중 "+(++n)+"/"+new Set(need).size);
     if(!R.photos[pid]) throw new Error("photo"); got[pid]=await syGetText(R.photos[pid]); }
-  const full=r=>Object.assign({},r,{photos:(r.photos||[]).map(p=>Object.assign({},p,{data:L.photos[p.id]||got[p.id]}))});
+  const fill=v=>{ for(const p of shotsOf(v)) if(!p.data){ const d=L.photos[p.id]||got[p.id]; if(d) p.data=d; } return v; };
+  const full=r=>Object.assign({},fill(r),{photos:(r.photos||[]).map(p=>Object.assign({},p,{data:L.photos[p.id]||got[p.id]}))});
   syStep("이 기기에 반영 중…"); let recv=0;
+  for(const v of heal){ fill(v); if(L.rec[v.id]===v) await store.put(v); else await store.rawSet(Object.keys(L.work).find(k=>L.work[k]===v),v); }
   const order={site:0,rec:1,work:2}; picks.sort((a,b)=>order[a.it.kind]-order[b.it.kind]);
   for(const {it,choice} of picks){ if(choice==="local") continue; recv++; const r=it.r;
     if(it.kind==="site"){ if(r){ const old=siteById(it.id); const s=Object.assign({},r,{lastAt:Math.max(r.lastAt||0,old&&old.lastAt||0)}); sites=sites.filter(x=>x.id!==it.id).concat([s]); } else sites=sites.filter(x=>x.id!==it.id); }
@@ -1703,17 +1723,17 @@ async function syRun(){
       if(choice==="both"){ const c=Object.assign(full(r),{id:uid()}); await store.put(c); records.push(c); }
       else if(r){ const c=full(r); await store.put(c); records=records.filter(x=>x.id!==c.id).concat([c]); }
       else { await store.del(it.id); records=records.filter(x=>x.id!==it.id); } }
-    else { if(r!=null) await store.rawSet(it.id,r); else await store.rawDel(it.id); } }
+    else { if(r!=null) await store.rawSet(it.id,fill(r)); else await store.rawDel(it.id); } }
   if(!sites.length) sites=[newSite("기존 검사","",LEGACY_SITE)];
   await saveSites(); if(!siteById(curSite)) await useSite((sites.find(s=>!s.done)||sites[0]).id);
   await adoptRecords(curSite);
   // 이 기기 상태(= 합친 결과)를 드라이브에 올림
   const L2=await syLocal(), pm={}, used=new Set(); let up=0, sent=0;
   for(const k of ["site","rec","work"]){ const a=syHashes(L2)[k], b=syHashes(R)[k]; for(const id of new Set([...Object.keys(a),...Object.keys(b)])) if(a[id]!==b[id]) up++; }
-  const todo=[]; for(const r of records) for(const p of r.photos||[]){ used.add(p.id); if(R.photos[p.id]) pm[p.id]=R.photos[p.id]; else if(L2.photos[p.id]&&!todo.includes(p.id)) todo.push(p.id); }
+  const todo=[]; for(const p of records.flatMap(r=>r.photos||[]).concat([...records,...Object.values(L2.work)].flatMap(shotsOf))){ used.add(p.id); if(R.photos[p.id]) pm[p.id]=R.photos[p.id]; else if(L2.photos[p.id]&&!todo.includes(p.id)) todo.push(p.id); }
   for(const pid of todo){ syStep("사진 올리는 중 "+(++sent)+"/"+todo.length); pm[pid]=await syCreate("p_"+pid+".txt",L2.photos[pid],"text/plain; charset=UTF-8"); }
   syStep("드라이브에 저장 중…");
-  const man=JSON.stringify({type:"jeongdo-sync",ver:1,at:new Date().toISOString(),by:syDevName(),sites,records:records.map(syStrip),work:L2.work,photos:pm});
+  const man=JSON.stringify({type:"jeongdo-sync",ver:1,at:new Date().toISOString(),by:syDevName(),sites,records:records.map(syStrip),work:noShotData(L2.work),photos:pm});
   let fid=f&&f.id; if(fid) await syUpdate(fid,man); else fid=await syCreate(SY_FILE,man,"application/json; charset=UTF-8");
   await store.rawSet("syncBase",Object.assign(syHashes(L2),{fid,at:Date.now()}));
   for(const pid in R.photos) if(!used.has(pid)) try{ await syDelete(R.photos[pid]); }catch(e){} // 더 이상 쓰지 않는 사진 정리
@@ -1804,6 +1824,7 @@ async function dfFiles(r){ const out=[], seen={};
     cs.forEach(([k,nm],ci)=>{ for(const p of r.photos.filter(p=>p.item===it&&p.cat===k&&p.data)) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_"+(ci+1)+"_"+dfSafe(nm),".jpg",syHash(p.data),()=>dfBlob(p.data)); });
     for(const p of r.photos.filter(p=>p.item===it&&p.data&&!cs.some(c=>c[0]===p.cat))) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_기타",".jpg",syHash(p.data),()=>dfBlob(p.data)); }
   for(const p of r.photos.filter(p=>p.data&&(!p.item||!r.items.includes(p.item)))) add(["05.사진 첨부","분류 안 된 사진"],"사진",".jpg",syHash(p.data),()=>dfBlob(p.data));
+  for(const it of r.items) for(const p of shotsOf((r.dev[it]||{}).raw)) if(p.data) add(["07.신호기록계 파일",dfItemDir(it)],dfItemDir(it)+"_판독사진",".jpg",syHash(p.data),()=>dfBlob(p.data));
   if(window.JDX&&window.JDX.recBooks) for(const b of await window.JDX.recBooks(r)) add(["04.raw data 기록지"],b.name.replace(/\.xlsx$/,""),".xlsx",syHash(b.key),()=>b.blob);
   if(window.JDX&&window.JDX.recSheet){ const b=await window.JDX.recSheet(r,recPlace(r)); if(b) add(["04.raw data 기록지"],b.name.replace(/\.xlsx$/,""),".xlsx",syHash(b.key),b.make,true); }
   return out; }
@@ -1820,9 +1841,9 @@ async function dfRun(r,step){
   step("올릴 파일 준비 중…");
   const files=await dfFiles(r), byDir={};
   for(const f of files){ const id=await dirOf(f.dir); (byDir[id]=byDir[id]||[]).push(f); }
-  // 앱이 올린 파일이 있는 폴더(04, 05/항목)는 지금 목록과 비교: 같으면 건너뜀, 바뀌면 덮어씀, 기록에서 지운 사진은 정리
+  // 앱이 올린 파일이 있는 폴더(04, 05/항목, 07/항목)는 지금 목록과 비교: 같으면 건너뜀, 바뀌면 덮어씀, 기록에서 지운 사진은 정리
   const managed=new Set(Object.keys(byDir)); managed.add(dirs["/04.raw data 기록지"]);
-  for(const k in dirs) if(k.startsWith("/05.사진 첨부/")) managed.add(dirs[k]);
+  for(const k in dirs) if(/^\/(05\.사진 첨부|07\.신호기록계 파일)\//.test(k)) managed.add(dirs[k]);
   let up=0, skip=0, del=0, n=0, kept=0;
   for(const did of managed){ const have=(await dfList(dfQs(did)+" in parents and trashed=false and mimeType!='"+DF_DIR+"'")).filter(x=>x.appProperties&&x.appProperties.jdh);
     const want=byDir[did]||[];
@@ -1833,7 +1854,7 @@ async function dfRun(r,step){
     for(const x of have) if(!want.some(f=>f.name===x.name)&&!dfEdited(x)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
   const info={id:top,name,at:Date.now()}; await store.rawSet("drv:"+r.id,info);
   const has=r.items.filter(i=>rawHas((r.dev[i]||{}).raw)); // 계산시트에 들어간 항목
-  return {up,skip,del,kept,sheet:files.some(f=>f.hand),name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
+  return {up,skip,del,kept,shots:files.filter(f=>f.dir[0].startsWith("07.")).length,sheet:files.some(f=>f.hand),name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
 async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info||!b) return;
   const last=await store.rawGet("drv:"+r.id); let t="";
   if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
@@ -1853,7 +1874,7 @@ async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
     (async()=>{ try{ await tokP; const res=await dfRun(r,step);
         toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
           (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다")+
-          (res.kept?". 기록시트는 드라이브에서 직접 고친 내용이 있어 그대로 두었습니다":res.sheet?". 기록시트 엑셀도 넣었습니다":""),6000);
+          (res.kept?". 기록시트는 드라이브에서 직접 고친 내용이 있어 그대로 두었습니다":res.sheet?". 기록시트 엑셀도 넣었습니다":"")+(res.shots?". 판독 사진 "+res.shots+"장은 07.신호기록계 파일에 있습니다":""),6000);
       }catch(err){ const m=String(err&&err.message||err);
         toast(m==="dfscope"?"로그인 창에서 '이 앱으로 만든 구글 드라이브 파일' 권한에 체크해야 합니다.":/access_denied/.test(m)?"접근이 거부됐습니다. 콘솔의 테스트 사용자와 drive.file 범위를 확인하세요.":gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0]);
         console.log("drive folder error",m);
@@ -2417,7 +2438,7 @@ async function exportFile(F){
 // 드라이브 검사 폴더용: 기록에 들어 있는 Raw data로 양식별 계산시트 엑셀을 만듦 (key: 바뀌었는지 비교용)
 async function recBooks(r){ const groups={};
   for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(M&&raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""))) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
-  const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g}}); }
+  const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g:g.map(x=>({item:x.item,raw:Object.assign({},x.raw,{shots:undefined})}))}}); }
   return out; }
 // 기록시트: 접수번호·검사일자·검사장소와 진행여부(값을 모두 넣은 시험 ○, 측정하지 않음으로 표시한 시험 X)를 채움. 수질은 WTMS, 먹는물은 DWMS 양식
 async function recSheet(r,place){

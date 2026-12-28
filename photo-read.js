@@ -48,7 +48,7 @@ function open(o){
     (ready?'':'<div class="note" data-first style="margin-bottom:10px">처음 한 번만 판독 도구('+MB+')를 내려받습니다. 와이파이에서 미리 받아 두면 인터넷이 안 되는 현장에서도 쓸 수 있습니다.</div>')+
     '<div class="photo-actions"><button class="btn dark" data-cam>화면 촬영</button><button class="btn ghost" data-alb>사진 고르기</button></div>'+
     '<input type="file" accept="image/*" capture="environment" class="hidden" data-f1><input type="file" accept="image/*" multiple class="hidden" data-f2>'+
-    '<div class="hint" data-st>숫자가 크고 반듯하게, 반사 없이 찍을수록 잘 읽습니다. 사진은 이 기기 밖으로 나가지 않습니다.</div><div class="prog hidden" data-pg><i></i></div>'+
+    '<div class="hint" data-st>숫자가 크고 반듯하게, 반사 없이 찍을수록 잘 읽습니다. 판독은 이 기기 안에서만 합니다.</div><div class="prog hidden" data-pg><i></i></div>'+
     '<div data-pv class="hidden"><div class="tl"><button data-prev>‹ 이전</button><button data-next>다음 ›</button><button data-zoom>크게 보기</button><button data-all>모든 숫자 보기</button><button data-draw>숫자 직접 지정</button></div><div class="view"><div class="stage"></div></div></div></div>'+
     '<div><h4>1. 넣을 칸</h4><select data-tg></select><h4>2. 사진이나 아래에서 숫자를 누르세요</h4><div data-tbl></div><div class="chips" data-ch></div><h4>3. 사진과 비교해 확인</h4><div data-rows></div></div></div>'+
     '<div class="pf"><button class="btn dark" data-go disabled></button></div></div>';
@@ -77,7 +77,7 @@ function turned(c,t){ const n=document.createElement("canvas"); n.width=c.height
 function readStatus(){ if(!S||!S.reading) return; const n=S.photos.length, i=S.photos.indexOf(S.reading)+1; status((n>1?"사진 "+i+"/"+n+" ":"")+"읽는 중… "+(S.readP?Math.round(S.readP*100)+"%":"")); }
 async function addPhotos(files){
   const me=S; let start=-1;
-  for(const f of files){ let c; try{ c=await readImage(f); }catch(e){ if(S===me) me.o.toast("열 수 없는 사진입니다: "+f.name); continue; } if(S!==me) return; me.photos.push({c,nums:null,name:f.name}); if(start<0) start=me.photos.length-1; }
+  for(const f of files){ let c; try{ c=await readImage(f); }catch(e){ if(S===me) me.o.toast("열 수 없는 사진입니다: "+f.name); continue; } if(S!==me) return; me.photos.push({c,nums:null,name:f.name,at:f.lastModified||Date.now()}); if(start<0) start=me.photos.length-1; }
   if(start>=0) go(start);
 }
 function go(i){ if(i<0||i>=S.photos.length) return; S.cur=i; q("[data-pv]").classList.remove("hidden"); layout(); const p=S.photos[i]; if(p.nums&&!S.reading) status(summary(p)); run(); }
@@ -135,7 +135,7 @@ function targets(){ const s=q("[data-tg]"), has=new Set(S.rows.map(r=>r.f)); let
   for(const f of S.o.fields){ if(f.t!==t){ h+=(t?"</optgroup>":"")+'<optgroup label="'+esc(f.test)+'">'; t=f.t; } const v=S.o.value(f), k=key(f); h+='<option value="'+esc(k)+'">'+esc(f.test+" · "+f.label)+(has.has(k)?" · 고름":v?" · 현재 "+esc(v):"")+'</option>'; }
   s.innerHTML=h+"</optgroup>"; s.value=S.target; }
 function add(p,n,k){ const f=S.o.fields.find(x=>key(x)===k), old=S.rows.findIndex(r=>r.f===k);
-  const row={f:k,label:f.test+" · "+f.label,was:S.o.value(f),val:n.text,read:n.text,p:n.p,nid:n.id,when:n.when,odd:n.odd,chk:n.chk,tfill:n.tfill,off:n.off,img:crop(p,n.box),ok:false};
+  const row={ph:p,f:k,label:f.test+" · "+f.label,was:S.o.value(f),val:n.text,read:n.text,p:n.p,nid:n.id,when:n.when,odd:n.odd,chk:n.chk,tfill:n.tfill,off:n.off,img:crop(p,n.box),ok:false};
   if(old>=0) S.rows[old]=row; else S.rows.push(row); }
 function next(f){ const has=new Set(S.rows.map(r=>r.f)), free=x=>!x.manual&&!S.o.value(x)&&!has.has(key(x)), nx=(f?S.o.fields.slice(S.o.fields.indexOf(f)+1).find(free):null)||S.o.fields.find(free); if(nx) S.target=key(nx); }
 function pick(p,n){ const f=S.o.fields.find(x=>key(x)===S.target); add(p,n,S.target); next(f); targets(); rows(); layout(); }
@@ -153,6 +153,9 @@ function rows(){ const box=q("[data-rows]"); box.innerHTML=S.rows.length?"":'<di
     inp.oninput=()=>{ r.val=inp.value.trim().replace(",","."); r.ok=false; upd(); }; ck.onchange=()=>{ r.ok=ck.checked; upd(); };
     d.querySelector(".r1 button").onclick=()=>{ S.rows=S.rows.filter(x=>x!==r); S.target=r.f; targets(); rows(); layout(); }; box.appendChild(d); upd(); }); foot(); }
 function foot(){ const n=S.rows.filter(r=>r.ok).length, b=q("[data-go]"), all=S.rows.length; b.disabled=!all||n<all; b.textContent=!all?"확인한 값 넣기":n<all?"사진과 같은지 확인하세요 ("+n+"/"+all+")":"확인한 값 "+all+"개 넣기"; }
-function apply(){ if(!S.rows.length||S.rows.some(r=>!r.ok)) return; const list=S.rows.map(r=>{ const f=S.o.fields.find(x=>key(x)===r.f); return {t:f.t,k:f.k,v:r.val}; }), o=S.o; close(); o.apply(list); }
+function apply(){ if(!S.rows.length||S.rows.some(r=>!r.ok)) return; const list=S.rows.map(r=>{ const f=S.o.fields.find(x=>key(x)===r.f); return {t:f.t,k:f.k,v:r.val}; }), o=S.o;
+  // 값을 넣은 사진만 함께 넘긴다 (cells: 이 사진에서 읽은 칸)
+  const shots=[...new Set(S.rows.map(r=>r.ph))].map(p=>({name:p.name,at:p.at,data:p.c.toDataURL("image/jpeg",.85),cells:S.rows.filter(r=>r.ph===p).map(r=>r.f)}));
+  close(); o.apply(list,shots); }
 window.JDPhoto={open};
 })();
