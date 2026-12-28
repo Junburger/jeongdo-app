@@ -326,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.14.0</span>
+    <span class="tag">v0.14.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -1380,7 +1380,7 @@ async function renderBookInfo(r){ const el=$("#dBook"); if(!el) return; const ro
   if($("#dBook")!==el) return;
   const any=r.items.some(i=>rawHas((r.dev[i]||{}).raw));
   el.innerHTML='<table class="it"><tbody>'+rows.join("")+'</tbody></table>'+(any?'<button class="btn ghost" style="width:100%;margin-top:10px" id="dBookGet">계산시트 엑셀 내려받기</button>':'')+
-    (r.cat==="water"?'<button class="btn ghost" style="width:100%;margin-top:8px" id="dSheetGet">기록시트 엑셀 내려받기</button>':'<div class="hint">먹는물 기록시트는 아직 양식이 없어 만들지 않습니다.</div>');
+    '<button class="btn ghost" style="width:100%;margin-top:8px" id="dSheetGet">기록시트 엑셀 내려받기</button>';
   el.querySelectorAll("[data-pull]").forEach(b=>b.onclick=()=>{ const i=b.dataset.pull;
     confirmBox("계산 탭의 "+i+" 값을 '"+recLabel(r)+"' 기록에 넣을까요?",async()=>{ const c=offers[i];
       if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+r.siteId+":calc:"+i,c); }
@@ -2419,14 +2419,15 @@ async function recBooks(r){ const groups={};
   for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(M&&raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""))) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
   const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g}}); }
   return out; }
-// 기록시트: 접수번호·검사일자·검사장소와, 값을 모두 넣은 시험의 진행여부(○)를 채움. 수질 항목이 없으면 null (먹는물은 양식 없음)
+// 기록시트: 접수번호·검사일자·검사장소와 진행여부(값을 모두 넣은 시험 ○, 측정하지 않음으로 표시한 시험 X)를 채움. 수질은 WTMS, 먹는물은 DWMS 양식
 async function recSheet(r,place){
   const RS=window.JDRecordSheet; if(!RS) throw new Error("기록시트 양식을 불러오지 못했습니다");
-  const items=(r.items||[]).filter(i=>RS.items[i]); if(!items.length) return null;
-  const fill=items.map(i=>{ const raw=((r.dev||{})[i]||{}).raw; return {i,done:raw?CalcEngine.evaluate(i,raw).res.filter(x=>x.r).map(x=>x.t.id):[]}; });
+  const items=(r.items||[]).filter(i=>RS.items[i]); if(!items.length) return null; const form=RS.forms[RS.items[items[0]].form];
+  const fill=items.map(i=>{ const raw=((r.dev||{})[i]||{}).raw; const res=raw?CalcEngine.evaluate(i,raw).res:[], skip=res.filter(x=>x.skipped).map(x=>x.t.id);
+    return {i,done:res.filter(x=>x.r).map(x=>x.t.id),...(skip.length?{skip}:{})}; });
   const head={recvNo:r.recvNo||"",date:r.date||"",place:place||""};
   const make=async()=>{
-    const files=await xlUnzip(xlB64(RS.tpl)), get=n=>files.find(f=>f.name===n), td=new TextDecoder(), te=new TextEncoder();
+    const files=await xlUnzip(xlB64(form.tpl)), get=n=>files.find(f=>f.name===n), td=new TextDecoder(), te=new TextEncoder();
     const txt=n=>td.decode(get(n).data), put=(n,t)=>{ get(n).data=te.encode(t); };
     const wb=txt("xl/workbook.xml"), rels=txt("xl/_rels/workbook.xml.rels");
     const sheets=[...wb.matchAll(/<sheet name="([^"]+)" sheetId="\d+" r:id="(rId\d+)"\/>/g)].map(m=>{ const rel=[...rels.matchAll(/<Relationship [^>]*>/g)].map(x=>x[0]).find(x=>x.includes('Id="'+m[2]+'"'));
@@ -2434,12 +2435,13 @@ async function recSheet(r,place){
     for(const f of fill){ const M=RS.items[f.i], p=sheets.find(x=>x.name===M.sheet).path; let x=txt(p);
       for(const k in head) if(head[k]) x=xlSet(x,M.head[k],{text:head[k]});
       for(const t of f.done) if(M.tests[t]) x=xlSet(x,M.tests[t],{text:"○"});
+      for(const t of f.skip||[]) if(M.tests[t]) x=xlSet(x,M.tests[t],{text:"X"});
       put(p,x); }
     const first=RS.items[items[0]].sheet, idx=sheets.findIndex(x=>x.name===first); // 이 기록의 첫 항목 시트가 열리게
     for(const q of sheets){ let x=txt(q.path).replace(/\stabSelected="1"/g,""); if(q.name===first) x=x.replace("<sheetView ",'<sheetView tabSelected="1" '); put(q.path,x); }
     put("xl/workbook.xml",wb.replace(/\sactiveTab="\d+"/,"").replace("<workbookView ",'<workbookView activeTab="'+idx+'" '));
     return xlZip(files); };
-  return {name:RS.name,key:{n:RS.name,ver:1,head,fill},make}; }
+  return {name:form.name,key:{n:form.name,ver:1,head,fill},make}; }
 async function saveSheet(r,place){ try{ const b=await recSheet(r,place); if(b){ save(b.name,await b.make()); toast("기록시트 엑셀을 내려받았습니다."); } }catch(e){ toast("기록시트를 만들지 못했습니다. ("+e.message+")"); } }
 async function saveBooks(r){ try{ const B=await recBooks(r); for(const b of B) save(b.name,b.blob); if(B.length) toast("계산시트 엑셀을 내려받았습니다."); }catch(e){ toast("계산시트를 만들지 못했습니다. ("+e.message+")"); } }
 window.JDX={suggestFields,canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks,recSheet,saveSheet};
