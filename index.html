@@ -326,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.13.0</span>
+    <span class="tag">v0.14.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -628,6 +628,7 @@ return {SPECS,evaluate,fmt,num};
 </script>
 <script src="photo-read.js"></script>
 <script src="excel-read.js"></script>
+<script src="record-sheet.js"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -1268,9 +1269,9 @@ function openDetail(id){
     '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
     r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
-    '<section class="card"><h2>Raw data 계산시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 같은 파일이 만들어집니다.</div><div id="dBook"></div></section>'+
+    '<section class="card"><h2>Raw data 계산시트 · 기록시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 계산시트와 기록시트가 함께 만들어집니다. 기록시트에는 접수번호·검사일자·검사장소와 값을 모두 넣은 시험의 진행여부(○)를 채우고, 검사자·구조확인·표시사항은 비워 둡니다.</div><div id="dBook"></div></section>'+
     '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
-    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 기록지는 <b>04.raw data 기록지</b>에 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
+    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
     '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 검사 폴더 만들기</button><div class="hint" id="dDriveInfo"></div></section>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
   el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.find(x=>x.id===p.dataset.pid)));
@@ -1378,12 +1379,14 @@ async function renderBookInfo(r){ const el=$("#dBook"); if(!el) return; const ro
     rows.push('<tr><td style="white-space:nowrap"><b>'+esc(i)+'</b></td><td>'+t+b+'</td></tr>'); }
   if($("#dBook")!==el) return;
   const any=r.items.some(i=>rawHas((r.dev[i]||{}).raw));
-  el.innerHTML='<table class="it"><tbody>'+rows.join("")+'</tbody></table>'+(any?'<button class="btn ghost" style="width:100%;margin-top:10px" id="dBookGet">계산시트 엑셀 내려받기</button>':'');
+  el.innerHTML='<table class="it"><tbody>'+rows.join("")+'</tbody></table>'+(any?'<button class="btn ghost" style="width:100%;margin-top:10px" id="dBookGet">계산시트 엑셀 내려받기</button>':'')+
+    (r.cat==="water"?'<button class="btn ghost" style="width:100%;margin-top:8px" id="dSheetGet">기록시트 엑셀 내려받기</button>':'<div class="hint">먹는물 기록시트는 아직 양식이 없어 만들지 않습니다.</div>');
   el.querySelectorAll("[data-pull]").forEach(b=>b.onclick=()=>{ const i=b.dataset.pull;
     confirmBox("계산 탭의 "+i+" 값을 '"+recLabel(r)+"' 기록에 넣을까요?",async()=>{ const c=offers[i];
       if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+r.siteId+":calc:"+i,c); }
       if(await setRecRaw(r.id,i,c)){ renderList(); openDetail(r.id); toast(i+" 값을 넣었습니다."); } }); });
-  const g=$("#dBookGet"); if(g) g.onclick=()=>window.JDX.saveBooks(r); }
+  const g=$("#dBookGet"); if(g) g.onclick=()=>window.JDX.saveBooks(r);
+  const sg=$("#dSheetGet"); if(sg) sg.onclick=()=>window.JDX.saveSheet(r,recPlace(r)); }
 
 function renderCalc(){
   const {item,raw,mode}=calcCtx, s=CalcEngine.SPECS[item], ro=mode==="view"?" disabled":"";
@@ -1767,14 +1770,18 @@ async function dfFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.ass
   return r; }
 const dfQs=v=>"'"+String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
 async function dfList(q){ const out=[]; let pt="";
-  do{ const j=await (await dfFetch(GAPI+"?q="+encodeURIComponent(q)+"&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();
+  do{ const j=await (await dfFetch(GAPI+"?q="+encodeURIComponent(q)+"&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties,sha256Checksum)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();
     out.push(...(j.files||[])); pt=j.nextPageToken||""; }while(pt);
   return out; }
 async function dfMkdir(name,parent,props){ const meta={name,mimeType:DF_DIR,parents:[parent]}; if(props) meta.appProperties=props;
   return (await (await dfFetch(GAPI+"?fields=id",{method:"POST",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify(meta)})).json()).id; }
 async function dfFolder(name,parent){ const L=await dfList("name="+dfQs(name)+" and mimeType='"+DF_DIR+"' and "+dfQs(parent)+" in parents and trashed=false");
   return L.length?L[0].id:dfMkdir(name,parent); }
-async function dfPut(id,name,parent,blob,h){ const meta=id?{name,appProperties:{jdh:h}}:{name,parents:[parent],appProperties:{jdh:h}};
+const dfSha=async blob=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
+// 사람이 이어서 적는 파일(기록시트)은 올릴 때 내용 지문(jds)을 남겨, 드라이브에서 고친 뒤에는 덮어쓰거나 지우지 않음
+const dfEdited=x=>!!(x.appProperties&&x.appProperties.jds&&x.sha256Checksum&&x.appProperties.jds!==x.sha256Checksum);
+async function dfPut(id,name,parent,blob,h,hand){ const appProperties={jdh:h}; if(hand) appProperties.jds=await dfSha(blob);
+  const meta=id?{name,appProperties}:{name,parents:[parent],appProperties};
   const b="jd"+uid()+uid();
   const body=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",blob,"\r\n--"+b+"--"]);
   await dfFetch(id?GUP+"/"+encodeURIComponent(id)+"?uploadType=multipart&fields=id":GUP+"?uploadType=multipart&fields=id",{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body}); }
@@ -1786,14 +1793,19 @@ const dfItemDir=i=>dfSafe(String(i).replace(/-/g,"")); // 양식 폴더 이름: 
 function dfName(r){ const s=siteById(r.siteId)||{}; const out=[];
   for(const p of [r.recvNo,s.region,s.id===LEGACY_SITE?"":s.name,r.fac].map(dfSafe)) if(p&&!out.includes(p)) out.push(p);
   return out.join("_")||("정도검사_"+r.date); }
-// 올릴 파일 목록: [{dir:[하위 폴더…], name, h, blob:()=>Blob|Promise<Blob>}]
+// 기록시트의 검사장소 칸: 지역 사업장 시설명
+function recPlace(r){ const s=siteById(r.siteId)||{}, out=[];
+  for(const p of [s.region,s.id===LEGACY_SITE?"":s.name,r.fac].map(x=>String(x||"").trim())) if(p&&!out.includes(p)) out.push(p);
+  return out.join(" "); }
+// 올릴 파일 목록: [{dir:[하위 폴더…], name, h, blob:()=>Blob|Promise<Blob>, hand:사람이 이어서 적는 파일}]
 async function dfFiles(r){ const out=[], seen={};
-  const add=(dir,base,ext,h,blob)=>{ const k=dir.join("/")+"/"+base; seen[k]=(seen[k]||0)+1; out.push({dir,name:base+(seen[k]>1?"_"+seen[k]:"")+ext,h,blob}); };
+  const add=(dir,base,ext,h,blob,hand)=>{ const k=dir.join("/")+"/"+base; seen[k]=(seen[k]||0)+1; out.push({dir,name:base+(seen[k]>1?"_"+seen[k]:"")+ext,h,blob,hand}); };
   for(const it of r.items){ const cs=catsFor(it);
     cs.forEach(([k,nm],ci)=>{ for(const p of r.photos.filter(p=>p.item===it&&p.cat===k&&p.data)) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_"+(ci+1)+"_"+dfSafe(nm),".jpg",syHash(p.data),()=>dfBlob(p.data)); });
     for(const p of r.photos.filter(p=>p.item===it&&p.data&&!cs.some(c=>c[0]===p.cat))) add(["05.사진 첨부",dfItemDir(it)],dfItemDir(it)+"_기타",".jpg",syHash(p.data),()=>dfBlob(p.data)); }
   for(const p of r.photos.filter(p=>p.data&&(!p.item||!r.items.includes(p.item)))) add(["05.사진 첨부","분류 안 된 사진"],"사진",".jpg",syHash(p.data),()=>dfBlob(p.data));
   if(window.JDX&&window.JDX.recBooks) for(const b of await window.JDX.recBooks(r)) add(["04.raw data 기록지"],b.name.replace(/\.xlsx$/,""),".xlsx",syHash(b.key),()=>b.blob);
+  if(window.JDX&&window.JDX.recSheet){ const b=await window.JDX.recSheet(r,recPlace(r)); if(b) add(["04.raw data 기록지"],b.name.replace(/\.xlsx$/,""),".xlsx",syHash(b.key),b.make,true); }
   return out; }
 async function dfRun(r,step){
   step("폴더 확인 중…");
@@ -1811,16 +1823,17 @@ async function dfRun(r,step){
   // 앱이 올린 파일이 있는 폴더(04, 05/항목)는 지금 목록과 비교: 같으면 건너뜀, 바뀌면 덮어씀, 기록에서 지운 사진은 정리
   const managed=new Set(Object.keys(byDir)); managed.add(dirs["/04.raw data 기록지"]);
   for(const k in dirs) if(k.startsWith("/05.사진 첨부/")) managed.add(dirs[k]);
-  let up=0, skip=0, del=0, n=0;
+  let up=0, skip=0, del=0, n=0, kept=0;
   for(const did of managed){ const have=(await dfList(dfQs(did)+" in parents and trashed=false and mimeType!='"+DF_DIR+"'")).filter(x=>x.appProperties&&x.appProperties.jdh);
     const want=byDir[did]||[];
     for(const f of want){ const ex=have.find(x=>x.name===f.name); n++;
       if(ex&&ex.appProperties.jdh===f.h){ skip++; continue; }
-      step("올리는 중 "+n+"/"+files.length); await dfPut(ex&&ex.id,f.name,did,await f.blob(),f.h); up++; }
-    for(const x of have) if(!want.some(f=>f.name===x.name)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
+      if(ex&&f.hand&&dfEdited(ex)){ kept++; continue; }
+      step("올리는 중 "+n+"/"+files.length); await dfPut(ex&&ex.id,f.name,did,await f.blob(),f.h,f.hand); up++; }
+    for(const x of have) if(!want.some(f=>f.name===x.name)&&!dfEdited(x)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
   const info={id:top,name,at:Date.now()}; await store.rawSet("drv:"+r.id,info);
   const has=r.items.filter(i=>rawHas((r.dev[i]||{}).raw)); // 계산시트에 들어간 항목
-  return {up,skip,del,name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
+  return {up,skip,del,kept,sheet:files.some(f=>f.hand),name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
 async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info||!b) return;
   const last=await store.rawGet("drv:"+r.id); let t="";
   if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
@@ -1839,7 +1852,8 @@ async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
     const step=t=>{ const x=$("#dDrive"); if(x&&selKey==="r:"+r.id) x.textContent=t; };
     (async()=>{ try{ await tokP; const res=await dfRun(r,step);
         toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
-          (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다"),5000);
+          (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다")+
+          (res.kept?". 기록시트는 드라이브에서 직접 고친 내용이 있어 그대로 두었습니다":res.sheet?". 기록시트 엑셀도 넣었습니다":""),6000);
       }catch(err){ const m=String(err&&err.message||err);
         toast(m==="dfscope"?"로그인 창에서 '이 앱으로 만든 구글 드라이브 파일' 권한에 체크해야 합니다.":/access_denied/.test(m)?"접근이 거부됐습니다. 콘솔의 테스트 사용자와 drive.file 범위를 확인하세요.":gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0]);
         console.log("drive folder error",m);
@@ -2271,9 +2285,9 @@ async function xlZip(files){
   e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csz,true); e.setUint32(16,off,true);
   return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); }
 const xlCol=ref=>ref.replace(/\d+/g,"").split("").reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0);
-// 셀 값 넣기 (val이 null이면 값 지움). 서식(s)은 그대로
+// 셀 값 넣기 (val이 null이면 값 지움, {text}면 글자). 서식(s)은 그대로
 function xlSet(xml,ref,val){
-  const cell=attrs=>{ const s=(/\ss="\d+"/.exec(attrs||"")||[""])[0]; return val==null?'<c r="'+ref+'"'+s+'/>':'<c r="'+ref+'"'+s+'><v>'+val+'</v></c>'; };
+  const cell=attrs=>{ const s=(/\ss="\d+"/.exec(attrs||"")||[""])[0]; return val==null?'<c r="'+ref+'"'+s+'/>':val.text!=null?'<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+esc(val.text).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"")+'</t></is></c>':'<c r="'+ref+'"'+s+'><v>'+val+'</v></c>'; };
   const m=new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>[\\s\\S]*?</c>)').exec(xml);
   if(m) return xml.slice(0,m.index)+cell(m[1])+xml.slice(m.index+m[0].length);
   if(val==null) return xml;
@@ -2405,8 +2419,30 @@ async function recBooks(r){ const groups={};
   for(const i of r.items||[]){ const raw=((r.dev||{})[i]||{}).raw, M=XL_MAP[i]; if(M&&raw&&Object.values(raw.v||{}).some(o=>Object.values(o||{}).some(x=>String(x==null?"":x).trim()!==""))) (groups[M.tpl]=groups[M.tpl]||[]).push({item:i,raw}); }
   const out=[]; for(const g of Object.values(groups)){ const b=await buildWorkbook(g); out.push({name:b.name,blob:b.blob,key:{n:b.name,ver:2,g}}); }
   return out; }
+// 기록시트: 접수번호·검사일자·검사장소와, 값을 모두 넣은 시험의 진행여부(○)를 채움. 수질 항목이 없으면 null (먹는물은 양식 없음)
+async function recSheet(r,place){
+  const RS=window.JDRecordSheet; if(!RS) throw new Error("기록시트 양식을 불러오지 못했습니다");
+  const items=(r.items||[]).filter(i=>RS.items[i]); if(!items.length) return null;
+  const fill=items.map(i=>{ const raw=((r.dev||{})[i]||{}).raw; return {i,done:raw?CalcEngine.evaluate(i,raw).res.filter(x=>x.r).map(x=>x.t.id):[]}; });
+  const head={recvNo:r.recvNo||"",date:r.date||"",place:place||""};
+  const make=async()=>{
+    const files=await xlUnzip(xlB64(RS.tpl)), get=n=>files.find(f=>f.name===n), td=new TextDecoder(), te=new TextEncoder();
+    const txt=n=>td.decode(get(n).data), put=(n,t)=>{ get(n).data=te.encode(t); };
+    const wb=txt("xl/workbook.xml"), rels=txt("xl/_rels/workbook.xml.rels");
+    const sheets=[...wb.matchAll(/<sheet name="([^"]+)" sheetId="\d+" r:id="(rId\d+)"\/>/g)].map(m=>{ const rel=[...rels.matchAll(/<Relationship [^>]*>/g)].map(x=>x[0]).find(x=>x.includes('Id="'+m[2]+'"'));
+      return {name:m[1],path:"xl/"+/Target="([^"]+)"/.exec(rel)[1].replace(/^\/?xl\//,"")}; });
+    for(const f of fill){ const M=RS.items[f.i], p=sheets.find(x=>x.name===M.sheet).path; let x=txt(p);
+      for(const k in head) if(head[k]) x=xlSet(x,M.head[k],{text:head[k]});
+      for(const t of f.done) if(M.tests[t]) x=xlSet(x,M.tests[t],{text:"○"});
+      put(p,x); }
+    const first=RS.items[items[0]].sheet, idx=sheets.findIndex(x=>x.name===first); // 이 기록의 첫 항목 시트가 열리게
+    for(const q of sheets){ let x=txt(q.path).replace(/\stabSelected="1"/g,""); if(q.name===first) x=x.replace("<sheetView ",'<sheetView tabSelected="1" '); put(q.path,x); }
+    put("xl/workbook.xml",wb.replace(/\sactiveTab="\d+"/,"").replace("<workbookView ",'<workbookView activeTab="'+idx+'" '));
+    return xlZip(files); };
+  return {name:RS.name,key:{n:RS.name,ver:1,head,fill},make}; }
+async function saveSheet(r,place){ try{ const b=await recSheet(r,place); if(b){ save(b.name,await b.make()); toast("기록시트 엑셀을 내려받았습니다."); } }catch(e){ toast("기록시트를 만들지 못했습니다. ("+e.message+")"); } }
 async function saveBooks(r){ try{ const B=await recBooks(r); for(const b of B) save(b.name,b.blob); if(B.length) toast("계산시트 엑셀을 내려받았습니다."); }catch(e){ toast("계산시트를 만들지 못했습니다. ("+e.message+")"); } }
-window.JDX={suggestFields,canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks};
+window.JDX={suggestFields,canExport:item=>!!XL_MAP[item],exportCalc,recBooks,saveBooks,recSheet,saveSheet};
 
 /* ---------- 화면 ---------- */
 let FILES=[];
