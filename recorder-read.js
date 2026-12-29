@@ -84,7 +84,8 @@ function merge(list){
     for(let i=0;i<R.t.length;i++){ if(R.t[i]<=last) continue; if(last>-Infinity&&R.t[i]-last>Math.max(R.ms*3,60000)) gaps.push([last,R.t[i]]); last=R.t[i]; t.push(last); val.forEach((a,j)=>a.push(R.val[j][i])); } }
   // 출력물 머리글: 파일에서 확인되는 것만 채우고 모르는 것은 빈 값
   const a=L[0].head, z=L[L.length-1].head, even=t.every((x,i)=>!i||x-t[i-1]===L[0].ms);
-  const head={files:L.map(R=>R.name),ok:L.every(R=>R.head.ok),tz:a.tz,meas:a.meas,math:a.math,extra:a.extra,start:a.start,stop:z.stop,user0:a.user,user1:z.user,trig:z.trig,even};
+  // 시작요인: 파일 안의 값은 같아도 뷰어 출력물은 한 파일이면 수동, 이어 붙인 파일이면 자동으로 찍힘 (견본 네 벌에서 확인)
+  const head={files:L.map(R=>R.name),ok:L.every(R=>R.head.ok),tz:a.tz,meas:a.meas,math:a.math,extra:a.extra,start:L.length===1&&a.start?"수동":a.start,stop:z.stop,user0:a.user,user1:z.user,trig:z.trig,even};
   return {head,model:L[0].model,serial:L[0].serial,ms:L[0].ms,ch,t,val,gaps,warn:[...new Set(L.flatMap(R=>R.warn))]}; }
 
 /* ---------- PDF 출력물 ---------- */
