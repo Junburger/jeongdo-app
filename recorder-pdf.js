@@ -76,6 +76,7 @@ function draw(P,J,m){
   [["샘플주기",(J.ms/1000).toFixed(3)+" sec"],["시작시간",dt(t[0])+z],["종료시간",dt(t[t.length-1])+z],["트리거시간",head.trig?dt(t[t.length-1])+z:"-"],["트리거위치",head.trig?t.length-1:"-"],["파일상태",head.ok?"정상":"검사값 불일치"],["시작User",dash(head.user0)],["종료User",dash(head.user1)]].forEach(([k,x],i)=>{ const y=56.64+7.2*i; P.text(k,431.76,y); P.text(":",518.16,y); P.text(x,523.56,y); });
   [["인쇄 그룹의",dash(J.group)],["인쇄범위",dt(t[i0])+" - "+dt(t[i1])+z],["코멘트",""]].forEach(([k,x],i)=>{ const y=135.84+7.2*i; P.text(k,36,y); P.text(":",122.4,y); P.text(x,127.8,y); });
   const name=ch.name+"["+ch.unit+"]";
+  if(m&&m.label){ let z=15, s=(J.item?J.item+"  ":"")+m.label; while(z>7.5&&width(s,z,0)>320) z-=0.5; s=width(s,z,0)>320?fit(s,320*7.2/z):s; const w=width(s,z,0)+20; P.rect(805.2-w,166.2,805.2,192.6,"#000000",false,0.6); P.text(s,805.2-w/2,179.4+z*0.35,{z,tc:0,a:"c"}); } // 이 쪽의 검사항목 이름 (표 오른쪽 빈 자리)
   if(m){ let lo=Infinity,hi=-Infinity,su=0,sq=0,n=0; for(let i=m.a;i<=m.b;i++){ const x=v[i]; if(x===null) continue; n++; su+=x; sq+=x*x; if(x<lo) lo=x; if(x>hi) hi=x; }
     P.text("연산구간",84.6,171.84); P.rect(126,162.6,164.4,175.8,"#000000"); P.rect(174,162.6,212.4,175.8,"#000000"); P.text(m.a,163.2,171.84,{a:"r"}); P.text("-",167.4,171.84); P.text(m.b,211.2,171.84,{a:"r"});
     P.text(dt(t[m.a]),229.44,171.84); P.text("-",317.4,171.84); P.text(dt(t[m.b]),326.04,171.84);
