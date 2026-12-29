@@ -305,7 +305,7 @@ table.it small{color:var(--sub);font-weight:400}
   #vCalc:not(.hidden),#vSet:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
   #vCalc>.vsum,#vCalc>section:nth-child(2),#vCalc>section:last-child{grid-column:1/-1}
   #vCalc>.vsum{z-index:4}
-  #vSites{max-width:720px;margin:0 auto}
+  #vSites,#vCal{max-width:720px;margin:0 auto;width:100%}
   .modal .box{max-width:440px}
   .toast{bottom:90px}
   /* 목록 + 상세 나란히 */
@@ -326,13 +326,14 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.16.0</span>
+    <span class="tag">v0.17.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
   <!-- 목록 -->
   <main id="vList">
     <button class="sitebar" id="siteBtn"><span class="lb">검사장소</span><b id="siteName">-</b><span class="chev">바꾸기 ▾</span></button>
+    <button class="sitebar" id="calBtn"><span class="lb">검사 일정</span><b id="calBar" style="font-weight:600">-</b><span class="chev">보기 ›</span></button>
     <div class="mode m4" id="modeSeg"><button data-m="rec" class="on">내 검사기록</button><button data-m="db">기기 DB</button><button data-m="calc">Raw data 계산</button><button data-m="csv">CSV·엑셀</button></div>
     <div id="recPane">
       <div id="draftBanner"></div>
@@ -432,6 +433,8 @@ table.it small{color:var(--sub);font-weight:400}
   <main id="vDev" class="hidden"></main>
   <main id="vSites" class="hidden"></main>
   <main id="vCalc" class="hidden"></main>
+  <main id="vCal" class="hidden"></main>
+
   <main id="vSet" class="hidden">
     <section class="card"><h2>기기 DB (정도검사 실적)</h2>
       <div id="setDbInfo" class="note" style="margin:0 0 10px"></div>
@@ -728,7 +731,7 @@ const store=(function(){
 /* ---------- 상태 ---------- */
 let records=[], listFilter="all", dbFilter="all", mode="rec", editingId=null, form=null;
 const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null,chk:[]});
-function blankForm(){ const s=siteById(curSite); return {cat:null,items:[],dev:{},date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",recvNo:"",photos:[]}; }
+function blankForm(){ const s=siteById(curSite), p=calPlan(curSite); return {cat:null,items:[],dev:{},date:p?p.date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",recvNo:p?p.recv:"",photos:[]}; }
 
 /* ---------- 검사장소 (현장별로 작성 중 기록 · Raw data 값 · 검사 기록을 따로 보관) ---------- */
 const LEGACY_SITE="legacy";
@@ -762,10 +765,10 @@ function renderSiteBar(){ $("#siteName").textContent=siteLabel(siteById(curSite)
 const siteRecCount=id=>records.filter(r=>r.siteId===id).length;
 function openSites(){ editSiteId=null; $("#vSites").innerHTML=""; renderSites(); show("vSites","검사장소"); }
 async function renderSites(){
-  const drafts={}; for(const s of sites){ const d=await store.rawGet("s:"+s.id+":draft"); drafts[s.id]=!!(d&&d.form); }
+  const nextV=calNextBySite(), drafts={}; for(const s of sites){ const d=await store.rawGet("s:"+s.id+":draft"); drafts[s.id]=!!(d&&d.form); }
   const ed=editSiteId?siteById(editSiteId):null;
   const regions=[...new Set(sites.map(s=>s.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
-  const row=s=>'<div class="siterow'+(s.id===curSite?' cur':'')+'"><button class="main" data-sid="'+esc(s.id)+'"><b>'+esc(s.name)+(s.id===curSite?' <span class="sitetag">지금 장소</span>':'')+'</b><small>기록 '+siteRecCount(s.id)+'건'+(drafts[s.id]?' · <span style="color:var(--warn);font-weight:700">작성 중인 기록 있음</span>':'')+' · 최근 '+ymd(new Date(s.lastAt||s.createdAt))+'</small></button><button class="ed" data-ed="'+esc(s.id)+'">수정</button></div>';
+  const row=s=>'<div class="siterow'+(s.id===curSite?' cur':'')+'"><button class="main" data-sid="'+esc(s.id)+'"><b>'+esc(s.name)+(s.id===curSite?' <span class="sitetag">지금 장소</span>':'')+'</b><small>기록 '+siteRecCount(s.id)+'건'+(drafts[s.id]?' · <span style="color:var(--warn);font-weight:700">작성 중인 기록 있음</span>':'')+(nextV[s.id]?' · 일정 '+nextV[s.id]:'')+' · 최근 '+ymd(new Date(s.lastAt||s.createdAt))+'</small></button><button class="ed" data-ed="'+esc(s.id)+'">수정</button></div>';
   const group=list=>{ const by={}; list.forEach(s=>(by[s.region||""]=by[s.region||""]||[]).push(s));
     return Object.keys(by).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,"ko")).map(rg=>'<div class="sitegrp">'+esc(rg||"지역 미지정")+'</div>'+by[rg].sort((a,b)=>(b.lastAt||0)-(a.lastAt||0)).map(row).join("")).join(""); };
   const act=sites.filter(s=>!s.done), done=sites.filter(s=>s.done);
@@ -816,7 +819,7 @@ function ddayBadge(v,label){
 }
 
 /* ---------- 화면 ---------- */
-const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites"];
+const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites","vCal"];
 let backTo=null, curView="vList", curTitle="", selKey="", detId=""; // detId: 상세에 열린 기록 (selKey는 휴대폰 화면에서 비워짐)
 // 컴퓨터처럼 넓은 화면: 기록·기기 상세를 열면 왼쪽에 목록을 그대로 두고 오른쪽에 상세를 보여 줌
 const DESK=window.matchMedia("(min-width:1000px)");
@@ -849,7 +852,7 @@ document.addEventListener("keydown",e=>{
     if(curView==="vList"||document.querySelector(".app.split")){ const q=mode==="db"?$("#dq"):mode==="rec"?$("#q"):null; if(q){ e.preventDefault(); q.focus(); q.select(); } } }
 });
 $("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) askLeave(); else goList(); };
-function goList(){ renderSiteBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
+function goList(){ renderSiteBar(); renderCalBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
 $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
   $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc"); $("#csvPane").classList.toggle("hidden",mode!=="csv");
@@ -933,6 +936,7 @@ function openForm(rec,preset){
   $("#fDate").value=form.date; $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
   $("#gpsStatus").textContent="위치: 촬영 버튼을 누르면 위치를 확인합니다.";
   renderForm(); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록");
+  if(!rec&&!preset&&form.date!==ymd(new Date())) toast("정도검사일자에 캘린더 일정 날짜("+form.date+")를 넣었습니다. 다르면 고치세요.",4000);
 }
 function renderForm(){
   $("#catSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===form.cat));
@@ -1644,6 +1648,151 @@ $("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
       for(const r of j.records){ await store.put(r); records=records.filter(x=>x.id!==r.id).concat([r]); } await adoptRecords(curSite); renderSiteBar(); renderSet(); renderList(); renderDraftBanner(); toast(j.records.length+"건을 불러왔습니다."); }); }
   catch(err){ toast("백업 파일 형식이 아닙니다."); } e.target.value=""; };
 
+/* ---------- 구글 캘린더 일정 → 검사장소 ---------- */
+// 읽기 전용(calendar.readonly). 일정은 이 기기에만 저장해 인터넷이 없어도 보이고, 동기화·백업에는 넣지 않음.
+// 드라이브와 토큰을 따로 둠: 캘린더 권한이나 콘솔 설정이 빠져도 드라이브 연결은 그대로 동작하고, 캘린더만 다른 계정을 써도 드라이브 계정이 바뀌지 않음
+const CAL_SCOPE="https://www.googleapis.com/auth/calendar.readonly", CAL_API="https://www.googleapis.com/calendar/v3/";
+const CAL_BACK=7, CAL_AHEAD=60; // 지난 7일 ~ 앞으로 60일
+let calTok=null, calExp=0, calClient=null, calWait=null, calBusy=false, calErr="", calOpen="";
+let calData={at:0,acct:"",cals:[],ev:[]}, calOff={}, calLinks={}, calPick={}; // calOff: 끈 캘린더, calLinks: 일정 id→검사장소 id, calPick: 검사장소 id→마지막으로 고른 일정 id
+const calOn=()=>!!calTok&&Date.now()<calExp;
+async function calLoad(){ const g=async(k,d)=>{ const v=await store.get(k); return v&&typeof v==="object"?v:d; };
+  calData=await g("calData",calData); calOff=await g("calOff",{}); calLinks=await g("calLinks",{}); calPick=await g("calPick",{}); renderCalBar(); }
+async function calPrepare(){
+  await gLoadCfg(); if(!await gPrepare()) return false;
+  if(calClient&&calClient._cid===gdClientId) return true;
+  const end=(k,v)=>{ const w=calWait; calWait=null; if(w) w[k](v); };
+  calClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:CAL_SCOPE,
+    callback:r=>{ if(!calWait) return;
+      if(!r||!r.access_token) return end("no",new Error("token:"+((r&&(r.error_description||r.error))||"unknown")));
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,CAL_SCOPE)) return end("no",new Error("calscope"));
+      calTok=r.access_token; calExp=Date.now()+((+r.expires_in||3600)-60)*1000; end("ok"); },
+    error_callback:e=>end("no",new Error("popup:"+((e&&e.type)||"unknown")))});
+  calClient._cid=gdClientId; return true;
+}
+// 버튼 클릭 안에서 await 없이 바로 호출 (팝업 차단 방지)
+function calSignIn(other){
+  if(!other&&calOn()) return Promise.resolve();
+  if(calWait){ const w=calWait; calWait=null; w.no(new Error("popup:popup_closed")); }
+  return new Promise((ok,no)=>{ calWait={ok,no}; const o={prompt:other?"select_account":""}, hint=calData.acct||gAcct; if(!other&&hint) o.login_hint=hint;
+    try{ calClient.requestAccessToken(o); }catch(e){ calWait=null; no(new Error("popup:"+e.message)); } });
+}
+async function calGet(path){ const r=await fetch(CAL_API+path,{headers:{Authorization:"Bearer "+calTok}});
+  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
+    if(r.status===401){ calTok=null; calExp=0; } throw new Error("http "+r.status+(m?": "+m:"")); }
+  return r.json(); }
+async function calAll(path){ const out=[]; let t=""; do{ const j=await calGet(path+(t?"&pageToken="+encodeURIComponent(t):"")); out.push(...(j.items||[])); t=j.nextPageToken||""; }while(t); return out; }
+function calErrText(m){
+  if(m==="calscope") return "로그인 창에서 캘린더 권한을 허용하지 않았습니다. 다시 눌러 캘린더 보기를 허용해 주세요";
+  if(/access_denied/.test(m)) return "캘린더 접근이 거부됐습니다. 로그인 창에서 허용을 눌렀는지, 구글 콘솔의 데이터 액세스에 calendar.readonly 범위가 있는지 확인하세요 ("+m+")";
+  if(/http 403/.test(m)&&/not been used|disabled/i.test(m)) return "Google Calendar API가 꺼져 있습니다. 구글 콘솔 → API 라이브러리에서 Google Calendar API를 사용 설정하고 몇 분 뒤 다시 눌러 주세요 ("+m+")";
+  if(/http 401/.test(m)) return "구글 로그인이 끝났습니다. 다시 눌러 주세요 ("+m+")";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "인터넷에 연결되지 않아 새 일정을 받지 못했습니다 ("+m+")";
+  return gdErrText(m); }
+const calDefOff=id=>/#(holiday|contacts|weeknum)@|addressbook#/.test(id); // 휴일·생일 달력은 처음부터 꺼 둠
+const calIsOff=id=>calOff[id]!=null?!!calOff[id]:calDefOff(id);
+const dayAdd=(s,n)=>{ const d=toD(s); d.setDate(d.getDate()+n); return ymd(d); };
+const RECV_RE=/M\d{3}-\d{2}-\d{3,6}/i;
+function calEvent(x){ if(x.status==="cancelled"||x.eventType==="workingLocation"||x.eventType==="birthday"||!x.start) return null;
+  const all=!!x.start.date, sd=all?null:new Date(x.start.dateTime), ed=all||!x.end||!x.end.dateTime?null:new Date(x.end.dateTime);
+  const s=all?x.start.date:ymd(sd); let e=all?(x.end&&x.end.date?dayAdd(x.end.date,-1):s):(ed?ymd(new Date(Math.max(+sd,+ed-1))):s); if(e<s) e=s; // 종일 일정의 끝 날짜는 '다음 날'로 옴
+  const rm=RECV_RE.exec([x.summary,x.location,x.description].join(" "));
+  return {id:x.id,t:String(x.summary||"").trim(),loc:String(x.location||"").trim(),s,e,tm:all?"":pad(sd.getHours())+":"+pad(sd.getMinutes()),recv:rm?rm[0].toUpperCase():""}; }
+async function calFetch(){
+  const L=(await calAll("users/me/calendarList?maxResults=250")).filter(c=>c.accessRole!=="freeBusyReader");
+  const p=L.find(c=>c.primary), t0=new Date(); t0.setHours(0,0,0,0); const from=new Date(t0), to=new Date(t0); from.setDate(from.getDate()-CAL_BACK); to.setDate(to.getDate()+CAL_AHEAD+1);
+  const q="?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin="+encodeURIComponent(from.toISOString())+"&timeMax="+encodeURIComponent(to.toISOString());
+  const ev=new Map(), bad=[];
+  for(const c of L){ if(calIsOff(c.id)) continue;
+    try{ for(const x of await calAll("calendars/"+encodeURIComponent(c.id)+"/events"+q)){ const v=calEvent(x); if(v&&!ev.has(v.id)) ev.set(v.id,v); } }
+    catch(e){ if(!/http 404/.test(String(e.message))) throw e; bad.push(c.summaryOverride||c.summary||c.id); } }
+  calData={at:Date.now(),acct:p?p.id:"",cals:L.map(c=>({id:c.id,name:c.summaryOverride||c.summary||c.id})),ev:[...ev.values()].sort((a,b)=>a.s.localeCompare(b.s)||a.tm.localeCompare(b.tm))};
+  await store.set("calData",calData);
+  return bad;
+}
+function calRefresh(other){
+  if(GD_BLOCKED||calBusy) return;
+  if(!(calOn()&&!other)&&!(calClient&&calClient._cid===gdClientId)){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); calPrepare().then(ok=>{ if(!ok) toast("구글 로그인 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요."); }); return; }
+  const tokP=calSignIn(other); calBusy=true; calErr=""; renderCal();
+  (async()=>{ try{ await tokP; const bad=await calFetch(); toast("일정 "+calData.ev.length+"건을 불러왔습니다."+(bad.length?" 못 읽은 캘린더: "+bad.join(", "):"")); }
+    catch(e){ calErr=calErrText(String(e&&e.message||e)); toast(calErr.split(" (")[0],5000); }
+    finally{ calBusy=false; renderCal(); renderCalBar(); } })();
+}
+/* 일정 글자에서 검사장소 찾기 */
+const placeKey=s=>String(s||"").toLowerCase().replace(/\(주\)|㈜|주식회사/g,"").replace(/[^0-9a-z가-힣]/g,"");
+const CAL_NOISE=/^(정도검사|검사|출장|현장|방문|일정|예정|오전|오후|수질|먹는물|상대정확도|측정기기|toc|cod|t-?n|t-?p|ph|do|ss|잔류염소|탁도|총질소|총인|\d{1,2}[:시]\d{0,2}분?|\d{1,2}[\/.]\d{1,2}|\d+차|\d+)$/i;
+const CAL_AREAS=new Set("서울 부산 대구 인천 광주 대전 울산 세종 수원 성남 의정부 안양 부천 광명 평택 동두천 안산 고양 과천 구리 남양주 오산 시흥 군포 의왕 하남 용인 파주 이천 안성 김포 화성 양주 포천 여주 연천 가평 양평 춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양 청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양 천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안 전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안 목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안 포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉 창원 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천 제주 서귀포 기흥 동탄 판교 반월 시화 온산 탕정 마산 진해".split(" "));
+function calWords(t){ return String(t||"").replace(RECV_RE," ").replace(/\(주\)|㈜/g,"").split(/[\s,\/·|\[\]()<>:_~]+|\s-\s/).filter(w=>w&&!CAL_NOISE.test(w)); }
+// 새 검사장소로 추가할 때 미리 채울 지역·이름 (화면에서 고칠 수 있음)
+function calGuess(ev){
+  let w=calWords(ev.t), region=""; const known=new Set(sites.map(s=>s.region).filter(Boolean));
+  const area=x=>known.has(x)?x:CAL_AREAS.has(x)?x:/^[가-힣]{2,4}(시|군)$/.test(x)&&CAL_AREAS.has(x.slice(0,-1))?x.slice(0,-1):"";
+  if(w.length>1&&area(w[0])){ region=area(w[0]); w=w.slice(1); }
+  const lw=String(ev.loc||"").split(/[\s,]+/);
+  if(!region) region=lw.map(area).find(Boolean)||"";
+  if(!w.length&&ev.loc) w=/\d+(-\d+)?$|[로길동읍면리]\s?\d/.test(ev.loc)?[]:calWords(ev.loc).filter(x=>x!==region); // 장소 칸이 주소면 이름으로 쓰지 않음
+  return {region,name:w.join(" ")};
+}
+// sure: 바로 열어도 되는 장소 (이름이 일정에 있고, 지역을 적은 장소면 지역도 있음). list: 고를 후보
+function calMatch(ev){
+  const k=placeKey(ev.t+" "+ev.loc), words=calWords(ev.t).map(placeKey).filter(x=>x.length>=2), hits=[], near=[];
+  for(const s of sites){ if(s.id===LEGACY_SITE) continue; const n=placeKey(s.name), r=placeKey(s.region); if(n.length<2) continue;
+    if(k.includes(n)) hits.push({s,n:n.length,r:r?(k.includes(r)?1:-1):0}); else if(words.some(w=>n.includes(w))) near.push(s); }
+  const ok=hits.filter(h=>h.r>=0).sort((a,b)=>b.n-a.n||b.r-a.r||(a.s.done?1:0)-(b.s.done?1:0));
+  const tie=ok[1]&&ok[1].n===ok[0].n&&ok[1].r===ok[0].r&&!!ok[1].s.done===!!ok[0].s.done;
+  const linked=siteById(calLinks[ev.id]);
+  return {sure:linked||(ok.length&&!tie?ok[0].s:null),list:[...ok.map(h=>h.s),...hits.filter(h=>h.r<0).map(h=>h.s),...near]};
+}
+const calUpcoming=()=>{ const t=ymd(new Date()); return calData.ev.filter(e=>e.e>=t); };
+// 검사장소별 가장 가까운 일정 날짜 (검사장소 목록 표시용)
+function calNextBySite(){ const o={}, t=ymd(new Date()); for(const e of calUpcoming()){ const m=calMatch(e).sure; if(m&&!o[m.id]) o[m.id]=e.s<=t?"오늘":e.s.slice(5); } return o; }
+// 이 장소에서 고른 일정 → 새 기록의 검사일자·접수번호. 일정이 캘린더에서 옮겨지면 새로고침 뒤 옮긴 날짜를 따라감
+function calPlan(siteId){ const e=calData.ev.find(x=>x.id===calPick[siteId]), t=ymd(new Date()); if(!e||e.e<dayAdd(t,-CAL_BACK)) return null; // 오래 새로고침하지 않은 일정은 쓰지 않음
+  return {date:e.s<=t&&t<=e.e?t:e.s,recv:e.recv}; }
+async function calGo(ev,site){ calLinks[ev.id]=site.id; calPick[site.id]=ev.id; await store.set("calLinks",calLinks); await store.set("calPick",calPick);
+  await useSite(site.id); calOpen=""; goList(); toast(siteLabel(site)+"(으)로 바꿨습니다. 새 기록의 검사일자는 "+calPlan(site.id).date+"로 들어갑니다.",4000); }
+const calDay=s=>{ const d=toD(s), n=daysLeft(s); return (d.getMonth()+1)+"월 "+d.getDate()+"일 ("+WD[d.getDay()]+")"+(n===0?" · 오늘":n===1?" · 내일":""); };
+function renderCalBar(){ const b=$("#calBar"); if(!b) return; const t=ymd(new Date()), up=calUpcoming(), td=up.filter(e=>e.s<=t), nx=up.find(e=>e.s>t);
+  b.textContent=!calData.at?"구글 캘린더 연결":td.length?"오늘 "+(td[0].t||"제목 없음")+(td.length>1?" 외 "+(td.length-1)+"건":""):nx?nx.s.slice(5)+" "+(nx.t||"제목 없음"):"예정된 일정 없음"; }
+function openCal(){ calOpen=""; calErr=""; renderCal(); show("vCal","검사 일정"); if(GD_BLOCKED) return; if(calOn()) calRefresh(); else calPrepare().then(()=>{ if(curView==="vCal"&&!calOpen) renderCal(); }); }
+$("#calBtn").onclick=openCal;
+function renderCal(){
+  const el=$("#vCal"), t=ymd(new Date());
+  const row=ev=>{ const m=calMatch(ev), open=calOpen===ev.id;
+    return '<div class="siterow'+(open?' cur':'')+'"><button class="main" data-ev="'+esc(ev.id)+'"><b>'+esc(ev.t||"제목 없음")+'</b><small>'+esc([ev.tm||"종일",ev.e>ev.s?ev.s.slice(5)+" ~ "+ev.e.slice(5):"",ev.loc].filter(Boolean).join(" · "))+'</small>'+
+      '<small style="font-weight:700;color:'+(m.sure?'var(--ok)':'var(--warn)')+'">'+(m.sure?'검사장소: '+esc(siteLabel(m.sure)):'누르면 검사장소를 고르거나 새로 추가합니다')+'</small></button>'+(m.sure?'<button class="ed" data-evs="'+esc(ev.id)+'">변경</button>':'')+'</div>'+(open?pick(ev,m):''); };
+  const pick=(ev,m)=>{ const g=calGuess(ev), k=facKey(g.name), others=sites.filter(s=>!m.list.includes(s)&&s.id!==LEGACY_SITE&&!s.done);
+    const fac=k.length>=2?facIndex().filter(f=>placeKey(f.name).includes(placeKey(g.name))).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,6):[];
+    const sb=s=>'<button class="btn ghost" style="width:100%;margin-bottom:6px;justify-content:flex-start;text-align:left" data-es="'+esc(s.id)+'">'+esc(siteLabel(s))+'</button>';
+    return '<section class="card" style="margin-top:-2px">'+(m.list.length?'<h2>비슷한 검사장소</h2>'+m.list.slice(0,6).map(sb).join(""):'')+
+      '<h2'+(m.list.length?' style="margin-top:14px"':'')+'>새 검사장소로 추가</h2><div class="row2"><label class="f"><span>지역 (선택)</span><input type="text" id="cvRegion" autocomplete="off" value="'+esc(g.region)+'"></label><label class="f"><span>검사장소 이름</span><input type="text" id="cvName" autocomplete="off" value="'+esc(g.name)+'"></label></div>'+
+      (fac.length?'<div class="hint" style="margin:-4px 0 6px">과거 검사 사업장 이름으로 넣기</div><div class="chips" style="margin-bottom:12px">'+fac.map(f=>'<span class="chip" style="padding:6px 12px;font-size:13px" data-ef="'+esc(f.name)+'">'+esc(f.name)+'</span>').join("")+'</div>':'')+
+      '<button class="btn dark" style="width:100%" id="cvAdd">추가하고 이 장소로 바꾸기</button>'+
+      (others.length?'<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--sub)">다른 검사장소에서 고르기 ('+others.length+')</summary><div style="margin-top:8px">'+others.map(sb).join("")+'</div></details>':'')+'</section>'; };
+  const days=list=>{ let last="", h=""; for(const ev of list){ const d=ev.s<t&&ev.e>=t?t:ev.s; if(d!==last){ last=d; h+='<div class="sitegrp">'+calDay(d)+'</div>'; } h+=row(ev); } return h; };
+  const up=calUpcoming().sort((a,b)=>(a.s<t?t:a.s).localeCompare(b.s<t?t:b.s)||a.tm.localeCompare(b.tm)), past=calData.ev.filter(e=>e.e<t).reverse();
+  el.innerHTML='<section class="card"><button class="btn dark" style="width:100%" id="cvLoad"'+(GD_BLOCKED||calBusy?' disabled':'')+'>'+(calBusy?'불러오는 중…':calData.at?'일정 새로고침':'구글 캘린더 연결')+'</button>'+
+    '<div class="hint">'+(GD_BLOCKED?'claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.':calData.at?(calData.acct?'<b>'+esc(calData.acct)+'</b> · ':'')+'마지막으로 불러온 시각 '+syTime(calData.at):'일정이 있는 구글 계정으로 로그인하면 앞으로 '+CAL_AHEAD+'일 일정이 여기에 나옵니다. 읽기만 하며 캘린더는 바꾸지 않습니다.')+'</div>'+
+    (calErr?'<div class="hint" style="color:var(--bad)">'+esc(calErr)+'</div>':'')+
+    (calData.at&&!GD_BLOCKED?'<button class="linkbtn" id="cvOther" style="margin-top:6px">다른 구글 계정의 캘린더 보기</button>':'')+
+    (calData.cals.length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">보여 줄 캘린더 고르기</summary>'+calData.cals.map(c=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-cal="'+esc(c.id)+'"'+(calIsOff(c.id)?'':' checked')+'>'+esc(c.name)+'</label>').join("")+'<div class="hint">바꾼 뒤 일정 새로고침을 누르세요.</div></details>':'')+'</section>'+
+    (calData.at?(up.length?'<div class="note">일정을 누르면 그 검사장소로 바뀌고, 새 기록의 검사일자와 접수번호(일정에 적혀 있으면)가 채워집니다.</div>'+days(up):'<div class="card" style="text-align:center;color:var(--sub)">앞으로 '+CAL_AHEAD+'일 안에 일정이 없습니다.</div>')+
+      (past.length?'<details style="margin-top:14px"'+(past.some(e=>e.id===calOpen)?' open':'')+'><summary style="cursor:pointer;font-weight:700;color:var(--sub)">지난 일정 ('+past.length+')</summary>'+days(past)+'</details>':''):'');
+  const evOf=id=>calData.ev.find(e=>e.id===id), toggle=id=>{ calOpen=calOpen===id?"":id; renderCal(); };
+  $("#cvLoad").onclick=()=>calRefresh(false); if($("#cvOther")) $("#cvOther").onclick=()=>calRefresh(true);
+  el.querySelectorAll("[data-cal]").forEach(c=>c.onchange=()=>{ calOff[c.dataset.cal]=!c.checked; store.set("calOff",calOff); });
+  el.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ const ev=evOf(b.dataset.ev), m=ev&&calMatch(ev); if(!ev) return; if(m.sure) calGo(ev,m.sure); else toggle(ev.id); });
+  el.querySelectorAll("[data-evs]").forEach(b=>b.onclick=()=>toggle(b.dataset.evs));
+  el.querySelectorAll("[data-es]").forEach(b=>b.onclick=()=>{ const s=siteById(b.dataset.es), ev=evOf(calOpen); if(s&&ev) calGo(ev,s); });
+  el.querySelectorAll("[data-ef]").forEach(b=>b.onclick=()=>{ $("#cvName").value=b.dataset.ef; });
+  if($("#cvAdd")) $("#cvAdd").onclick=async()=>{ const ev=evOf(calOpen), name=$("#cvName").value.trim(), region=$("#cvRegion").value.trim(); if(!ev) return;
+    if(!name){ $("#cvName").classList.add("err"); toast("검사장소 이름을 입력하세요."); return; }
+    let s=sites.find(x=>x.name===name&&x.region===region);
+    if(!s){ // 휴대폰과 컴퓨터에서 같은 일정으로 각각 추가해도 동기화 때 한 곳이 되도록 id를 지역·이름으로 정함
+      const id="c"+syHash(region+"|"+name); s=newSite(name,region,siteById(id)?undefined:id); sites.push(s); await saveSites(); }
+    calGo(ev,s); };
+}
+
 /* ---------- 구글 드라이브 동기화 (휴대폰 ↔ 컴퓨터) ---------- */
 // 로그인한 구글 계정의 '앱 전용 숨김 폴더(appDataFolder)'에 검사장소·기록·작성 중 내용을 올리고 받음.
 // 드라이브의 다른 파일은 보지도 바꾸지도 않음 (drive.appdata 권한). 사진은 한 장씩 따로 올려 이미 올린 사진은 다시 올리지 않음.
@@ -1907,7 +2056,7 @@ let tt; function toast(t,ms){ const e=$("#toast"); e.textContent=t; e.classList.
   records=records.filter(r=>!r.sample).map(r=>{ // v0.1 기록 변환
     r.items.forEach(i=>{ const d=r.dev[i]=r.dev[i]||{}; if(!d.valid&&r.valid) d.valid=r.valid; if(!d.result) d.result=r.result||"적합"; });
     return r; });
-  await initSites();
+  await initSites(); await calLoad();
   renderList(); renderDB(); renderCalcPane(); renderDraftBanner();
   if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
