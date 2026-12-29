@@ -80,7 +80,7 @@ function draw(P,J,m){
   if(m){ let lo=Infinity,hi=-Infinity,su=0,sq=0,n=0; for(let i=m.a;i<=m.b;i++){ const x=v[i]; if(x===null) continue; n++; su+=x; sq+=x*x; if(x<lo) lo=x; if(x>hi) hi=x; }
     P.text("연산구간",84.6,171.84); P.rect(126,162.6,164.4,175.8,"#000000"); P.rect(174,162.6,212.4,175.8,"#000000"); P.text(m.a,163.2,171.84,{a:"r"}); P.text("-",167.4,171.84); P.text(m.b,211.2,171.84,{a:"r"});
     P.text(dt(t[m.a]),229.44,171.84); P.text("-",317.4,171.84); P.text(dt(t[m.b]),326.04,171.84);
-    const X=[36,165.6,213.6,261.6,309.6,357.6,405.6]; for(let i=0;i<6;i++){ P.rect(X[i],176.4,X[i+1],188.4,"#000000"); P.rect(X[i],188.4,X[i+1],198,"#000000"); P.text(["채널","최소","최대","P-P","평균치","실효치"][i],(X[i]+X[i+1])/2,185.04,{a:"c"}); }
+    const X=[36,165.6,213.6,261.6,309.6,357.6,405.6]; for(let i=0;i<6;i++){ P.rect(X[i],176.4,X[i+1],188.4,"#000000"); P.rect(X[i],188.4,X[i+1],198,"#000000"); P.text([ch.tag?"태그 코멘트":"채널","최소","최대","P-P","평균치","실효치"][i],(X[i]+X[i+1])/2,185.04,{a:"c"}); }
     P.rect(36,196.2,165.6,198,ch.color,true); P.rect(36,196.2,165.6,198,"#000000"); P.text(name,100.8,194.88,{a:"c"});
     (n?[lo,hi,hi-lo,su/n,Math.sqrt(sq/n)].map(F):Array(5).fill("-")).forEach((x,i)=>P.text(x,X[i+2]-3,195.84,{a:"r"})); }
   // 그래프
@@ -93,11 +93,11 @@ function draw(P,J,m){
   P.curve([L0,T0,R0,B0],ch.color,iv?null:T0+":"+R0,()=>path(t,v,i0,i1,xx,yy));
   if(m) for(const i of iv?[m.a,m.b]:[m.a]){ const X=xx(t[i]); P.line(X,T0,X,B0,0.3,"#000099"); if(v[i]===null) continue;
     if(v[i]<ch.lo||v[i]>ch.hi){ P.circle(X,Math.min(B0-2,Math.max(T0+2,yy(v[i]))),1.8,0.24); continue; } // 눈금 밖 값은 유니버설 뷰어처럼 값 표시를 붙이지 않음 (값은 위 표에 나옴)
-    const y=Math.min(B0-2,Math.max(T0+2,yy(v[i]))), s=F(v[i]), w=Math.max(34.08,width(ch.name,7.56,0.05)+6,width(s,7.56,0.05)+4), l=X+12.24+w+0.24>R0, bx=l?X-12.24-w:X+12.24, by=Math.min(B0-16.5,Math.max(T0+0.3,y-8.04));
+    const y=Math.min(B0-2,Math.max(T0+2,yy(v[i]))), s=F(v[i]), cut=ch.name.length>7, nm=cut?ch.name.slice(0,7):ch.name, w=Math.max(34.08,width(nm,7.56,0.05)+6,width(s,7.56,0.05)+4), l=X+12.24+w+0.24>R0, bx=l?X-12.24-w:X+12.24, by=Math.min(B0-16.5,Math.max(T0+0.3,y-8.04));
     P.line(X,y,l?X-12:X+12,y,0.6); P.circle(X,y,1.8,0.24);
     P.rect(bx,by,bx+w,by+16.08,"#ffffff",true); P.rect(bx-0.12,by-0.12,bx+w+0.12,by+16.2,"#000000",false,0.24);
     P.tri(bx+0.36,by+0.36,ch.color);
-    P.text(ch.name,bx+3.36,by+8.04,Z); P.text(s,bx+w-0.5,by+15.24,{...Z,a:"r"}); }
+    P.text(nm,bx+3.36,by+8.04,Z); if(cut) for(const i of [0,1,2]){ const x=bx+3.36+width(nm,7.56,0.05)+0.3+i*1.2; P.rect(x,by+7.4,x+0.6,by+8,"#000000",true); } P.text(s,bx+w-0.5,by+15.24,{...Z,a:"r"}); }
   if(lay) drawAll(P,J,A,lay,xx,yy,F);
   P.text(name,44.16,(T0+B0)/2,{...Z,up:1,c:ch.color});
   P.rect(51.24,551.4,90,559.08,"#000000"); P.text(dt(t0).slice(0,10),51.48,558,Z); P.text("절대시간 "+(sec?"[h:m:s]":"[M/D h:m]"),(L0+R0)/2,558.24,{...Z,a:"c"});

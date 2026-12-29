@@ -366,7 +366,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.24.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.25.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -413,7 +413,7 @@ table.it small{color:var(--sub);font-weight:400}
     · 요꼬가와 <b>.GEV</b>(GP10 등), <b>.DAE</b>(DX·FX) 원본을 한 검사 것끼리 모두 함께 넣으면 시각 순으로 이어 붙입니다.<br>
     · <b>자료 이상 없음</b>을 확인한 뒤, 화면에 뜬 PDF 쪽의 그래프를 <b>누르면 그 시점</b>, <b>옆으로 끌면 그 구간</b>이 마킹됩니다(응답시간 등). 화면에 보이는 쪽이 그대로 출력되고, 마킹별 쪽 오른쪽 위에는 검사항목 이름(예: pH 제로드리프트1)이 적힙니다. 고른 마킹의 분홍색 표시는 화면에만 나옵니다.<br>
     · <b>전체</b>에서 모든 마킹을 번호와 표로 한 번에 확인하고, ◀ ▶로 마킹별 쪽을 넘겨 봅니다. 촘촘한 곳은 <b>확대 그래프</b>에서 마킹하세요.<br>
-    · pH, SS, 잔류염소, 탁도는 기준용액 농도가 바뀌는 순서를 보고 마킹을 미리 제안합니다. 실제 시험 시각과 맞는지 꼭 확인하세요. 온도보상과 현장적용, 그리고 용존산소는 직접 마킹합니다.<br>
+    · pH, SS, 용존산소, 잔류염소, 탁도는 기준용액 농도가 바뀌는 순서를 보고 마킹을 미리 제안합니다. 실제 시험 시각과 맞는지 꼭 확인하세요. pH의 온도보상과 현장적용은 직접 마킹합니다.<br>
     · 머리글의 "-"는 파일에서 확인하지 못한 값입니다.<br>
     <b>PDF 출력물 읽기</b><br>
     · 유니버설 뷰어나 이 앱에서 만든 PDF를 넣으면 쪽마다 "연산구간" 표의 시각과 평균치를 뽑아 Raw data 계산이나 엑셀로 넘길 수 있습니다. 스캔한 PDF는 읽지 못합니다.<br>
@@ -691,11 +691,11 @@ return {SPECS,evaluate,fmt,num};
 
 </script>
 <!-- ?v= 는 앱 버전. 버전을 올릴 때 verTag, sw.js의 V와 함께 바꿀 것 (새 화면과 이전 스크립트가 섞이지 않게 함) -->
-<script src="photo-read.js?v=0.24.0"></script>
-<script src="excel-read.js?v=0.24.0"></script>
-<script src="recorder-read.js?v=0.24.0"></script>
-<script src="recorder-pdf.js?v=0.24.0"></script>
-<script src="record-sheet.js?v=0.24.0"></script>
+<script src="photo-read.js?v=0.25.0"></script>
+<script src="excel-read.js?v=0.25.0"></script>
+<script src="recorder-read.js?v=0.25.0"></script>
+<script src="recorder-pdf.js?v=0.25.0"></script>
+<script src="record-sheet.js?v=0.25.0"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -2320,6 +2320,7 @@ const LBL_DRINK=["직선성","제로드리프트1","제로드리프트2","스팬
 const LBL_DO6=[...["제로드리프트","스팬드리프트"].flatMap(a=>[1,2,3,4,5,6].map(i=>a+i)),"반복성1","반복성2","반복성3",...[20,30].flatMap(t=>[1,2,3].map(i=>"온도보상("+t+")"+i))];
 function protoFor(k,F){ const n=normItem(k);
   if(F&&F.sig){ const it=specKey(k); if(it==="DO") return {kind:"do6",list:LBL_DO6,auto:false}; if(it&&CalcEngine.SPECS[it].cat==="drink") return {kind:"drink",list:LBL_DRINK,auto:false}; }
+  if(n==="__TAB"&&F&&F.tabItem) return {kind:"do6",list:LBL_DO6.concat("응답시간"),auto:false};
   if(n==="__TAB") return {kind:"tab",list:LBL_TAB,auto:false};
   if(n==="PH") return {kind:"ph",list:LBL_PH,auto:false};
   if(n==="DO") return {kind:"do",list:LBL_DO,auto:false};
@@ -2442,13 +2443,13 @@ function series(F,k){ // 표시·출력에 쓰는 구간 안 데이터 [{t,v,ri}
   if(F.kind==="rec"){ const g=rng(F,k), out=[]; let ri=0;
     for(const r of F.data){ if(r.d<g.from||r.d>g.to) continue; const x=r.v[k]; if(x===undefined||x==="") continue; if(isNum(x)) out.push({t:+r.d,v:+x,ri}); ri++; }
     return out; }
-  if(F.kind==="tab"){ const dc=F.cols.find(c=>c.keep&&c.type==="date"), nc=F.cols.find(c=>c.keep&&c.type==="num"); if(!dc||!nc) return [];
+  if(F.kind==="tab"){ const dc=F.cols.find(c=>c.keep&&c.type==="date"), nc=F.tabItem?F.cols.find(c=>c.j===F.tabCol):F.cols.find(c=>c.keep&&c.type==="num"); if(!dc||!nc) return [];
     const out=[]; F.body.forEach((r,i)=>{ const d=toDate((r[dc.j]||"").trim()), v=(r[nc.j]||"").trim(); if(d&&isNum(v)) out.push({t:+d,v:+v,ri:i}); }); return out; }
   return []; }
 function labs(F,k){ F.lab=F.lab||{}; return F.lab[k]||(F.lab[k]={}); }
 function manual(F,k){ F.man=F.man||{}; return F.man[k]||(F.man[k]=new Set()); }
 function autoLabel(F,k){ // 자동 제안: 직접 고친 라벨은 그대로 둠
-  if(F.sig) return sigLabel(F,k);
+  if(F.sig) return sigLabel(F,k); if(F.tabItem) return tabLabel(F);
   const P=protoFor(k,F); if(!P.auto) return 0; const L=labs(F,k), M=manual(F,k), ri=(F.rin&&F.rin[k])||{}, opt={range:ri.range,cr:ri.cr};
   const sg=suggestLabels(series(F,k),P,opt); F.linfo=F.linfo||{}; F.linfo[k]=opt.info;
   for(const l of Object.keys(L)) if(!M.has(l)&&!(l in sg)) delete L[l];
@@ -2507,6 +2508,19 @@ function allOutputs(){ // 같은 이름이 겹치면 _2, _3
 
 
 /* ---------- Raw data 계산으로 넘기기 ---------- */
+const itemOf=(F,k)=>k==="__tab"?F.tabItem||null:specKey(k);
+// 휴대용 DO 측정기 표: 온도 옆에 DO(mg/L), 그 옆에 포화도(%). 머리글이 없으면 세 값의 관계로 알아봄
+function doTable(F){ if(F.kind!=="tab") return; const N=F.cols.filter(c=>c.keep&&c.type==="num"); if(!F.cols.some(c=>c.keep&&c.type==="date")||N.length<2||F.body.length<60) return;
+  const h=N.find(c=>/용존산소|^d\.?o\.?(?![a-z])/i.test(c.name)&&!/%|포화/.test(c.name)); let d=F.head&&h||null;
+  if(!d) for(let i=0;i+2<N.length&&!d;i++){ let ok=0,n=0; for(const r of F.body){ const [t,o,p]=[0,1,2].map(j=>parseFloat(r[N[i+j].j])); if(!(o>1)||!Number.isFinite(t+p)) continue; n++; const sat=14.62-0.3898*t+0.006969*t*t-5.897e-5*t*t*t; if(t>=0&&t<=45&&Math.abs(o/sat*100/p-1)<0.12) ok++; } if(n>=30&&ok/n>0.9) d=N[i+1]; } // 물의 포화 DO와 온도의 관계
+  if(!d) return; F.tabItem="DO"; F.tabCol=d.j; F.resp={};
+  const dc=F.cols.find(c=>c.keep&&c.type==="date"), T=F.cols.find(c=>c.keep&&c.type==="text"&&F.body.some(r=>LBL_DO6.includes((r[c.j]||"").trim()))); F.marks={};
+  if(T) for(const r of F.body){ const l=(r[T.j]||"").trim(), t=toDate((r[dc.j]||"").trim()); if(t&&(LBL_DO6.includes(l)||l==="응답시간")&&!(l in F.marks)) F.marks[l]=+t; }
+  if(T&&F.body.every(r=>{ const l=(r[T.j]||"").trim(); return !l||l in F.marks; })) T.keep=false; // 적어 둔 검사항목은 표시로 옮기고 같은 이름을 새 열에 다시 씀
+  tabLabel(F); }
+function tabLabel(F){ const k="__tab", S=series(F,k), L=labs(F,k), M=manual(F,k), r=suggestDO(S), own=Object.keys(F.marks).length>0, sg=own?{...F.marks}:{...r.out}, rs=own?F.marks["응답시간"]:r.iv&&r.iv[0];
+  if(rs!=null){ sg["응답시간"]=rs; const i=S.findIndex(s=>s.t>=rs), j=i<0?-1:S.findIndex((s,n)=>n>=i&&s.v<=DO_ZERO); F.resp[k]=j>=0?String((S[j].t-S[i].t)/1000):""; }
+  for(const l of Object.keys(L)) if(!M.has(l)&&!(l in sg)) delete L[l]; let n=0; for(const [l,t] of Object.entries(sg)) if(!M.has(l)){ L[l]=t; n++; } return n; }
 function specKey(k){ const n=normItem(k); return Object.keys(CalcEngine.SPECS).find(s=>normItem(s)===n)||null; }
 function labelToField(item,l,sig){ let m;
   if(item==="pH"){
@@ -2527,9 +2541,9 @@ function labelToField(item,l,sig){ let m;
   if(m=/^반복성\((Z|S)\)([1-3])$/.exec(l)) return ["rep",m[1]+m[2]];
   if(m=/^현장적용([12])$/.exec(l)) return ["field","C"+m[1]];
   return null; }
-function canSend(F,k){ const item=specKey(k); if(!item) return false; return Object.keys(labs(F,k)).some(l=>labelToField(item,l,F.sig)); }
+function canSend(F,k){ const item=itemOf(F,k); if(!item) return false; return Object.keys(labs(F,k)).some(l=>labelToField(item,l,F.sig||F.tabItem)); }
 async function buildRaw(F,k){
-  const item=specKey(k); if(!item) return null;
+  const item=itemOf(F,k); if(!item) return null;
   const sv=new Map(series(F,k).map(s=>[s.t,s.v])), L=labs(F,k);
   const saved=await store.get("calc:"+item);
   const raw=blankRaw(item), ri=(F.rin&&F.rin[k])||{}, info=F.linfo&&F.linfo[k];
@@ -2538,7 +2552,7 @@ async function buildRaw(F,k){
   const rg=+ri.range>0?+ri.range:(info&&info.range); if(rg) raw.range=String(rg);
   if(+ri.cr>0) raw.cr=String(ri.cr);
   let n=0, out=0;
-  for(const [l,t] of Object.entries(L)){ if(F.sig&&l==="응답시간") continue; const f=labelToField(item,l,F.sig); if(!f) continue; if(!sv.has(t)){ out++; continue; }
+  for(const [l,t] of Object.entries(L)){ if((F.sig||F.tabItem)&&l==="응답시간") continue; const f=labelToField(item,l,F.sig||F.tabItem); if(!f) continue; if(!sv.has(t)){ out++; continue; }
     (raw.v[f[0]]=raw.v[f[0]]||{})[f[1]]=String(sv.get(t)); n++; }
   const rs=F.resp&&F.resp[k]; if(+rs>0&&CalcEngine.SPECS[item].tests.some(t=>t.id==="resp")){ raw.v.resp={t:String(rs)}; n++; }
   raw.from={file:F.name,k,at:Date.now()}; raw.at=Date.now();
@@ -2775,7 +2789,7 @@ function setPane(m){ if(m===paneNow) return; paneFiles[paneNow]=FILES; paneNow=m
 // F.sig: "raw" 기록계 원본 / "pdf" 출력물. 나머지는 CSV로 받은 신호기록계 자료와 같은 모양이라 그래프·검사항목·계산·엑셀을 그대로 씀
 const isoLocal=t=>{ const d=new Date(t); return fmtLocalInput(d)+":"+pad(d.getSeconds()); };
 const SIG_ITEMS=["잔류염소","탁도","DO","pH","SS"]; // 신호기록계를 쓰는 항목 (2026-12-29 사용자 확인)
-const chItem=c=>{ const t=(c.tag||"").trim(), u=(c.unit||"").trim(); return specKey(t)||(/잔류|염소|^rc(\b|\d)|^(r[-. ]?)?cl(2|\b)|^cl 2|chlor/i.test(t)?"잔류염소":/탁도|^tur|^tb$/i.test(t)?"탁도":/용존|^d\.?o\.?$/i.test(t)?"DO":/부유|^s\.?s\.?$/i.test(t)?"SS":/수소이온|^ph$/i.test(t)||/^ph$/i.test(u)?"pH":/^ntu$/i.test(u)?"탁도":null); };
+const chItem=c=>{ const t=(c.tag||"").trim(), u=(c.unit||"").trim(); return specKey(t)||(/잔류|염소|^rc(\b|\d)|^(r[-. ]?)?cl(2|\b)|^cl 2|chlor/i.test(t)?"잔류염소":/탁도|^tur|^tb$/i.test(t)?"탁도":/용존|^d\.?o\.?(?![a-z])/i.test(t)?"DO":/부유|^s\.?s\.?(?![a-z])/i.test(t)?"SS":/수소이온|^ph$/i.test(t)||/^ph$/i.test(u)?"pH":/^ntu$/i.test(u)?"탁도":null); };
 async function sigRead(u,name){ return JDRecorder.kindOf(u)==="pdf"?{pdf:await JDRecorder.readPdf(u),name}:{raw:JDRecorder.read(u,name),name}; }
 function sigAdd(list){
   const touched=new Set();
@@ -2793,7 +2807,7 @@ function sigAdd(list){
   touched.forEach(F=>{ F.sig==="raw"?sigRaw(F):sigPdf(F); });
 }
 function sigRaw(F){ const M=JDRecorder.merge(F.src), s=F.src.slice().sort((a,b)=>a.t[0]-b.t[0]);
-  F.head=M.head; F.model=M.model; F.sec=M.ms/1000; F.name=s.length>1?base(s[0].name)+" ~ "+base(s[s.length-1].name):s[0].name; F.gaps=M.gaps; F.warn=M.warn.concat(M.gaps.map(g=>"기록이 빈 구간: "+fmtDT(JDRecorder.wall(g[0]))+" ~ "+fmtDT(JDRecorder.wall(g[1]))));
+  F.head=M.head; F.model=M.model; F.sec=M.ms/1000; F.name=s.length>1?base(s[0].name)+" ~ "+base(s[s.length-1].name):s[0].name; F.gaps=M.gaps; const dead=new Set(M.ch.filter(c=>c.bad>=M.t.length).map(c=>c.name)); F.warn=M.warn.filter(w=>!(/ 소수점 자리 확인 필요$/.test(w)&&dead.has(w.split(" ")[0]))).concat(M.gaps.map(g=>"기록이 빈 구간: "+fmtDT(JDRecorder.wall(g[0]))+" ~ "+fmtDT(JDRecorder.wall(g[1]))));
   const live=M.ch.map((c,j)=>({c,j})).filter(x=>x.c.bad<M.t.length); F.off=M.ch.length-live.length;
   F.chs=live.map(({c})=>({id:c.name,name:c.name+(c.tag?" · "+c.tag:""),unit:c.unit,guess:chItem(c),c}));
   F.rows=M.t.map((t,i)=>({d:JDRecorder.wall(t),c:live.map(({c,j})=>M.val[j][i]===null?"":(M.val[j][i]/Math.pow(10,c.dec)).toFixed(c.dec))}));
@@ -2817,6 +2831,8 @@ function sigAssign(F,id,item){ const c=F.chs.find(c=>c.id===id); if(!c) return; 
 function nameLabel(item,name){ const n=base(name).replace(/^\s*\d+\s*[.)_-]\s*/,"").replace(/\s+/g," "), three=item==="pH"||item==="DO", drink=!!CalcEngine.SPECS[item]&&CalcEngine.SPECS[item].cat==="drink"; let m;
   if(m=/(제로|스팬)(?:\s*드리프트)?\s*([12])\s*-\s*([1-3])/.exec(n)){ const per=three?3:2, i=+m[3]; return i>per?null:m[1]+"드리프트"+((m[2]-1)*per+i); }
   if(m=/(제로|스팬)\s*드리프트\s*([1-6])(?:\s+\d|\s*\(\d\))?\s*$/.exec(n)) return +m[2]>(three?6:4)?null:m[1]+"드리프트"+m[2]; // "01.제로드리프트1"
+  if(m=/온도\s*보상\s*\(\s*(\d\d)\s*℃?\s*\)\s*([1-3])?(?:\s+\d|\s*\(\d\))?\s*$/.exec(n)) return item==="DO"&&m[2]&&/20|30/.test(m[1])?"온도보상("+m[1]+")"+m[2]:item==="pH"&&!m[2]&&/10|15|20|25|30/.test(m[1])?"온도보상("+m[1]+")":null; // "17.온도보상(20)1"
+  if(item==="DO"&&(m=/반복성\s*([1-3])(?:\s+\d|\s*\(\d\))\s*$/.exec(n))) return "반복성"+m[1]; // 같은 이름을 두 번 받은 "13.반복성1 2"
   if(!three&&(m=/반복성\s*\(?([ZS])\)?\s*([1-3])(?:\s+\d|\s*\(\d\))?\s*$/i.exec(n))) return "반복성("+m[1].toUpperCase()+")"+m[2]; // "09.반복성(Z)1"
   if(m=/반복성\s*([1-3])\s*-\s*([12])/.exec(n)) return item==="pH"?"반복성("+(m[2]==="1"?7:4)+")"+m[1]:item==="DO"?null:"반복성("+(m[2]==="1"?"Z":"S")+")"+m[1];
   if(m=/반복성\s*([1-3])\s*$/.exec(n)) return item==="DO"?"반복성"+m[1]:null;
@@ -2842,6 +2858,11 @@ function respSync(F,k){ const L=labs(F,k), e=ends(F,k)["응답시간"], item=spe
 const COMPS=[["both","전체 마킹 한 쪽 + 마킹별 쪽"],["all","전체 마킹 한 쪽만"],["each","마킹별 쪽만"],["blank","마킹 없는 전체 그래프 + 마킹별 쪽"]];
 let sigComp="both"; try{ const v=localStorage.getItem("recComp"); if(COMPS.some(c=>c[0]===v)) sigComp=v; }catch(e){}
 const compPages=n=>sigComp==="blank"?n+1:!n?0:sigComp==="all"?1:sigComp==="each"?n:n+1;
+// 그래프와 표에 쓰는 채널 이름: ch 채널 번호 / tag 태그. 고르지 않았으면 같은 항목이 두 채널일 때만 태그
+let pdfNm=""; try{ pdfNm=localStorage.getItem("recName")||""; }catch(e){}
+const useTag=(F,ch)=>!!(ch.c&&ch.c.tag)&&(pdfNm==="tag"||pdfNm!=="ch"&&!!ch.item&&F.chs.filter(c=>c.item===ch.item).length>1);
+const tagOf=(F,k)=>{ const c=F.sig==="raw"&&F.chs.find(c=>c.k===k); return c&&c.c.tag&&twin(F,c)?" · "+c.c.tag.replace(/\s+/g," "):""; };
+const twin=(F,ch)=>!!ch.item&&F.chs.filter(c=>c.item===ch.item).length>1;
 let pdfCal=""; try{ pdfCal=localStorage.getItem("recCal")||""; }catch(e){}
 function sigMarks(F,k){ const L=labs(F,k), E=ends(F,k), at=F.at&&F.at.r===F.rows?F.at.m:(F.at={r:F.rows,m:new Map(F.rows.map((r,i)=>[+r.d,i]))}).m, g=rng(F,k), ord=labelOrder(protoFor(k,F),F,k), out=[], skip=[];
   for(const l of ord){ if(!(l in L)) continue; const a=at.get(L[l]), b=E[l]>L[l]?at.get(E[l]):a; if(a===undefined||b===undefined||L[l]<+g.from||F.rows[b].d>g.to){ skip.push(l); continue; } out.push({label:l,a,b}); }
@@ -2849,9 +2870,9 @@ function sigMarks(F,k){ const L=labs(F,k), E=ends(F,k), at=F.at&&F.at.r===F.rows
 function pdfJob(F,k){ const j=F.chs.findIndex(c=>c.k===k), ch=F.chs[j], c=ch.c, g=rng(F,k), p=Math.pow(10,c.dec), n=F.rows.length; let from=F.rows.findIndex(r=>r.d>=g.from), to=n-1; while(to>0&&F.rows[to].d>g.to) to--; if(from<0) from=0; if(to<=from){ from=0; to=n-1; }
   let lo=c.lo/p, hi=c.hi/p; if(!(hi>lo)){ const it=F.items[j]; lo=Math.min(0,it.min); hi=it.max>lo?it.max:lo+1; } // 눈금 설정이 없는 채널
   const A=sigMarks(F,k).marks, M=sigComp==="blank"?[null,...A]:!A.length?[]:sigComp==="all"?[{all:A}]:sigComp==="each"?A:[{all:A},...A];
-  return {item:ch.item||ch.id,files:F.head.files,model:F.model,serial:F.serial,ms:F.sec*1000,head:F.head,group:c.group,cal:pdfCal,t:F.rows.map(r=>+r.d),v:F.rows.map(r=>r.c[j]===""?null:+r.c[j]),ch:{name:ch.id,unit:c.unit,dec:c.dec,lo,hi,color:c.color||"#ff0000"},from,to,marks:M}; }
+  return {item:ch.item||ch.id,files:F.head.files,model:F.model,serial:F.serial,ms:F.sec*1000,head:F.head,group:c.group,cal:pdfCal,t:F.rows.map(r=>+r.d),v:F.rows.map(r=>r.c[j]===""?null:+r.c[j]),file:FILE_KEY(ch.item||ch.id)+(twin(F,ch)?"_"+((c.tag||"").replace(/[^\w가-힣]+/g,"_").replace(/^_|_$/g,"")||ch.id):""),ch:{tag:useTag(F,ch),name:useTag(F,ch)?c.tag:ch.id,unit:c.unit,dec:c.dec,lo,hi,color:c.color||"#ff0000"},from,to,marks:M}; }
 async function pdfOut(F,ks,print){ try{ const jobs=ks.map(k=>pdfJob(F,k)).filter(j=>j.marks.length); if(!jobs.length){ toast("마킹한 곳이 없습니다. 그래프를 눌러 마킹하세요."); return; }
-    toast("PDF 만드는 중…"); const d=F.t0, name="신호기록계_"+jobs.map(j=>FILE_KEY(j.item)).join("_")+"_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+".pdf", R=await JDRecorderPdf.make(jobs,name.replace(/\.pdf$/,""));
+    toast("PDF 만드는 중…"); const d=F.t0, name="신호기록계_"+jobs.map(j=>j.file).join("_")+"_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+".pdf", R=await JDRecorderPdf.make(jobs,name.replace(/\.pdf$/,""));
     if(print) await printPdf(R.blob,name); else save(name,R.blob); toast(name+" · "+R.pages+"쪽",3500); }
   catch(e){ console.error(e); toast(e.message||"PDF를 만들지 못했습니다.",5000); } }
 // 컴퓨터는 인쇄 창을 바로 열고, 휴대폰은 공유 창에서 인쇄나 프린터 앱을 고름
@@ -2859,9 +2880,9 @@ async function printPdf(blob,name){ if(matchMedia("(pointer:coarse)").matches){ 
   const o=document.getElementById("pdfPr"); if(o){ URL.revokeObjectURL(o.src); o.remove(); } const f=document.createElement("iframe"); f.id="pdfPr"; f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0"; f.src=URL.createObjectURL(blob);
   await new Promise(ok=>{ f.onload=ok; document.body.appendChild(f); setTimeout(ok,8000); }); try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(f.src,"_blank"); } }
 function pdfBox(F){ const ks=F.chs.filter(c=>F.sel.has(c.k)).map(c=>c.k), R=ks.map(k=>({k,...sigMarks(F,k)})), tot=R.reduce((a,r)=>a+compPages(r.marks.length),0), btn=(k,n)=>'<button class="ghost small" data-pdfp="'+esc(k)+'"'+(n?'':' disabled')+'>인쇄</button><button class="small" data-pdf="'+esc(k)+'"'+(n?'':' disabled')+'>PDF 저장</button>';
-  return '<div class="lbl" style="margin-top:12px">PDF로 출력</div><div class="meta" style="margin-bottom:6px"><label>쪽 구성 <select data-comp>'+COMPS.map(([v,t])=>'<option value="'+v+'"'+(v===sigComp?' selected':'')+'>'+t+'</option>').join("")+'</select></label></div>'+R.map(r=>'<div class="out pout"><span class="n">'+esc(r.k)+'</span><span class="grow">마킹 '+r.marks.length+'개 → '+compPages(r.marks.length)+'쪽'+(r.left.length&&r.marks.length?'<br>남은 항목: '+esc(r.left.length>6?r.left.slice(0,6).join(", ")+" 외 "+(r.left.length-6)+"개":r.left.join(", ")):'')+(r.skip.length?'<br>인쇄 구간 밖이라 빠짐: '+esc(r.skip.join(", ")):'')+'</span>'+btn(r.k,compPages(r.marks.length))+'</div>').join("")
+  return '<div class="lbl" style="margin-top:12px">PDF로 출력</div><div class="meta" style="margin-bottom:6px"><label>쪽 구성 <select data-comp>'+COMPS.map(([v,t])=>'<option value="'+v+'"'+(v===sigComp?' selected':'')+'>'+t+'</option>').join("")+'</select></label></div>'+R.map(r=>'<div class="out pout"><span class="n">'+esc(r.k+tagOf(F,r.k))+'</span><span class="grow">마킹 '+r.marks.length+'개 → '+compPages(r.marks.length)+'쪽'+(r.left.length&&r.marks.length?'<br>남은 항목: '+esc(r.left.length>6?r.left.slice(0,6).join(", ")+" 외 "+(r.left.length-6)+"개":r.left.join(", ")):'')+(r.skip.length?'<br>인쇄 구간 밖이라 빠짐: '+esc(r.skip.join(", ")):'')+'</span>'+btn(r.k,compPages(r.marks.length))+'</div>').join("")
     +(R.length>1?'<div class="out pout"><span class="n">모두 한 파일로</span><span class="grow">'+tot+'쪽</span>'+btn("",tot)+'</div>':'')
-    +'<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:6px"><label>교정 채널 입력 <select data-cal>'+[["","표시 안 함 (-)"],["무","무"],["유","유"]].map(([v,t])=>'<option value="'+v+'"'+(v===pdfCal?' selected':'')+'>'+t+'</option>').join("")+'</select></label><span>교정 채널 입력은 파일에서 알 수 없어 직접 고릅니다. 고른 값은 이 기기에 남습니다.</span></div>'; }
+    +'<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:6px"><label>교정 채널 입력 <select data-cal>'+[["","표시 안 함 (-)"],["무","무"],["유","유"]].map(([v,t])=>'<option value="'+v+'"'+(v===pdfCal?' selected':'')+'>'+t+'</option>').join("")+'</select></label><label>채널 이름 <select data-nm>'+[["","자동"],["ch","채널 번호 (CH0001)"],["tag","태그"]].map(([v,t])=>'<option value="'+v+'"'+(v===pdfNm?' selected':'')+'>'+t+'</option>').join("")+'</select></label><span>교정 채널 입력은 파일에서 알 수 없어 직접 고릅니다. 고른 값은 이 기기에 남습니다.</span></div>'; }
 const respUnit=item=>item==="TOC"?60:1;
 function sigRange(F,k,L){ const sv=new Map(series(F,k).map(s=>[s.t,s.v])), a=["스팬드리프트1","스팬드리프트2"].map(l=>sv.get(L[l])).filter(x=>x>0), ri=(F.rin&&F.rin[k])||{}, rE=a.length?niceRange(a.reduce((x,y)=>x+y,0)/a.length/0.9):null, range=+ri.range>0?+ri.range:rE, cr=+ri.cr>0?+ri.cr:range?range*(protoFor(k,F).kind==="drink"?0.5:0.45):null; return {range,cr}; }
 function sigLabel(F,k){ const item=specKey(k), c=F.chs.find(c=>c.k===k); if(!item||!c) return 0; const L=labs(F,k), M=manual(F,k); let sg={}, rs=null;
@@ -2873,6 +2894,7 @@ function sigLabel(F,k){ const item=specKey(k), c=F.chs.find(c=>c.k===k); if(!ite
   else if(item==="pH"){ const r=suggestPH(series(F,k)); sg=r.out; if(r.iv){ sg["응답시간"]=r.iv[0]; if(!M.has("응답시간")) ends(F,k)["응답시간"]=r.iv[1]; rs=r.resp; } }
   else if(item==="SS") sg=suggestRuns(series(F,k),protoFor(k,F));
   else if(item==="잔류염소"||item==="탁도"){ const r=suggestDrink(series(F,k)); sg=r.out; if(r.iv){ sg["응답시간"]=r.iv[0]; if(!M.has("응답시간")) ends(F,k)["응답시간"]=r.iv[1]; } }
+  else if(item==="DO"){ const r=suggestDO(series(F,k)); sg=r.out; if(r.iv){ sg["응답시간"]=r.iv[0]; if(!M.has("응답시간")) ends(F,k)["응답시간"]=r.iv[1]; } }
   for(const l of Object.keys(L)) if(!M.has(l)&&!(l in sg)) delete L[l];
   let n=0; for(const [l,t] of Object.entries(sg)) if(!M.has(l)){ L[l]=t; n++; }
   if(F.sig==="raw"){ const E=ends(F,k); for(const l of Object.keys(E)) if(!(l in L)||E[l]<=L[l]) delete E[l]; if(E["응답시간"]) rs=(E["응답시간"]-L["응답시간"])/1000/respUnit(item); else if(!(F.respMan&&F.respMan[k])) delete F.resp[k]; }
@@ -2930,8 +2952,30 @@ function suggestDrink(S){ const out={}, no={out,iv:null}; if(S.length<30) return
   // 응답시간: 마지막 제로→스팬에서 오르기 시작한 때부터 그 스팬 값의 90 %에 처음 닿은 때까지
   const w=S.slice(settle(S,last.s,0.03*top),last.s.b+1).map(s=>s.v).sort((a,b)=>a-b), a=rise(last.z); let b=a; while(b<last.s.b&&S[b].v<0.9*w[w.length>>1]) b++;
   return {out,iv:late&&S[b].t-S[a].t<=30*MIN&&b>a?[S[a].t,S[b].t]:null}; }
+// DO: 스팬(반복성 3회 → 드리프트 3회) → 응답시간 → 제로 2시간 → 스팬 드리프트 → 온도보상 20℃ → 30℃. 견본 네 벌로 맞춤 (2026-02-23 기록계 두 채널, 2026-01-26 엑셀 두 개)
+const DO_ZERO=1; // 고시 응답시간 기준: 제로용액에서 1 mg/L 이하
+function doRise(S,b,to){ let q=null; for(let i=b;i<S.length;i++) if(S[i].t>=to&&(q===null||S[i].v>S[q].v)) q=i; return q; }
+function suggestDO(S){ const out={}, no={out,iv:null}; if(S.length<60) return no;
+  let z=null; for(const r of runsOf(S,x=>x<=DO_ZERO?"Z":null,60*MIN)) if(!z||S[r.b].t-S[r.a].t>S[z.b].t-S[z.a].t) z=r; if(!z||z.a<6) return no; // 제로에 오래 담근 구간
+  const put=(l,t)=>{ out[l]=S[atT(S,t)].t; }, fl=t=>Math.floor(t/MIN)*MIN, F5=5*MIN, move=t=>{ const i=atT(S,t), j=atT(S,t-MIN); return Math.abs(S[i].v-S[j].v); };
+  const three=(a,t)=>[0,1,2].forEach(i=>put(a(i),t+i*F5)), v=S.slice(0,z.a).map(s=>s.v).filter(x=>x>4).sort((a,b)=>a-b), top=v[v.length>>1]; if(!(top>0)) return no;
+  // 응답시간: 스팬 값에서 떨어지기 시작한 때 → 1 mg/L 이하가 된 때
+  let f=z.a; while(f>0&&S[f].v<top*0.985) f--; const iv=S[z.a].t-S[f].t<=15*MIN&&f<z.a?[S[f].t,S[z.a].t]:null;
+  // 스팬 처음: 반복성 3회(7분 간격), 이어서 드리프트 3회(5분 간격)
+  let t=nextMin(S[0].t), e=S[f].t; const near=t=>{ for(let n=0;n<3&&t+n*MIN<e;n++) if(move(t+n*MIN)<=0.03&&Math.abs(S[atT(S,t+n*MIN)].v-top)<=0.15) return t+n*MIN; return t; };
+  if(e-t>=29*MIN){ const r1=near(t), r2=near(r1+7*MIN), r3=near(r2+7*MIN); put("반복성1",r1); put("반복성2",r2); put("반복성3",r3); three(i=>"스팬드리프트"+(i+1),r3+F5); }
+  // 제로 처음: 1분에 0.03 이하로 움직일 때부터 / 제로 나중: 제로에서 꺼내기 4분 전까지, 처음보다 2시간 뒤
+  let z1=nextMin(S[z.a].t); while(move(z1)>0.03&&z1<S[z.b].t) z1+=MIN; const z4=fl(S[z.b].t-4*MIN)-2*F5; three(i=>"제로드리프트"+(i+1),z1); if(z4-z1>=119*MIN) three(i=>"제로드리프트"+(i+4),z4); else if(z1+2*F5>S[z.b].t) for(const i of [1,2,3]) delete out["제로드리프트"+i];
+  // 스팬 나중: 제로에서 꺼내고 10분 뒤부터
+  const s4=nextMin(S[z.b].t+10*MIN), end=S[S.length-1].t; if(s4+2*F5>end) return {out,iv}; three(i=>"스팬드리프트"+(i+4),s4);
+  // 온도보상: 그 뒤 가장 높은 곳이 20℃, 거기서 내려간 끝이 30℃
+  const s6=S[atT(S,s4+2*F5)], pk=doRise(S,z.b,s6.t); if(pk===null||S[pk].v-s6.v<0.3) return {out,iv}; let q=pk; while(q+1<S.length&&S[q+1].v>=S[pk].v-0.02) q++;
+  const a3=fl(S[q].t-4*MIN); if(a3-2*F5>s6.t) three(i=>"온도보상(20)"+(i+1),a3-2*F5);
+  const b3=fl(end-F5); if(b3-2*F5>=S[q].t+8*MIN&&S[pk].v-S[atT(S,b3)].v>0.5) three(i=>"온도보상(30)"+(i+1),b3-2*F5);
+  return {out,iv}; }
 // 표시한 검사항목과 농도가 어긋난 것
 function wrongClass(item,list){ const bad=[];
+  if(item==="DO"){ for(const [l,v] of list) if(/^제로/.test(l)?v>1.5:/^(스팬|반복성|온도보상)/.test(l)&&v<4) bad.push(l); return bad; }
   if(item==="pH"){ for(const [l,v] of list){ const b=/^제로|^반복성\(7\)|^직선성\(7\)/.test(l)?7:/^스팬|^반복성\(4\)|^직선성\(4\)|^온도/.test(l)?4:/^직선성\(10\)/.test(l)?10:null; if(b&&Math.abs(v-b)>0.5) bad.push(l); } return bad; }
   const sp=list.filter(x=>/^스팬|^반복성\(S\)/.test(x[0])).map(x=>x[1]).sort((a,b)=>a-b), top=sp[sp.length>>1]; if(!(top>0)) return bad;
   for(const [l,v] of list){ const c=/^제로|^반복성\(Z\)/.test(l)?"Z":/^스팬|^반복성\(S\)/.test(l)?"S":/^직선성/.test(l)?"M":null; if(c&&c!==(v>0.75*top?"S":v<0.28*top?"Z":"M")) bad.push(l); } return bad; }
@@ -2946,8 +2990,8 @@ function sigHead(F){ if(!F.sig) return "";
   return '<div class="meta" style="margin-top:4px">'+esc([F.model,F.serial,F.sig==="raw"?"파일 "+F.src.length+"개를 이어 붙임":"값 "+F.pts.length+"개",F.off?"신호가 없는 채널 "+F.off+"개 제외":""].filter(Boolean).join(" · "))+'</div>'
     +'<div class="lbl" style="margin-top:12px">채널별 측정항목</div><div class="items">'+F.chs.map(c=>'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:10px;font-size:13px;white-space:nowrap">'+esc(c.name+(c.unit?" ["+c.unit+"]":""))+'<select data-chn="'+esc(c.id)+'"><option value="">항목 고르기</option>'+SIG_ITEMS.concat(c.item&&!SIG_ITEMS.includes(c.item)?[c.item]:[]).map(i=>'<option'+(i===c.item?' selected':'')+'>'+esc(i)+'</option>').join("")+'</select></span>').join("")+'</div>'
     +(F.warn.length?'<div class="chk">'+F.warn.map(esc).join("<br>")+'</div>':""); }
-function sigBox(F,k){ const item=specKey(k); if(!F.sig||!item||!CalcEngine.SPECS[item].tests.some(t=>t.id==="resp")) return ""; const u=respUnit(item)===60?"분":"초";
-  return '<div class="linbox"><label>응답시간 ('+u+')<input data-resp inputmode="decimal" value="'+esc(F.resp[k]||"")+'" placeholder="직접 입력"></label><span class="lnote" style="flex-basis:auto">'+(item==="pH"?"제로에서 스팬(4 ± 0.3)으로 넘어가는 데 걸린 시간입니다. 기록 간격("+(F.sec||"출력물 구간")+(F.sec?"초":"")+")만큼 오차가 있습니다.":(item==="잔류염소"||item==="탁도")&&ends(F,k)["응답시간"]?"제로에서 오르기 시작한 때부터 스팬 값의 90 %에 처음 닿은 때까지입니다. 시험한 시간과 맞는지 확인하세요.":"시험한 시간을 확인해 적으세요.")+'</span></div>'; }
+function sigBox(F,k){ const item=itemOf(F,k); if(!(F.sig||F.tabItem)||!item||!CalcEngine.SPECS[item].tests.some(t=>t.id==="resp")) return ""; const u=respUnit(item)===60?"분":"초";
+  return '<div class="linbox"><label>응답시간 ('+u+')<input data-resp inputmode="decimal" value="'+esc(F.resp[k]||"")+'" placeholder="직접 입력"></label><span class="lnote" style="flex-basis:auto">'+(item==="pH"?"제로에서 스팬(4 ± 0.3)으로 넘어가는 데 걸린 시간입니다. 기록 간격("+(F.sec||"출력물 구간")+(F.sec?"초":"")+")만큼 오차가 있습니다.":item==="DO"&&(F.tabItem||ends(F,k)["응답시간"])?"스팬 값에서 떨어지기 시작한 때부터 1 mg/L 이하가 된 때까지입니다. 시험한 시간과 맞는지 확인하세요.":(item==="잔류염소"||item==="탁도")&&ends(F,k)["응답시간"]?"제로에서 오르기 시작한 때부터 스팬 값의 90 %에 처음 닿은 때까지입니다. 시험한 시간과 맞는지 확인하세요.":"시험한 시간을 확인해 적으세요.")+'</span></div>'; }
 function sigTable(F){ if(F.sig!=="pdf") return ""; const by={}; F.chs.forEach(c=>{ if(!F.sel.has(c.k)) return; for(const [l,t] of Object.entries(labs(F,c.k))) (by[c.id+t]=by[c.id+t]||[]).push(l); }); const P=F.pts.filter(p=>F.chs.some(c=>c.id===p.ch&&F.sel.has(c.k)));
   return '<div class="lbl" style="margin-top:12px">출력물에서 뽑은 값</div><div class="pvw" style="max-height:320px"><table class="pv"><tr><th>검사항목</th><th>항목</th><th>시각</th><th>평균치</th><th>최소 ~ 최대</th><th>파일</th></tr>'+P.map(p=>'<tr><td>'+esc((by[p.ch+p.t]||[]).join(", ")||"-")+'</td><td>'+esc(F.chs.find(c=>c.id===p.ch).k)+'</td><td>'+fmtMD(+p.t0)+(+p.t1>+p.t0?" ~ "+fmtMD(+p.t1).slice(6):"")+'</td><td><b>'+esc(p.mean)+'</b></td><td>'+esc(p.min+" ~ "+p.max)+'</td><td>'+esc(p.file+(p.pages>1?" "+p.page+"쪽":""))+'</td></tr>').join("")+'</table></div>'; }
 function chart(F,it){
@@ -2958,7 +3002,7 @@ function chart(F,it){
   let pts=""; const stepN=Math.max(1,Math.floor(d.length/600));
   for(let i=0;i<d.length;i+=stepN) pts+=X(+d[i].d).toFixed(1)+","+Y(+d[i].v[it.name]).toFixed(1)+" ";
   const g=rng(F,it.name), a=X(+g.from), b=X(+g.to), cnt=d.filter(r=>r.d>=g.from&&r.d<=g.to).length;
-  return '<div class="chart'+(F.open===it.name?' wide':'')+'" data-k="'+esc(it.name)+'"><div class="t">'+esc(it.name)+'<span>'+fmtN(it.min)+' ~ '+fmtN(it.max)+'</span></div>'
+  return '<div class="chart'+(F.open===it.name?' wide':'')+'" data-k="'+esc(it.name)+'"><div class="t">'+esc(it.name+tagOf(F,it.name))+'<span>'+fmtN(it.min)+' ~ '+fmtN(it.max)+'</span></div>'
     +'<div class="range" style="margin:4px 0 2px;font-size:12px"><input type="datetime-local" data-from value="'+fmtLocalInput(g.from)+'"> ~ <input type="datetime-local" data-to value="'+fmtLocalInput(g.to)+'"></div>'
     +'<div class="meta" style="font-size:11.5px;display:flex;gap:8px;align-items:center">'+cnt.toLocaleString()+'행 <span style="flex:1"></span><button class="'+(F.open===it.name?'':'ghost ')+'small" data-lab>'+(F.sig==="raw"?'마킹 ':'검사항목 ')+Object.keys(labs(F,it.name)).length+'</button><button class="ghost small" data-full>전체</button><button class="ghost small" data-copy title="이 구간을 같은 파일의 다른 항목에도 적용">다른 항목에도 적용</button></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><rect x="'+a.toFixed(1)+'" y="0" width="'+Math.max(1,b-a).toFixed(1)+'" height="'+H+'" fill="#92d050" opacity=".22"/><polyline points="'+pts+'" fill="none" stroke="#18212d" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>'+(F.open===it.name?labPanel(F,it.name):'')+'</div>';
 }
@@ -3021,7 +3065,7 @@ function labPanel(F,k){
     const list=pts.slice(); if(cur!=null&&!pts.some(p=>p.t===cur)&&sv.has(cur)) list.push({t:cur,v:sv.get(cur)}); list.sort((a,b)=>a.t-b.t);
     return '<select data-lsel="'+esc(l)+'"><option value="">—</option>'+list.map(p=>'<option value="'+p.t+'"'+(p.t===cur?' selected':'')+'>'+fmtMD(p.t)+' · '+fmtN(p.v)+'</option>').join("")+(cur!=null&&!sv.has(cur)?'<option value="'+cur+'" selected>'+fmtMD(cur)+' · 구간 밖</option>':'')+'</select>'; };
   const n=Object.keys(L).length, pv=F.sig==="raw"&&!F.gv?pageView(F,k):null;
-  return sigData(F,k)+(F.sig==="raw"?'<div class="pgbar"><button class="small'+(F.gv?' ghost':'')+'" data-gv="0">PDF 화면</button><button class="small'+(F.gv?'':' ghost')+'" data-gv="1">확대 그래프</button></div>':'')+'<div class="labbar">'+(P.auto||F.sig?'<button class="small" data-auto>자동 표시 다시 하기</button>':'')+'<button class="ghost small" data-lclear>모두 지우기</button>'+(pv?'':'<button class="ghost small" data-zoom>'+(z&&!wn?'전체 보기':'표시 구간 확대')+'</button>')+(F.sig==="raw"&&!pv?'<span class="zm"><button class="ghost small" data-zm="l" title="왼쪽으로">◀</button><button class="ghost small" data-zm="i" title="크게">＋</button><button class="ghost small" data-zm="o" title="작게">－</button><button class="ghost small" data-zm="r" title="오른쪽으로">▶</button></span>':'')+'<input placeholder="다른 항목 이름" data-cname><button class="ghost small" data-cadd>항목 추가</button><span style="flex:1"></span>'+(F.sig==="raw"?'<button class="ghost small" data-pdfp="'+esc(k)+'">인쇄</button><button class="small" data-pdf="'+esc(k)+'">PDF 저장</button>':canSend(F,k)?'<button class="small" data-send="'+esc(k)+'">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>닫기</button></div>'
+  return sigData(F,k)+(F.sig==="raw"?'<div class="pgbar"><button class="small'+(F.gv?' ghost':'')+'" data-gv="0">PDF 화면</button><button class="small'+(F.gv?'':' ghost')+'" data-gv="1">확대 그래프</button></div>':'')+'<div class="labbar">'+(P.auto||F.sig||F.tabItem?'<button class="small" data-auto>자동 표시 다시 하기</button>':'')+'<button class="ghost small" data-lclear>모두 지우기</button>'+(pv?'':'<button class="ghost small" data-zoom>'+(z&&!wn?'전체 보기':'표시 구간 확대')+'</button>')+(F.sig==="raw"&&!pv?'<span class="zm"><button class="ghost small" data-zm="l" title="왼쪽으로">◀</button><button class="ghost small" data-zm="i" title="크게">＋</button><button class="ghost small" data-zm="o" title="작게">－</button><button class="ghost small" data-zm="r" title="오른쪽으로">▶</button></span>':'')+'<input placeholder="다른 항목 이름" data-cname><button class="ghost small" data-cadd>항목 추가</button><span style="flex:1"></span>'+(F.sig==="raw"?'<button class="ghost small" data-pdfp="'+esc(k)+'">인쇄</button><button class="small" data-pdf="'+esc(k)+'">PDF 저장</button>':canSend(F,k)?'<button class="small" data-send="'+esc(k)+'">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>닫기</button></div>'
     +linBox(F,k,P,L,sv)+sigBox(F,k)
     +'<div class="lhint">지금 고른 항목: <b>'+esc(act)+'</b> — '+(pv?(F.pg[k]?'그래프를 누르면 이 쪽의 마킹이 옮겨집니다.':'아래 PDF 쪽의 그래프를 누르면 마킹되고 다음 항목으로 넘어갑니다. 번호를 누르면 그 마킹을 골라 옮길 수 있습니다. 구간은 '+(matchMedia("(pointer:coarse)").matches?'확대 그래프에서 옆으로 끌어 마킹합니다.':'옆으로 끌어 마킹합니다.')):F.sig==="raw"?'그래프를 누르면 그 시점이, 옆으로 끌면 그 구간이 마킹되고 다음 항목으로 넘어갑니다.':'그래프에서 원하는 시점을 클릭하면 표시되고 다음 항목으로 넘어갑니다.')+''+(P.auto&&!F.sig?' 회색 점은 측정값이 갱신된 시점입니다.':'')+' 표시 '+n+'개</div>'
     +(pv||g)+'<div class="lgrid'+(F.sig==="raw"?' lw':'')+'">'+ord.map(l=>'<div class="lc'+(l===act?' on':'')+(l in L?' set':'')+'"><button data-pick="'+esc(l)+'">'+esc(l)+'</button>'+opt(l)+(l in L?'<button data-lx="'+esc(l)+'" title="지우기">✕</button>':'')+'</div>').join("")+'</div>';
@@ -3051,8 +3095,8 @@ function render0(){
       h+='<div class="pvw"><table class="pv"><tr>'+keep.map(c=>'<th>'+esc(c.name)+' <small style="font-weight:400;color:#8a93a0">'+({num:"숫자",date:"일시",text:"글자"}[c.type])+'</small></th>').join("")+'</tr>'
         +F.body.slice(0,6).map(r=>'<tr>'+keep.map(c=>'<td>'+esc(r[c.j]||"")+'</td>').join("")+'</tr>').join("")+(F.body.length>6?'<tr><td colspan="'+keep.length+'" style="color:#8a93a0">… '+(F.body.length-6).toLocaleString()+'행 더</td></tr>':'')+'</table></div>';
       if(series(F,"__tab").length>1){ const n=Object.keys(labs(F,"__tab")).length;
-        h+='<div class="charts"><div class="chart'+(F.open==="__tab"?' wide':'')+'" data-k="__tab"><div class="t">검사항목 표시<span>'+esc((F.cols.find(c=>c.keep&&c.type==="num")||{}).name||"")+' 기준 · 데이터 오른쪽 한 칸 띄운 열에 기록</span></div>'
-          +(F.open==="__tab"?labPanel(F,"__tab"):'<div class="meta" style="display:flex;align-items:center;gap:8px;margin:4px 0">표시 '+n+'개<span style="flex:1"></span><button class="ghost small" data-lab>검사항목 표시</button></div>')+'</div></div>'; }
+        h+='<div class="charts"><div class="chart'+(F.open==="__tab"?' wide':'')+'" data-k="__tab"><div class="t">검사항목 표시<span>'+esc((F.tabItem?F.tabItem+" ("+F.cols.find(c=>c.j===F.tabCol).name+")":(F.cols.find(c=>c.keep&&c.type==="num")||{}).name||""))+(F.marks&&Object.keys(F.marks).length?' 기준 · 파일에 적힌 검사항목을 가져왔습니다':' 기준')+' · 데이터 오른쪽 한 칸 띄운 열에 기록</span></div>'
+          +(F.open==="__tab"?labPanel(F,"__tab"):'<div class="meta" style="display:flex;align-items:center;gap:8px;margin:4px 0">표시 '+n+'개<span style="flex:1"></span>'+(canSend(F,"__tab")?'<button class="small" data-send="__tab">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>검사항목 표시</button></div>')+'</div></div>'; }
     } else if(F.kind==="note"){
       h+='<div class="meta"><span class="tag">값 없음</span>'+esc(F.why)+'</div></div><button class="x" data-del>✕</button></div>';
     } else {
@@ -3085,6 +3129,7 @@ $("#cvList").addEventListener("change",e=>{
   if(e.target.dataset.lto!==undefined){ const k=e.target.closest("[data-k]").dataset.k, l=e.target.dataset.lto, L=labs(F,k), E=ends(F,k), t=+new Date(e.target.value), S=series(F,k), p=isNaN(t)||!S.length?null:S.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,S[0]).t;
     if(p!==null&&p>L[l]) E[l]=p; else { delete E[l]; if(e.target.value) toast("끝 시각은 시작보다 늦어야 합니다."); } manual(F,k).add(l); if(l==="응답시간") respSync(F,k); render(); return; }
   if(e.target.dataset.comp!==undefined){ sigComp=e.target.value; try{ localStorage.setItem("recComp",sigComp); }catch(x){} render(); return; }
+  if(e.target.dataset.nm!==undefined){ pdfNm=e.target.value; try{ localStorage.setItem("recName",pdfNm); }catch(x){} render(); return; }
   if(e.target.dataset.cal!==undefined){ pdfCal=e.target.value; try{ localStorage.setItem("recCal",pdfCal); }catch(x){} render(); return; }
   if(e.target.dataset.rin!==undefined){ const k=e.target.closest("[data-k]").dataset.k; F.rin=F.rin||{}; (F.rin[k]=F.rin[k]||{})[e.target.dataset.rin]=e.target.value.trim(); autoLabel(F,k); render(); return; }
   if(e.target.dataset.lsel!==undefined){ const k=e.target.closest("[data-k]").dataset.k, l=e.target.dataset.lsel, L=labs(F,k);
@@ -3109,7 +3154,7 @@ $("#cvList").addEventListener("click",e=>{
   const ck=e.target.closest("[data-k]"), k=ck&&ck.dataset.k;
   if(e.target.closest("[data-full]")&&ck){ F.rg[k]={from:F.t0,to:F.t1}; autoLabel(F,k); render(); return; }
   if(e.target.closest("[data-lab]")&&ck){ F.open=F.open===k?null:k; render(); return; }
-  if(e.target.closest("[data-auto]")&&ck){ manual(F,k).clear(); const n=autoLabel(F,k); render(); toast(n?"자동으로 "+n+"개 표시했습니다. "+(F.sig?"온도보상·":"")+"현장적용은 직접 골라 주세요.":"자동으로 찾지 못했습니다. 그래프에서 직접 골라 주세요."); return; }
+  if(e.target.closest("[data-auto]")&&ck){ manual(F,k).clear(); const n=autoLabel(F,k); render(); toast(n?"자동으로 "+n+"개 표시했습니다. "+((F.tabItem||F.sig)&&itemOf(F,k)!=="pH"?"시각이 맞는지 확인하세요.":(F.sig?"온도보상·":"")+"현장적용은 직접 골라 주세요."):"자동으로 찾지 못했습니다. 그래프에서 직접 골라 주세요."); return; }
   const gv=e.target.closest("[data-gv]"); if(gv){ F.gv=gv.dataset.gv==="1"; render(); return; }
   const pn=e.target.closest("[data-pg]"); if(pn&&ck){ const N=F.geo[k].labels, i=N.indexOf(F.pg[k]), q=pn.dataset.pg, n=N.length; F.pg[k]=q==="all"?null:q==="cur"?curMark(F,k):q==="next"?(i+1<n?N[i+1]:null):i<0?N[n-1]:i?N[i-1]:null; if(F.pg[k]) F.act[k]=F.pg[k]; render(); return; }
   const nd=e.target.closest("[data-nudge]"); if(nd&&ck){ const l=curMark(F,k), T=series(F,k), L=labs(F,k), E=ends(F,k), d=+nd.dataset.nudge*1000, near=t=>T.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,T[0]).t; if(!l) return; const len=E[l]>L[l]?E[l]-L[l]:0, a=near(L[l]+d); if(len){ const b=near(L[l]+d+len); if(!(b>a)) return; E[l]=b; } L[l]=a; manual(F,k).add(l); if(l==="응답시간") respSync(F,k); render(); return; }
@@ -3160,7 +3205,7 @@ async function addFiles(list){
       const u=new Uint8Array(await f.arrayBuffer());
       if(JDRecorder.kindOf(u)){ if(JDRecorder.kindOf(u)==="pdf") toast("PDF 읽는 중… "+f.name); sg.push(await sigRead(u,f.name)); continue; }
       const text=()=>decode(u), xs=await JDExcel.read(u,{unzip:xlUnzip,text,excel:/\.xl\w+$/i.test(f.name)});
-      const add=F=>{ if(F.kind==="empty") bad++; if(F.kind==="rec") F.sel.forEach(k=>autoLabel(F,k)); FILES.push(F); };
+      const add=F=>{ if(F.kind==="empty") bad++; if(F.kind==="rec") F.sel.forEach(k=>autoLabel(F,k)); doTable(F); FILES.push(F); };
       if(!xs){ add(analyze(f.name,text())); continue; }
       const {list:T,skipped}=JDExcel.tables(xs,f.name); if(!T.length){ add({name:f.name,kind:"empty",why:"엑셀 파일에서 표를 찾지 못했습니다."}); continue; }
       T.forEach((t,i)=>{ const F=analyze(T.length>1?base(f.name)+"_"+t.name.replace(/\./g,"_")+".xlsx":f.name,null,t);
