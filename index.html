@@ -326,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.17.0</span>
+    <span class="tag">v0.18.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -420,7 +420,7 @@ table.it small{color:var(--sub);font-weight:400}
     </section>
 
     <section class="card">
-      <h2><span class="n">5</span>현장 사진 <span style="font-weight:400;font-size:12px">(항목별 8종 촬영 여부 확인 · 일시 · GPS 자동 기입)</span></h2>
+      <h2><span class="n">5</span>현장 사진 <span style="font-weight:400;font-size:12px">(항목별 8종 촬영 여부 확인 · 일시 · 도로명 주소 자동 기입)</span></h2>
       <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
       <input type="file" id="inAlbum" accept="image/*" multiple class="hidden">
       <div class="status" id="gpsStatus">위치: 촬영 버튼을 누르면 위치를 확인합니다.</div>
@@ -463,6 +463,16 @@ table.it small{color:var(--sub);font-weight:400}
         <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
         <div class="hint">로그인 창에 origin_mismatch 오류가 나오면 구글 클라우드 콘솔의 '승인된 JavaScript 원본'에 아래 주소를 그대로 넣으세요 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
         <div class="hint">연결할 때 요청하는 권한은 세 가지입니다. ① 드라이브 파일 읽기: 기기 DB를 찾아 불러올 때만 씁니다. ② 이 앱 전용 숨김 폴더: 동기화. ③ 이 앱이 만든 파일: 검사 폴더. 직접 넣은 드라이브 파일은 바꾸지 않습니다.</div>
+      </details>
+    </section>
+    <section class="card" id="kmBox"><h2>사진 도로명 주소 (카카오맵)</h2>
+      <div class="note" style="margin:0 0 10px" id="kmInfo"></div>
+      <button class="btn ghost" style="width:100%" id="btnKmTest">지금 위치로 주소 확인</button>
+      <details style="margin-top:10px" id="kmAdv"><summary style="cursor:pointer;font-size:13px">카카오맵 키 설정</summary>
+        <label class="hint" style="display:block;margin-top:8px" for="kmKey">카카오 JavaScript 키</label>
+        <input type="text" id="kmKey" autocomplete="off" spellcheck="false" style="width:100%">
+        <button class="btn ghost" style="width:100%;margin-top:8px" id="btnKmSave">키 저장</button>
+        <div class="hint">카카오 개발자 사이트에서 그 키의 'JavaScript SDK 도메인'에 아래 주소를 넣고, 카카오맵 사용 설정을 켜야 합니다.<br><b id="kmOrigin" style="user-select:all;word-break:break-all"></b></div>
       </details>
     </section>
     <section class="card"><h2>검사 기록 백업</h2>
@@ -1135,6 +1145,34 @@ $("#fRecv").oninput=e=>{ form.recvNo=e.target.value; scheduleDraft(); };
 $("#fFac").onfocus=facSearch;
 
 /* ---------- 사진 + 타임스탬프 ---------- */
+// 좌표 → 도로명 주소 (카카오맵). JavaScript 키는 비밀번호가 아니라 공개되는 값이며, 카카오 콘솔에 등록한 도메인에서만 쓸 수 있음
+const KM_KEY="16e2e8df677d3a953e59bb39f6dc4549";
+let kmKey=KM_KEY, kmReady=null, kmCache={};
+const kmTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
+async function kmLoadCfg(){ kmKey=(await store.get("kmkey"))||KM_KEY; }
+// 지도 도구를 한 번만 불러옴. 실패하면(오프라인 등) 다음 촬영 때 다시 시도
+function kmPrepare(){
+  if(!kmKey) return Promise.reject(new Error("nokey"));
+  if(!kmReady){ const pr=kmTimeout(new Promise((ok,no)=>{ const s=document.createElement("script"); s.async=true;
+      s.src="https://dapi.kakao.com/v2/maps/sdk.js?appkey="+encodeURIComponent(kmKey)+"&libraries=services&autoload=false";
+      s.onload=()=>{ try{ kakao.maps.load(ok); }catch(e){ no(new Error("sdk")); } }; s.onerror=()=>no(new Error("sdk")); document.head.appendChild(s); }),10000);
+    kmReady=pr; pr.catch(()=>{ if(kmReady===pr) kmReady=null; }); }
+  return kmReady;
+}
+// {text, road:true|false}. 도로명 주소가 없는 자리면 지번 주소(road:false), 둘 다 없으면 null
+async function kmLookup(gps){
+  await kmPrepare();
+  const k=gps.lat.toFixed(5)+","+gps.lon.toFixed(5); if(k in kmCache) return kmCache[k];
+  return kmCache[k]=await new Promise((ok,no)=>new kakao.maps.services.Geocoder().coord2Address(gps.lon,gps.lat,(res,st)=>{ const S=kakao.maps.services.Status;
+    if(st===S.ZERO_RESULT) return ok(null); if(st!==S.OK) return no(new Error("api"));
+    const a=res&&res[0]||{}, rd=a.road_address&&a.road_address.address_name, jb=a.address&&a.address.address_name;
+    ok(rd?{text:rd,road:true}:jb?{text:jb,road:false}:null); }));
+}
+// 사진 처리가 멈추지 않게 5초까지만 기다림. 실패하면 {err}
+const addrOf=gps=>kmTimeout(kmLookup(gps),5000).then(a=>a||{err:"none"},e=>({err:e.message}));
+const addrText=a=>a.text+(a.road?"":" (지번)");
+const addrErr=e=>e==="nokey"?"카카오맵 키가 없습니다 (⚙ 설정 → 사진 도로명 주소)":e==="none"?"이 위치에 등록된 주소가 없습니다":!navigator.onLine?"인터넷에 연결되어 있지 않습니다":
+  e==="sdk"?"카카오맵을 불러오지 못했습니다. 인터넷과 키·도메인 등록을 확인하세요":e==="timeout"?"인터넷이 느려 주소를 받지 못했습니다":"카카오맵이 주소를 주지 않았습니다. 사용 설정과 사용량을 확인하세요";
 let gpsPromise=null;
 function requestGPS(){
   const st=$("#gpsStatus"); st.textContent="위치: 확인 중…";
@@ -1142,7 +1180,10 @@ function requestGPS(){
     try{ if(!navigator.geolocation) return fin(null);
       navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),src:"device"}),()=>fin(null),{enableHighAccuracy:true,timeout:7000,maximumAge:20000});
     }catch(e){ fin(null); } });
-  gpsPromise.then(g=>{ st.textContent=g?"위치: 확인됨 ("+g.lat.toFixed(5)+", "+g.lon.toFixed(5)+" · ±"+g.acc+"m)":"위치: 기기 GPS를 쓸 수 없습니다. 사진에 위치 정보(EXIF)가 있으면 그것을 씁니다. (claude.ai 미리보기에서는 위치 권한이 막혀 있습니다)"; });
+  const mine=gpsPromise; kmPrepare().catch(()=>{});
+  mine.then(async g=>{ if(!g){ st.textContent="위치: 기기 GPS를 쓸 수 없습니다. 사진에 위치 정보(EXIF)가 있으면 그것을 씁니다. (claude.ai 미리보기에서는 위치 권한이 막혀 있습니다)"; return; }
+    const a=await addrOf(g); if(gpsPromise!==mine) return;
+    st.textContent=a.text?"주소: "+addrText(a)+" · ±"+g.acc+"m":"위치: 확인됨 ("+g.lat.toFixed(5)+", "+g.lon.toFixed(5)+" · ±"+g.acc+"m). 사진에 주소 대신 좌표가 찍힙니다. "+addrErr(a.err)+"."; });
 }
 const PHOTO_CATS=[
   ["whole","기기전체","설치 상태가 보이도록 기기 전체"],["reagent","시약부","시약병·라벨, 시약 공급부"],["display","지시부","측정값이 표시되는 화면"],["sensor","측정부","검출부·센서·셀"],
@@ -1163,29 +1204,31 @@ async function handleFiles(files,fromCam){
     try{
       const ex=readExif(await f.arrayBuffer());
       let gps=fromCam&&gpsPromise?await gpsPromise:null; if(!gps&&ex.gps) gps=ex.gps;
+      const ad=gps?await addrOf(gps):null, addr=ad&&ad.text?ad:null;
+      if(ad&&!addr) $("#gpsStatus").textContent="위치: 사진에 주소 대신 좌표를 찍었습니다. "+addrErr(ad.err)+".";
       let when=capturedAt, timeSrc="device";
       if(!fromCam&&ex.dt){ const m=ex.dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/); if(m){ when=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]); timeSrc="exif"; } }
       else if(!fromCam){ when=new Date(f.lastModified||Date.now()); timeSrc="file"; }
-      Object.assign(tmp,{busy:false,data:await stamp(f,when,gps,tgt),takenAt:when.toISOString(),timeSrc,gps});
+      Object.assign(tmp,{busy:false,data:await stamp(f,when,gps,tgt,addr),takenAt:when.toISOString(),timeSrc,gps,addr});
     }catch(err){ form.photos=form.photos.filter(p=>p!==tmp); toast("사진을 처리하지 못했습니다."); }
     renderPhotos(); scheduleDraft();
   }
   $("#inCam").value=""; $("#inAlbum").value="";
 }
-function stampLines(when,gps,tgt){
+function stampLines(when,gps,tgt,addr){
   tgt=tgt||{};
   const items=tgt.item?tgt.item+(tgt.cat?" · "+CAT_NAME[tgt.cat]:""):(form.items.length?form.items.join(", "):"항목 미선택");
   const devs=tgt.item?((form.dev[tgt.item]||{}).no||""):[...new Set(form.items.map(i=>(form.dev[i]||{}).no).filter(Boolean))].join(", ");
   return ["일시  "+fmtDT(when),
-    gps?"위치  "+(gps.lat>=0?"N ":"S ")+Math.abs(gps.lat).toFixed(6)+"°,  "+(gps.lon>=0?"E ":"W ")+Math.abs(gps.lon).toFixed(6)+"°"+(gps.acc?"  (±"+gps.acc+"m)":""):"위치  정보 없음",
+    gps&&addr?"주소  "+addrText(addr)+(gps.acc?"  (±"+gps.acc+"m)":""):gps?"위치  "+(gps.lat>=0?"N ":"S ")+Math.abs(gps.lat).toFixed(6)+"°,  "+(gps.lon>=0?"E ":"W ")+Math.abs(gps.lon).toFixed(6)+"°"+(gps.acc?"  (±"+gps.acc+"m)":""):"위치  정보 없음",
     (form.fac?form.fac+" · ":"")+(form.cat?CAT_LABEL[form.cat]:"분야 미선택")+" · "+items+(devs?"  ·  기기 "+devs:"")];
 }
-function stamp(file,when,gps,tgt){
+function stamp(file,when,gps,tgt,addr){
   return new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image();
     img.onload=()=>{ const MAX=1600; let w=img.naturalWidth,h=img.naturalHeight; const s=Math.min(1,MAX/Math.max(w,h)); w=Math.round(w*s); h=Math.round(h*s);
       const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d"); g.drawImage(img,0,0,w,h);
       const fs=Math.max(15,Math.round(Math.min(w,h)*0.034)), lh=Math.round(fs*1.45), padd=Math.round(fs*0.8);
-      const lines=stampLines(when,gps,tgt), bh=lines.length*lh+padd*2;
+      const lines=stampLines(when,gps,tgt,addr), bh=lines.length*lh+padd*2;
       g.fillStyle="rgba(0,0,0,0.55)"; g.fillRect(0,h-bh,w,bh); g.fillStyle="#ffd84d"; g.fillRect(0,h-bh,Math.max(4,Math.round(fs*0.25)),bh);
       g.textBaseline="top"; g.font="600 "+fs+"px -apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
       lines.forEach((t,i)=>{ g.fillStyle=i===0?"#fff":"#e8edf2"; g.fillText(t,padd+fs*0.3,h-bh+padd+i*lh,w-padd*2); });
@@ -1219,7 +1262,7 @@ function renderPhotos(){
 function viewPhoto(p){ if(!p||!p.data){ toast("이 기기에 사진 파일이 없습니다. 사진을 읽은 기기에서 동기화해 주세요."); return; }
   if(p.cells){ $("#vImg").src=p.data; $("#vCap").textContent="판독한 사진"+(p.at?" · 사진 파일 시각 "+fmtDT(new Date(p.at)):"")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); return; }
   $("#vImg").src=p.data; const src={device:"촬영 시각",exif:"사진 원본(EXIF) 시각",file:"파일 수정 시각"}[p.timeSrc]||"";
-  $("#vCap").textContent=(p.item?p.item+(p.cat?" · "+CAT_NAME[p.cat]:"")+" — ":"")+src+" 기준 · "+(p.gps?(p.gps.src==="device"?"기기 GPS":"사진 EXIF GPS"):"위치 정보 없음")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); }
+  $("#vCap").textContent=(p.item?p.item+(p.cat?" · "+CAT_NAME[p.cat]:"")+" — ":"")+src+" 기준 · "+(p.gps?(p.addr?addrText(p.addr)+" · ":"")+(p.gps.src==="device"?"기기 GPS ":"사진 EXIF GPS ")+p.gps.lat.toFixed(6)+", "+p.gps.lon.toFixed(6):"위치 정보 없음")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); }
 $("#vClose").onclick=()=>$("#viewer").classList.remove("on");
 $("#viewer").onclick=e=>{ if(e.target.id==="viewer") $("#viewer").classList.remove("on"); };
 function readExif(buf){ try{ const v=new DataView(buf); if(v.getUint16(0)!==0xFFD8) return {}; let o=2;
@@ -1510,10 +1553,23 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 function renderSet(){
   $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):''):'아직 불러오지 않았습니다.';
   $("#setRecInfo").textContent='검사장소 '+sites.length+'곳, 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
-  renderGd(); renderInstall();
+  renderGd(); renderKm(); renderInstall();
   $("#setAppInfo").innerHTML='형식승인 현황 '+APPR.length+'건 내장 (2026.9) · Raw data 계산: 국립환경과학원 고시 제2026-30호 양식 기준<br>'+(navigator.onLine?'온라인':'오프라인')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' · 오프라인 사용 준비됨':'');
 }
 $("#setBtn").onclick=()=>{ renderSet(); show("vSet","설정"); };
+/* ---------- 사진 도로명 주소 (카카오맵) ---------- */
+async function renderKm(){ await kmLoadCfg();
+  $("#kmKey").value=kmKey===KM_KEY?"":kmKey; $("#kmKey").placeholder=KM_KEY?"앱에 들어 있는 키 사용 중":"키를 붙여 넣으세요"; $("#kmOrigin").textContent=location.origin;
+  $("#kmInfo").textContent=kmKey?"사진 아래에 좌표 대신 도로명 주소를 찍습니다. 도로명 주소가 없는 자리는 지번 주소를, 인터넷이 안 되면 좌표를 찍습니다. 주소를 찾을 때 촬영 위치 좌표가 카카오로 전송됩니다(사진은 보내지 않음).":"카카오맵 키를 넣으면 사진 아래에 좌표 대신 도로명 주소가 찍힙니다. 지금은 키가 없어 좌표가 찍힙니다.";
+  $("#btnKmTest").disabled=!kmKey; if(!kmKey) $("#kmAdv").open=true; }
+$("#btnKmSave").onclick=async()=>{ const k=$("#kmKey").value.trim();
+  if(k&&!/^[0-9a-f]{32}$/i.test(k)){ toast("카카오 JavaScript 키는 영문·숫자 32자리입니다. 다시 복사해 주세요."); return; }
+  await store.set("kmkey",k===KM_KEY?"":k); kmReady=null; kmCache={}; try{ delete window.kakao; }catch(e){} await renderKm(); toast(kmKey?"키를 저장했습니다. '지금 위치로 주소 확인'을 눌러 보세요.":"키를 지웠습니다."); };
+$("#btnKmTest").onclick=()=>{ const el=$("#kmInfo"), b=$("#btnKmTest"); b.disabled=true; el.textContent="위치와 주소를 확인하는 중…";
+  const fin=t=>{ el.textContent=t; b.disabled=false; };
+  if(!navigator.geolocation) return fin("이 기기에서는 위치를 쓸 수 없습니다.");
+  navigator.geolocation.getCurrentPosition(async p=>{ const a=await addrOf({lat:p.coords.latitude,lon:p.coords.longitude}); fin(a.text?"확인됨: "+addrText(a)+" (±"+Math.round(p.coords.accuracy)+"m)":"주소를 찾지 못했습니다. "+addrErr(a.err)+"."); },
+    ()=>fin("위치를 확인하지 못했습니다. 브라우저의 위치 권한을 허용해 주세요."),{enableHighAccuracy:true,timeout:10000,maximumAge:20000}); };
 /* ---------- 앱으로 설치 (컴퓨터: 크롬·엣지 / 휴대폰) ---------- */
 let installEvt=null;
 const isInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: window-controls-overlay)").matches||navigator.standalone===true;
@@ -2048,7 +2104,7 @@ let tt; function toast(t,ms){ const e=$("#toast"); e.textContent=t; e.classList.
 
 /* ---------- 시작 ---------- */
 (async()=>{
-  await store.open();
+  await store.open(); await kmLoadCfg();
   scanOk=await store.get("scanOk")||{};
   if(!DEVICES.length){ const saved=await store.get("devices"); if(saved&&saved.D) setDevices(saved.D,saved.meta); }
   records=await store.all();
