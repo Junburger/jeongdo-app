@@ -366,7 +366,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.22.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.22.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -690,11 +690,12 @@ return {SPECS,evaluate,fmt,num};
 
 
 </script>
-<script src="photo-read.js"></script>
-<script src="excel-read.js"></script>
-<script src="recorder-read.js"></script>
-<script src="recorder-pdf.js"></script>
-<script src="record-sheet.js"></script>
+<!-- ?v= 는 앱 버전. 버전을 올릴 때 verTag, sw.js의 V와 함께 바꿀 것 (새 화면과 이전 스크립트가 섞이지 않게 함) -->
+<script src="photo-read.js?v=0.22.1"></script>
+<script src="excel-read.js?v=0.22.1"></script>
+<script src="recorder-read.js?v=0.22.1"></script>
+<script src="recorder-pdf.js?v=0.22.1"></script>
+<script src="record-sheet.js?v=0.22.1"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -3143,7 +3144,8 @@ async function addFiles(list){
         F.xl={note:[xs.length>1||t.part?(t.part?"":"시트: ")+t.name:"",t.extra?"일시가 없는 "+t.extra+"줄 제외":"",i===0&&skipped.length?"일시가 없는 시트 제외: "+skipped.join(", "):""].filter(Boolean).join(" · ")}; add(F); });
     }catch(e){ bad++; FILES.push({name:f.name,kind:"empty",why:e instanceof JDExcel.ReadError||e instanceof JDRecorder.ReadError?e.message:""}); } }
   if(sg.length) try{ sigAdd(sg); }catch(e){ console.error(e); bad++; FILES.push({name:sg.map(x=>x.name).join(", "),kind:"empty",why:"파일은 열었지만 자료를 정리하지 못했습니다. 이 파일을 개발용 견본으로 보내 주세요."}); }
-  render(); if(bad) toast(bad+"개 파일은 읽지 못했습니다.");
+  try{ render(); }catch(e){ console.error(e); $("#cvList").innerHTML='<div class="empty">파일은 읽었지만 화면을 만들지 못했습니다. 앱을 새로고침(Ctrl+Shift+R)한 뒤 다시 넣어 주세요.<br><small>'+esc(e.message||"")+'</small></div>'; return; }
+  if(bad) toast(bad+"개 파일은 읽지 못했습니다.");
 }
 const drop=$("#cvDrop");
 drop.onclick=()=>$("#cvInp").click();
