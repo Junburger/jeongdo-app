@@ -201,6 +201,24 @@ table.it small{color:var(--sub);font-weight:400}
 .skip{font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .itemgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .itemgrid button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px 6px;font-weight:700;cursor:pointer}
+/* 검사 기록 화면: 항목 목록 → 항목 하나 */
+.itrow{display:block;width:100%;text-align:left;font:inherit;cursor:pointer}
+.itrow .l1{display:flex;align-items:center;gap:10px;margin-bottom:4px}.itrow .l1 b{flex:1;min-width:0}.itrow .l1 i{font-style:normal;color:var(--sub);font-size:18px;line-height:1}
+.itrow .l2{font-size:12.5px;color:var(--sub);margin-bottom:9px}
+.sts{display:flex;gap:6px;flex-wrap:wrap}.st{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#eef1f4;color:var(--sub)}
+.st.o{background:var(--ok-soft);color:var(--ok)}.st.w{background:var(--warn-soft);color:#8a4a00}.st.b{background:var(--bad-soft);color:var(--bad)}
+.sumrow{display:flex;gap:10px;align-items:flex-start}.sumrow>div{flex:1;min-width:0}.sumrow b{font-size:16px;overflow-wrap:anywhere}.sumrow .hint{margin-top:3px}
+.edbtn{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:12px}.ch b{flex:1;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.help{margin-top:10px;font-size:13px;color:var(--sub)}.help summary{cursor:pointer;font-weight:600;padding:4px 0}
+.pseg{display:flex;background:#e3e7ec;border-radius:10px;padding:3px}.pseg button{border:0;background:none;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer}.pseg button.on{background:#fff;color:var(--ink)}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ptile{position:relative;height:76px;border-radius:10px;border:1.5px dashed #aab4c0;background:#fff;font-size:12.5px;font-weight:700;color:var(--sub);line-height:1.25;padding:4px;word-break:keep-all;overflow-wrap:anywhere;cursor:pointer}
+.ptile.done{border:1.5px solid #a9d3b4;background:var(--ok-soft);color:var(--ok)}.ptile.sel{border:2px solid var(--ink)}
+.psel{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#gpsStatus:empty{display:none}
+.savst{font-size:12px;opacity:.8;white-space:nowrap}
 /*CSV-CSS*/
 .app.wide{max-width:1100px}
 #csvPane{--acc:#1f6feb;--hl:#92d050;font-size:14px}
@@ -298,9 +316,9 @@ table.it small{color:var(--sub);font-weight:400}
   .itemgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   #calcPane{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
   #calcPane>.note{grid-column:1/-1}
-  /* 입력 화면: 왼쪽 기본 정보, 오른쪽 기기 정보·사진 */
-  #vForm:not(.hidden){display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:14px;align-items:start}
-  #vForm>.fcol:first-child{position:sticky;top:70px}
+  .app:not(.split) #vForm{max-width:760px;margin:0 auto;width:100%}
+  .app.split #fpItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 12px;align-items:start}
+  .ptiles{grid-template-columns:repeat(8,1fr)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
   #vCalc:not(.hidden),#vSet:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
   #vCalc>.vsum,#vCalc>section:nth-child(2),#vCalc>section:last-child{grid-column:1/-1}
@@ -315,7 +333,6 @@ table.it small{color:var(--sub);font-weight:400}
   .app.split #recList,.app.split #dbList{grid-template-columns:1fr}
   .app.split #modeSeg{grid-template-columns:repeat(2,1fr)}
   .app.split .rec.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-  .app.split #vDetail .kv{grid-template-columns:120px 1fr}
   .kbd{display:inline-block;font-size:11px;border:1px solid rgba(128,128,128,.45);border-radius:5px;padding:0 5px;margin-left:8px;font-weight:600;opacity:.75}
 }
 @media (max-width:999px){ .kbd{display:none} }
@@ -326,7 +343,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.18.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.19.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -389,47 +406,42 @@ table.it small{color:var(--sub);font-weight:400}
 
   <!-- 입력 -->
   <main id="vForm" class="hidden">
-    <div class="fcol">
+    <!-- 항목별 진행 상황 -->
+    <div id="fpMain" class="hidden"></div>
+    <!-- 검사 정보 -->
+    <div id="fpInfo" class="hidden">
     <section class="card">
-      <h2><span class="n">1</span>검사 분야 <span class="req">*</span></h2>
+      <h2>검사 정보</h2>
+      <label class="f"><span>시설명 (과거에 검사한 사업장이나 접수번호로도 찾습니다)</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"></label>
+      <div class="facsug hidden" id="facSug"></div>
+      <div id="facPick"></div>
+      <label class="f"><span>접수번호 (선택)</span><input type="text" id="fRecv" placeholder="M292-26-00000" autocomplete="off" spellcheck="false"></label>
+      <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
+    </section>
+    <section class="card">
+      <h2>검사 분야 <span class="req">*</span></h2>
       <div class="seg" id="catSeg">
         <button data-c="water" class="water">수질<small>수질 측정기기</small></button>
         <button data-c="drink" class="drink">먹는물<small>먹는물 측정기기</small></button>
       </div>
     </section>
-
     <section class="card" id="itemSec">
-      <h2><span class="n">2</span>측정 항목 <span class="req">*</span> <span style="font-weight:400;font-size:12px">(여러 개 선택)</span></h2>
+      <h2>측정 항목 <span class="req">*</span> <span style="font-weight:400;font-size:12px">(여러 개 선택)</span></h2>
       <div class="chips" id="chips"><div class="empty-hint">검사 분야를 먼저 선택하세요.</div></div>
     </section>
-
-    <section class="card">
-      <h2><span class="n">3</span>검사 정보</h2>
-      <label class="f"><span>시설명 — 입력하면 과거에 검사한 사업장을 찾습니다 (접수번호로도 찾기)</span><input type="text" id="fFac" placeholder="사업장 이름 일부 (예: 하수처리장)" autocomplete="off"></label>
-      <div class="facsug hidden" id="facSug"></div>
-      <div id="facPick"></div>
-      <label class="f"><span>접수번호 (선택) — 드라이브 검사 폴더 이름 맨 앞에 붙습니다</span><input type="text" id="fRecv" placeholder="M292-26-00000" autocomplete="off" spellcheck="false"></label>
-      <label class="f"><span>정도검사일자 <b class="req">*</b></span><input type="date" id="fDate"></label>
-    </section>
     </div>
-    <div class="fcol">
-
-    <section class="card">
-      <h2><span class="n">4</span>항목별 기기 정보 · 검사결과 · 유효기간</h2>
-      <div id="itemCards"><div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div></div>
-    </section>
-
-    <section class="card">
-      <h2><span class="n">5</span>현장 사진 <span style="font-weight:400;font-size:12px">(항목별 8종 촬영 여부 확인 · 일시 · 도로명 주소 자동 기입)</span></h2>
-      <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
-      <input type="file" id="inAlbum" accept="image/*" multiple class="hidden">
-      <div class="status" id="gpsStatus">위치: 촬영 버튼을 누르면 위치를 확인합니다.</div>
-      <div id="photoList" style="margin-top:12px"></div>
-    </section>
+    <!-- 항목 하나: 기기 · Raw data · 사진 -->
+    <div id="fpItem" class="hidden">
+      <div id="itemCards"></div>
+      <section class="card">
+        <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
+        <input type="file" id="inAlbum" accept="image/*" multiple class="hidden">
+        <div id="photoList"></div>
+        <div class="status" id="gpsStatus"></div>
+      </section>
     </div>
   </main>
 
-  <main id="vDetail" class="hidden"></main>
   <main id="vDev" class="hidden"></main>
   <main id="vSites" class="hidden"></main>
   <main id="vCalc" class="hidden"></main>
@@ -495,8 +507,9 @@ table.it small{color:var(--sub);font-weight:400}
   <button class="btn dark" id="btnCalcDone">완료</button>
 </div></div>
 <div class="bar hidden" id="barForm"><div class="in">
-  <button class="btn ghost" id="btnCancel" style="flex:0 0 32%">취소<span class="kbd">Esc</span></button>
-  <button class="btn dark" id="btnSave">저장<span class="kbd">Ctrl+S</span></button>
+  <button class="btn dark" id="btnNext"></button>
+  <button class="btn dark" id="btnSave">작성 마치기<span class="kbd">Ctrl+S</span></button>
+  <button class="btn dark" id="dDrive">드라이브에 올리기</button>
 </div></div>
 
 <div class="modal" id="confirmM"><div class="box"><p id="confirmText"></p><div class="acts">
@@ -829,25 +842,27 @@ function ddayBadge(v,label){
 }
 
 /* ---------- 화면 ---------- */
-const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites","vCal"];
-let backTo=null, curView="vList", curTitle="", selKey="", detId=""; // detId: 상세에 열린 기록 (selKey는 휴대폰 화면에서 비워짐)
+const VIEWS=["vList","vForm","vDev","vCalc","vSet","vSites","vCal"];
+let backTo=null, curView="vList", curTitle="", selKey="";
 // 컴퓨터처럼 넓은 화면: 기록·기기 상세를 열면 왼쪽에 목록을 그대로 두고 오른쪽에 상세를 보여 줌
 const DESK=window.matchMedia("(min-width:1000px)");
-function isSplit(view){ return DESK.matches&&(view==="vDetail"&&(mode==="rec")||view==="vDev"&&mode==="db"); }
+function isSplit(view){ return DESK.matches&&(view==="vForm"&&mode==="rec"&&!!editingId||view==="vDev"&&mode==="db"); }
 function markSel(){ document.querySelectorAll("#recList .rec,#dbList .rec").forEach(b=>b.classList.toggle("sel",!!selKey&&(b.dataset.id?"r:"+b.dataset.id:"d:"+b.dataset.i)===selKey)); }
 function show(view,title){
+  if(form&&view!=="vForm"&&!(view==="vCalc"&&calcCtx&&calcCtx.mode==="form")) leaveForm();
   const split=isSplit(view); curView=view; curTitle=title||"";
   VIEWS.forEach(v=>$("#"+v).classList.toggle("hidden",v!==view&&!(split&&v==="vList")));
   document.querySelector(".app").classList.toggle("split",split); if(!split) selKey=""; markSel();
   document.querySelector(".app").classList.toggle("wide",view==="vList"&&mode==="csv");
   $("#barList").classList.toggle("hidden",view!=="vList"||mode!=="rec");
   $("#barForm").classList.toggle("hidden",view!=="vForm");
+  { const f=view==="vForm"||view==="vCalc"&&!!form; $("#savSt").classList.toggle("hidden",!f); $("#verTag").classList.toggle("hidden",f); }
   $("#barCalc").classList.toggle("hidden",view!=="vCalc");
   $("#backBtn").classList.toggle("hidden",view==="vList");
   $("#title").textContent=title||"정도검사 현장기록";
   window.scrollTo(0,0);
 }
-const onDeskChange=()=>{ if(curView==="vDetail"||curView==="vDev") show(curView,curTitle); };
+const onDeskChange=()=>{ if(curView==="vForm"||curView==="vDev") show(curView,curTitle); };
 if(DESK.addEventListener) DESK.addEventListener("change",onDeskChange); else if(DESK.addListener) DESK.addListener(onDeskChange);
 // 키보드: Esc 뒤로, / 검색칸, Ctrl+S 저장, Ctrl+Enter(목록) 새 기록
 document.addEventListener("keydown",e=>{
@@ -856,13 +871,13 @@ document.addEventListener("keydown",e=>{
     const sug=$("#facSug"); if(sug&&!sug.classList.contains("hidden")&&document.activeElement===$("#fFac")) return;
     if(!$("#backBtn").classList.contains("hidden")){ e.preventDefault(); $("#backBtn").click(); } return; }
   if(modal) return;
-  if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){ if(curView==="vForm"){ e.preventDefault(); $("#btnSave").click(); } else if(curView==="vCalc"){ e.preventDefault(); $("#btnCalcDone").click(); } return; }
+  if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){ if(curView==="vForm"){ e.preventDefault(); if(editingId){ saveDraftNow(); toast("저장했습니다."); } else $("#btnSave").click(); } else if(curView==="vCalc"){ e.preventDefault(); $("#btnCalcDone").click(); } return; }
   if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&curView==="vList"&&mode==="rec"){ e.preventDefault(); $("#btnNew").click(); return; }
   if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if(curView==="vList"||document.querySelector(".app.split")){ const q=mode==="db"?$("#dq"):mode==="rec"?$("#q"):null; if(q){ e.preventDefault(); q.focus(); q.select(); } } }
 });
-$("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) askLeave(); else goList(); };
-function goList(){ renderSiteBar(); renderCalBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
+$("#backBtn").onclick=()=>{ if(!$("#vCalc").classList.contains("hidden")) closeCalc(); else if(!$("#vForm").classList.contains("hidden")) formBack(); else goList(); };
+function goList(){ leaveForm(); renderSiteBar(); renderCalBar(); renderList(); renderDB(); renderDraftBanner(); show("vList"); }
 $("#modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; mode=b.dataset.m;
   $("#modeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("#recPane").classList.toggle("hidden",mode!=="rec"); $("#dbPane").classList.toggle("hidden",mode!=="db"); $("#calcPane").classList.toggle("hidden",mode!=="calc"); $("#csvPane").classList.toggle("hidden",mode!=="csv");
@@ -886,7 +901,7 @@ function renderList(){
       '<div class="its">'+r.items.map(i=>'<span class="mini"'+((r.dev[i]||{}).result==="부적합"?' style="background:var(--bad-soft);color:var(--bad)"':'')+'>'+esc(i)+'</span>').join("")+'</div>'+
       (recScope==="all"?'<div class="meta"><span class="sitetag">'+esc(siteLabel(siteById(r.siteId)))+'</span></div>':'')+
       '<div class="meta"><span>검사일 '+r.date+'</span><span>'+(recExpiry(r)?'최단 유효 ~'+recExpiry(r):'')+'</span><span>사진 '+r.photos.length+'장</span></div></button>'; }).join("");
-  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>openDetail(b.dataset.id)); markSel();
+  el.querySelectorAll(".rec").forEach(b=>b.onclick=()=>{ const r=records.find(x=>x.id===b.dataset.id); if(r) openForm(r); }); markSel();
 }
 $("#listTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; listFilter=b.dataset.f;
   $("#listTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); renderList(); };
@@ -933,20 +948,74 @@ function openDevice(i){
     '<section class="card"><h2>검사 이력 (최근 '+d.h.length+'건)</h2>'+histHtml(d.h)+'</section>'+
     '<button class="btn dark" style="width:100%" id="devStart">이 기기로 새 정도검사 시작</button>';
   const ck=el.querySelector("[data-chkok]"); if(ck) ck.onclick=()=>confirmBox("성적서와 비교해 모두 맞는지 확인하셨나요? 이 기기의 확인 필요 표시를 지웁니다.",async()=>{ scanOk[scanKey(d)]=ymd(new Date()); await store.set("scanOk",scanOk); openDevice(i); renderDB(); });
-  $("#devStart").onclick=()=>{ const f=blankForm(); f.cat=d.cat; f.items=[d.item]; f.fac=d.fac; f.dev[d.item]=devFromDB(d); openForm(null,f); };
+  $("#devStart").onclick=()=>{ const f=blankForm(); f.cat=d.cat; f.items=[d.item]; f.fac=d.fac; f.dev[d.item]=devFromDB(d); newForm(f); };
   show("vDev","기기 정보");
 }
 function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.lastV||"",valid:"",validManual:false,devIdx:d.idx,chk:chkOf(d)}; }
 
 /* ---------- 입력폼 ---------- */
+// 화면 셋: "main" 항목별 진행 상황, "info" 검사 정보·항목 고르기, "item" 항목 하나(curItem)
+// 새 기록은 '작성 마치기' 전까지 작성 중 기록(draft)에, 저장된 기록은 고치는 즉시 그 기록에 자동 저장
+let formPage="main", curItem="", devOpen=false, formBase="", formNew="", photoSel="", photoCam=true;
+const formKey=r=>JSON.stringify(Object.assign({},r,{updatedAt:0}),(k,v)=>k==="data"?undefined:v); // 사진 내용은 빼고 비교 (사진은 id로 구분)
 function openForm(rec,preset){
+  leaveForm();
   editingId=rec?rec.id:null; calcOffer={}; calcAuto=new Set();
-  form = rec? JSON.parse(JSON.stringify({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos})) : (preset||blankForm());
+  form=preset||(rec?structuredClone({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos}):blankForm());
   form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
-  $("#fDate").value=form.date; $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
-  $("#gpsStatus").textContent="위치: 촬영 버튼을 누르면 위치를 확인합니다.";
-  renderForm(); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록");
+  $("#fDate").value=form.date; $("#fDate").classList.remove("err"); $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
+  $("#gpsStatus").textContent=""; photoCam=!DESK.matches;
+  form.items.forEach(recompute); formBase=rec?formKey(buildRec()):""; formNew=rec||preset?"":formKey(form);
+  selKey=rec?"r:"+rec.id:"";
+  dfLock(); if(rec) dfBind();
+  formPage=""; renderForm(); goPage(form.items.length?"main":"info");
   if(!rec&&!preset&&form.date!==ymd(new Date())) toast("정도검사일자에 캘린더 일정 날짜("+form.date+")를 넣었습니다. 다르면 고치세요.",4000);
+}
+const formTitle=()=>formPage==="item"?curItem:formPage==="info"?"검사 정보":form.fac||(editingId?"검사 기록":"새 정도검사 기록");
+function goPage(page,item){
+  formPage=page; if(page==="item"){ curItem=item; photoSel=""; const d=form.dev[item]; devOpen=!(d.no&&d.appr); }
+  for(const [id,p] of [["fpMain","main"],["fpInfo","info"],["fpItem","item"]]) $("#"+id).classList.toggle("hidden",p!==page);
+  $("#btnSave").classList.toggle("hidden",page!=="main"||!!editingId); $("#dDrive").classList.toggle("hidden",page!=="main"||!editingId); $("#btnNext").classList.toggle("hidden",page==="main");
+  const n=page==="item"?form.items[form.items.indexOf(item)+1]:"";
+  $("#btnNext").textContent=page==="info"?"측정 항목으로":n?"다음 항목 "+n:"항목 목록으로";
+  if(page==="main") renderMain(); else if(page==="item"){ renderItemCards(); renderPhotos(); }
+  show("vForm",formTitle());
+}
+$("#btnNext").onclick=()=>{ if(formPage==="info"){ if(!form.items.length){ toast(form.cat?"측정 항목을 고르세요.":"검사 분야와 측정 항목을 고르세요."); return; } goPage("main"); return; }
+  const n=form.items[form.items.indexOf(curItem)+1]; if(n) goPage("item",n); else goPage("main"); };
+function formBack(){ if(formPage!=="main"&&form.items.length){ goPage("main"); return; }
+  if(photoBusy()) return; const left=!editingId&&formKey(form)!==formNew; goList(); if(left) toast("작성 중인 기록으로 남겨 두었습니다."); }
+// 사진 처리 중에 다른 화면으로 나가면 사진이 빠질 수 있어 잠깐 막음
+function photoBusy(){ if(!form||!form.photos.some(p=>p.busy)) return false; toast("사진을 처리하고 있습니다. 잠시 뒤 다시 누르세요."); return true; }
+document.addEventListener("click",e=>{ if(e.target.closest("#vList,#setBtn")&&photoBusy()){ e.stopPropagation(); e.preventDefault(); } },true);
+function rawState(i){ const d=form.dev[i], ev=rawHas(d.raw)?rawEval(i,d.raw):null, total=CalcEngine.SPECS[i].tests.length;
+  return {done:ev?ev.done:0,total:ev?ev.total:total,verdict:ev?ev.verdict:""}; }
+function itemState(i){ const d=form.dev[i], raw=rawState(i), ph=photoProgress(i), dev=!!(d.no.trim()&&d.appr.trim()&&(d.result==="부적합"||d.valid)), left=[];
+  if(!dev) left.push("기기 정보"); if(ph.got<ph.need) left.push("사진 "+(ph.need-ph.got)+"장"); if(!raw.verdict) left.push("Raw data");
+  return {dev,raw,ph,left,fresh:!d.no&&!d.appr&&!raw.done&&!ph.got}; }
+function renderMain(){
+  const el=$("#fpMain"), saved=editingId&&records.find(r=>r.id===editingId), site=saved?siteById(saved.siteId):siteById(curSite), loose=form.photos.filter(p=>!p.item||!form.items.includes(p.item));
+  form.items.forEach(recompute);
+  el.innerHTML='<section class="card"><div class="sumrow"><div><b>'+esc(form.date||"검사일자 없음")+(form.cat?' · '+CAT_LABEL[form.cat]:'')+'</b><div class="hint">'+esc([form.recvNo||"접수번호 없음",siteLabel(site)].join(" · "))+'</div></div><button class="edbtn" data-info>고치기</button></div></section>'+
+    '<div id="fpItems">'+form.items.map(i=>{ const d=form.dev[i], s=itemState(i), bad=d.result==="부적합";
+      return '<button class="card itrow" data-it="'+esc(i)+'"><div class="l1"><span class="badge '+form.cat+'">'+esc(i)+'</span><b>'+(s.fresh?"시작 전":s.left.length?esc(s.left.join(", "))+" 남음":esc(d.result))+'</b>'+(bad?'<span class="st b">부적합</span>':'')+'<i>›</i></div>'+
+        (d.no?'<div class="l2">'+esc(d.no)+(!bad&&d.valid?' · 유효기간 '+esc(d.valid)+'까지':'')+'</div>':'<div class="l2">기기번호 없음</div>')+
+        '<div class="sts"><span class="st'+(s.dev?' o">기기 ✓':(s.fresh?'':' w')+'">기기')+'</span><span class="st'+(s.raw.verdict?' o">Raw data ✓':(s.fresh?'':' w')+'">Raw data '+s.raw.done+'/'+s.raw.total)+'</span><span class="st'+(s.ph.got===s.ph.need?' o':s.fresh?'':' w')+'">사진 '+s.ph.got+'/'+s.ph.need+'</span></div></button>'; }).join("")+'</div>'+
+    '<button class="btn ghost" style="width:100%;margin-bottom:12px" data-info>항목 추가·빼기</button>'+
+    (loose.length?'<section class="card"><h2>분류 안 된 사진 ('+loose.length+')</h2><div class="thumbs">'+loose.map(p=>thumbHtml(p,true)).join("")+'</div></section>':'')+
+    (saved?'<section class="card"><h2>드라이브 · 엑셀</h2><div class="hint" style="margin-top:0" id="dDriveInfo"></div><div class="two" style="margin-top:10px">'+(form.items.some(i=>rawHas(form.dev[i].raw))?'<button class="btn ghost" id="dBookGet">계산시트 엑셀</button>':'')+'<button class="btn ghost" id="dSheetGet">기록시트 엑셀</button></div>'+
+      '<details class="help"><summary>도움말</summary>드라이브에 올리기를 누르면 이 기기의 기록 전체를 동기화하고, 이 검사의 폴더(01~08)를 만들어 사진과 엑셀을 넣습니다.<br>· 현장 사진: <b>05.사진 첨부/항목별</b><br>· 계산시트·기록시트: <b>04.raw data 기록지</b><br>· Raw data를 읽은 화면 사진: <b>07.신호기록계 파일/항목별</b><br>기록시트의 검사자·구조확인·표시사항은 비워 둡니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</details></section>':'')+
+    '<div style="text-align:center;padding:6px 0 10px"><button class="linkbtn" id="dDel" style="padding:8px">'+(saved?'이 기록 삭제':'작성 중인 기록 버리기')+'</button></div>';
+  el.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>goPage("info"));
+  el.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>goPage("item",b.dataset.it));
+  wireThumbs(el);
+  const now=()=>{ saveDraftNow(); return records.find(r=>r.id===editingId); };
+  if($("#dBookGet")) $("#dBookGet").onclick=()=>window.JDX.saveBooks(now());
+  if($("#dSheetGet")) $("#dSheetGet").onclick=()=>{ const r=now(); window.JDX.saveSheet(r,recPlace(r)); };
+  $("#dDel").onclick=()=>{ const id=editingId;
+    if(id) confirmBox("이 검사 기록을 삭제할까요? 되돌릴 수 없습니다.",async()=>{ dropForm(); await store.del(id); records=records.filter(x=>x.id!==id); goList(); toast("삭제했습니다."); });
+    else confirmBox("작성 중인 기록을 버릴까요? 되돌릴 수 없습니다.",async()=>{ dropForm(); await clearDraft(); goList(); }); };
+  if(saved) dfShow(saved);
 }
 function renderForm(){
   $("#catSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===form.cat));
@@ -954,14 +1023,17 @@ function renderForm(){
   const chips=$("#chips");
   if(!form.cat) chips.innerHTML='<div class="empty-hint">검사 분야를 먼저 선택하세요.</div>';
   else{
-    chips.innerHTML=ITEMS[form.cat].map(i=>'<span class="chip'+(form.items.includes(i)?' on':'')+'" data-i="'+esc(i)+'">'+esc(i)+'</span>').join("")+'<div style="width:100%"></div><button class="linkbtn" id="allItems">전체 선택</button>';
+    chips.innerHTML=ITEMS[form.cat].map(i=>'<span class="chip'+(form.items.includes(i)?' on':'')+'" data-i="'+esc(i)+'">'+esc(i)+'</span>').join("")+'<div style="width:100%"></div><button class="linkbtn" id="allItems">'+(form.items.length===ITEMS[form.cat].length?"전체 해제":"전체 선택")+'</button>';
+    const has=i=>{ const d=form.dev[i]||{}; return !!(d.no||d.appr||rawHas(d.raw)||form.photos.some(p=>p.item===i)); };
+    const drop=(L,fn)=>{ const h=L.filter(has); if(h.length) confirmBox(h.join(", ")+" 항목을 뺄까요? 넣은 기기 정보, Raw data, 사진도 기록에서 빠집니다.",()=>{ h.forEach(i=>{ delete form.dev[i]; form.photos=form.photos.filter(p=>p.item!==i); }); fn(); renderForm(); scheduleDraft(); }); else { fn(); renderForm(); } };
     chips.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ const i=c.dataset.i;
-      if(form.items.includes(i)) form.items=form.items.filter(x=>x!==i);
-      else { form.items=ITEMS[form.cat].filter(x=>x===i||form.items.includes(x)); form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); }
+      if(form.items.includes(i)){ if(!photoBusy()) drop([i],()=>{ form.items=form.items.filter(x=>x!==i); }); return; }
+      form.items=ITEMS[form.cat].filter(x=>x===i||form.items.includes(x)); form.dev[i]=Object.assign(blankDev(),form.dev[i]||{});
       renderForm(); });
-    $("#allItems").onclick=()=>{ form.items=form.items.length===ITEMS[form.cat].length?[]:ITEMS[form.cat].slice(); form.items.forEach(i=>form.dev[i]=Object.assign(blankDev(),form.dev[i]||{})); renderForm(); };
+    $("#allItems").onclick=()=>{ if(form.items.length===ITEMS[form.cat].length){ if(!photoBusy()) drop(form.items.slice(),()=>{ form.items=[]; }); return; } form.items=ITEMS[form.cat].slice(); form.items.forEach(i=>form.dev[i]=Object.assign(blankDev(),form.dev[i]||{})); renderForm(); };
   }
-  renderItemCards(); renderPhotos(); formCalc();
+  if(formPage==="main") renderMain(); else if(formPage==="item"){ renderItemCards(); renderPhotos(); }
+  formCalc();
 }
 function syncResult(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); if(ev&&ev.verdict) d.result=ev.verdict; }
 function recompute(i){
@@ -976,13 +1048,13 @@ function calcHtml(i){
 function rawChips(i,raw){ const ev=rawEval(i,raw); const spec=CalcEngine.SPECS[i];
   return '<div class="tchips">'+spec.tests.map(t=>{ const x=ev?ev.res.find(y=>y.t.id===t.id):null; const cls=x&&x.r?(x.r.pass?" p":" f"):"";
     return '<span class="tchip'+cls+'">'+esc(t.name.split(" /")[0])+(x&&x.skipped?' (생략)':x&&x.r?(x.r.pass?' ✓':' ✕'):'')+'</span>'; }).join("")+'</div>'; }
-function resultBlock(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); const auto=ev&&ev.verdict;
-  return '<div style="margin:2px 0 12px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px">'+
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><b style="font-size:13.5px">검사결과 · Raw data</b>'+
-    '<button class="btn ghost" style="padding:7px 12px;font-size:13px" data-raw>'+(d.raw?'Raw data 수정':'Raw data 입력')+' ('+(ev?ev.done:0)+'/'+CalcEngine.SPECS[i].tests.length+')</button></div>'+
-    rawChips(i,d.raw)+(calcOffer[i]&&!rawHas(d.raw)?'<button class="btn ghost" style="width:100%;margin-bottom:8px;font-size:13px" data-pullcalc>계산 탭 값 불러오기 ('+esc(calcWhen(calcOffer[i]))+')</button>':'')+
-    '<div class="seg small" data-resseg><button data-r="적합" class="okc'+(d.result==="적합"?' on':'')+'"'+(auto?' disabled':'')+'>적합</button><button data-r="부적합" class="badc'+(d.result==="부적합"?' on':'')+'"'+(auto?' disabled':'')+'>부적합</button></div>'+
-    '<div class="hint">'+(auto?'Raw data 계산 결과로 판정했습니다.':'Raw data를 모두 입력하면 자동으로 판정합니다. 지금은 직접 선택하세요.')+'</div></div>'; }
+function resultBlock(i){ const d=form.dev[i], st=rawState(i), auto=st.verdict, has=rawHas(d.raw), sh=shotsOf(d.raw);
+  return '<section class="card"><div class="ch"><b>Raw data</b><span class="st'+(auto?(auto==="부적합"?' b':' o'):has?' w':'')+'">'+(auto?esc(auto):st.done+'/'+st.total+' 시험')+'</span></div>'+
+    (has?rawChips(i,d.raw):'')+(calcOffer[i]&&!has?'<button class="btn ghost" style="width:100%;margin-bottom:8px;font-size:13px" data-pullcalc>계산 탭 값 불러오기 ('+esc(calcWhen(calcOffer[i]))+')</button>':'')+
+    '<div class="two">'+(window.JDPhoto?'<button class="btn '+(auto?'ghost':'dark')+'" data-rawphoto>사진으로 읽기</button>':'')+'<button class="btn ghost" data-raw>'+(has?'값 보기·고치기':'직접 입력')+'</button></div>'+
+    (auto?'<div class="hint">Raw data 계산 결과로 판정했습니다.</div>':'<div class="hint">다 넣으면 적합·부적합이 자동으로 정해집니다. 그 전에는 직접 고릅니다.</div><div class="seg small" style="margin-top:8px" data-resseg><button data-r="적합" class="okc'+(d.result==="적합"?' on':'')+'">적합</button><button data-r="부적합" class="badc'+(d.result==="부적합"?' on':'')+'">부적합</button></div>')+
+    (has?'<details class="help"><summary>시험별 결과 보기</summary>'+rawTable(i,d.raw)+'</details>':'')+
+    (sh.length?'<details class="help"><summary>판독한 사진 ('+sh.length+')</summary><div class="thumbs" data-shots>'+sh.map(p=>thumbHtml(p,false)).join("")+'</div></details>':'')+'</section>'; }
 /* 형식승인번호 목록: ① 이 사업장에서 쓴 번호 ② 지난 검사(실적 DB·지난 기록)에서 쓴 번호, 많이 쓴 순 ③ 형식승인 현황의 나머지(만료는 뒤로) */
 function apprChoices(i){
   const map=new Map(), fk=facKey(form.fac);
@@ -998,21 +1070,22 @@ function apprChoices(i){
 }
 function apprMatch(o,q){ return q.trim().toLowerCase().split(/\s+/).every(t=>{ const k=akey(t).toLowerCase(), n=normSN(t); return o.hay.includes(t)||(k&&o.k.toLowerCase().includes(k))||(n.length>=4&&normSN(o.k).includes(n)); }); }
 function renderItemCards(){
-  const box=$("#itemCards");
-  if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목마다 입력칸이 생깁니다.</div>'; return; }
-  form.items.forEach(recompute);
-  box.innerHTML=form.items.map(i=>{ const d=form.dev[i]; const two=TWO_YEAR.has(i);
-    return '<div class="itemcard" data-card="'+esc(i)+'"><div class="ih"><span class="badge '+form.cat+'">'+esc(i)+'</span>'+(d.devIdx!=null||d.src?'<span class="mini">'+(d.src==="app"?"지난 기록에서 불러옴":"실적 DB에서 불러옴")+'</span>':'')+'</div>'+
+  if(!form) return; form.items.forEach(recompute);
+  if(formPage==="main"){ renderMain(); return; } if(formPage!=="item") return;
+  const box=$("#itemCards"), i=curItem, d=form.dev[i], two=TWO_YEAR.has(i), ai=apprInfoHtml(d.appr,i);
+  box.innerHTML='<div data-card="'+esc(i)+'"><section class="card">'+
+      (devOpen?'':'<div class="sumrow"><div><span class="hint">기기번호</span><br><b>'+esc(d.no||"없음")+'</b><div class="hint">형식승인 '+esc(d.appr||"번호 없음")+'<br>'+(+d.round>=3?'3차 이상':d.round+'차')+' 검사 · '+(d.result==="부적합"?'부적합':'유효기간 '+esc(d.valid||"없음")+(d.valid?'까지':''))+'</div></div><button class="edbtn" data-devopen>고치기</button></div>'+(/class="info (ok|n)"/.test(ai)?'':ai?'<div style="margin-top:12px">'+ai+'</div>':''))+
       '<div data-chkbox>'+chkHtml(d.chk,true)+'</div>'+
-      '<label class="f"><span>기기번호(제조번호) <b class="req">*</b> — 입력하면 실적 DB에서 찾습니다</span><input type="text" data-k="no" value="'+esc(d.no)+'" placeholder="제조번호 또는 시설명 일부" autocomplete="off"><div class="sug hidden"></div></label>'+
+      '<div'+(devOpen?'':' class="hidden"')+'>'+
+      '<label class="f"><span>기기번호(제조번호) <b class="req">*</b> 실적 DB에서 찾습니다</span><input type="text" data-k="no" value="'+esc(d.no)+'" placeholder="제조번호 또는 시설명 일부" autocomplete="off"><div class="sug hidden"></div></label>'+
       '<label class="f"><span>형식승인번호 <b class="req">*</b></span><div class="apprrow"><input type="text" data-k="appr" value="'+esc(d.appr)+'" placeholder="번호·모델·제작사로 검색" autocomplete="off"><button type="button" data-apprbtn>목록 ▾</button></div></label><div class="facsug hidden" data-apprsug></div>'+
-      '<div data-ai>'+apprInfoHtml(d.appr,i)+'</div>'+resultBlock(i)+
+      '<div data-ai>'+ai+'</div>'+
       '<div class="row2"><label class="f"><span>검사 차수</span><select data-k="round"><option value="1"'+(+d.round===1?' selected':'')+'>1차 (최초)</option><option value="2"'+(+d.round===2?' selected':'')+'>2차</option><option value="3"'+(+d.round>=3?' selected':'')+'>3차 이상</option></select></label>'+
       '<label class="f"><span>종전 유효기간</span><input type="date" data-k="prevV" value="'+esc(d.prevV)+'"'+(+d.round===1?' disabled':'')+'></label></div>'+
-      '<label class="f" style="margin-bottom:6px"><span>유효기간(만료일) '+(d.result==="적합"?'<b class="req">*</b>':'')+' — 자동 산정, 직접 수정 가능</span><input type="date" data-k="valid" value="'+esc(d.valid)+'"'+(d.result==="부적합"?' disabled':'')+'></label>'+
+      '<label class="f" style="margin-bottom:6px"><span>유효기간(만료일) '+(d.result==="적합"?'<b class="req">*</b>':'')+' 자동 산정, 직접 수정 가능</span><input type="date" data-k="valid" value="'+esc(d.valid)+'"'+(d.result==="부적합"?' disabled':'')+'></label>'+
       '<div data-calc>'+calcHtml(i)+'</div>'+
-      '<div class="hint">'+(two?esc(i)+': 주기 항상 2년':'주기: 1·2차 2년, 3차부터 1년')+'</div></div>'; }).join("");
-  box.querySelectorAll(".itemcard").forEach(card=>wireCard(card,card.dataset.card));
+      '<div class="hint">'+(two?esc(i)+': 주기 항상 2년':'주기: 1·2차 2년, 3차부터 1년')+'</div></div></section>'+resultBlock(i)+'</div>';
+  wireCard(box.firstChild,i);
 }
 function refreshCalc(card,i){ recompute(i); const d=form.dev[i]; const vi=card.querySelector('[data-k=valid]'); if(vi) vi.value=d.valid; card.querySelector("[data-calc]").innerHTML=calcHtml(i); wireReset(card,i); }
 function wireReset(card,i){ const b=card.querySelector("[data-reset]"); if(b) b.onclick=()=>{ form.dev[i].validManual=false; refreshCalc(card,i); }; }
@@ -1027,7 +1100,7 @@ function wireCard(card,i){
     sug.innerHTML=hits.map(x=>'<button data-i="'+x.idx+'"><b>'+esc(x.sn)+'</b><small>'+esc(x.fac)+' · '+esc(x.model)+' · 유효 ~'+esc(x.lastV||"-")+'</small></button>').join("");
     sug.classList.remove("hidden");
     sug.querySelectorAll("button[data-i]").forEach(b=>{ b.onmousedown=ev=>ev.preventDefault(); b.onclick=ev=>{ ev.preventDefault();
-      const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
+      const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); devOpen=false; if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
       sug.classList.add("hidden"); renderItemCards(); toast(x.sn+" 기기 정보를 불러왔습니다."); }; });
   };
   no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),300);
@@ -1056,16 +1129,19 @@ function wireCard(card,i){
   if(vv) vv.oninput=()=>{ d.valid=vv.value; d.validManual=!!vv.value; vv.classList.remove("err"); if(!vv.value){ d.validManual=false; } refreshCalc(card,i); };
   wireReset(card,i);
   const ck=card.querySelector("[data-chkok]"); if(ck) ck.onclick=e=>{ e.preventDefault(); d.chk=[]; card.querySelector("[data-chkbox]").innerHTML=""; scheduleDraft(); };
-  card.querySelector("[data-resseg]").onclick=e=>{ e.preventDefault(); const b=e.target.closest("button"); if(!b||b.disabled) return; d.result=b.dataset.r; renderItemCards(); };
-  card.querySelector("[data-raw]").onclick=e=>{ e.preventDefault(); openCalc(i,d.raw,raw=>{ d.raw=raw; renderItemCards(); },"form"); };
+  const dv=card.querySelector("[data-devopen]"); if(dv) dv.onclick=()=>{ devOpen=true; renderItemCards(); };
+  card.querySelectorAll("[data-shots] .ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(shotsOf(d.raw).find(x=>x.id===p.dataset.pid)));
+  const rs=card.querySelector("[data-resseg]"); if(rs) rs.onclick=e=>{ e.preventDefault(); const b=e.target.closest("button"); if(!b||b.disabled) return; d.result=b.dataset.r; renderItemCards(); };
+  const calc=()=>openCalc(i,d.raw,raw=>{ d.raw=raw; },"form");
+  card.querySelector("[data-raw]").onclick=calc; const rp=card.querySelector("[data-rawphoto]"); if(rp) rp.onclick=()=>{ calc(); photoRead(); };
   const pc=card.querySelector("[data-pullcalc]"); if(pc) pc.onclick=e=>{ e.preventDefault(); d.raw=JSON.parse(JSON.stringify(calcOffer[i])); delete calcOffer[i]; renderItemCards(); toast(i+" 계산 탭 값을 불러왔습니다."); };
 }
 // 형식승인번호 목록은 바깥을 누르면 닫는다
 document.addEventListener("click",e=>{ document.querySelectorAll("[data-apprsug]:not(.hidden)").forEach(p=>{ const l=p.previousElementSibling; if(!p.contains(e.target)&&!l.contains(e.target)) p.classList.add("hidden"); }); });
 $("#catSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c; if(form.cat===c) return;
-  if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ form.cat=c; form.items=[]; form.dev={}; renderForm(); });
+  if(form.items.length) confirmBox("분야를 바꾸면 선택한 항목과 기기 정보가 지워집니다. 바꿀까요?",()=>{ if(photoBusy()) return; form.cat=c; form.items=[]; form.dev={}; renderForm(); scheduleDraft(); });
   else { form.cat=c; renderForm(); } };
-$("#fDate").oninput=e=>{ form.date=e.target.value; e.target.classList.remove("err"); renderItemCards(); };
+$("#fDate").oninput=e=>{ form.date=e.target.value; e.target.classList.remove("err"); };
 /* ---------- 시설명 검색: 실적 DB + 이 휴대폰의 지난 검사 기록에서 사업장을 찾아 기기 정보를 불러옴 ---------- */
 const facKey=s=>String(s||"").replace(/\s/g,"").toLowerCase();
 function facIndex(){
@@ -1192,15 +1268,14 @@ const PHOTO_CATS=[
 const PROBE_ITEMS=new Set(["pH","DO"]);
 function catsFor(i){ return PHOTO_CATS.map(c=>c[0]==="reagent"&&PROBE_ITEMS.has(i)?["probe","센서","전극(센서)"]:c); }
 const CAT_NAME=Object.fromEntries(PHOTO_CATS.map(c=>[c[0],c[1]]).concat([["probe","센서"]]));
-let photoTarget=null, openGroups={};
+let photoTarget=null;
 function shoot(item,cat,cam){ photoTarget={item,cat}; if(cam){ requestGPS(); $("#inCam").click(); } else { gpsPromise=null; $("#inAlbum").click(); } }
 $("#inCam").onchange=e=>handleFiles(e.target.files,true);
 $("#inAlbum").onchange=e=>handleFiles(e.target.files,false);
 async function handleFiles(files,fromCam){
-  const list=[...files]; if(!list.length) return; const capturedAt=new Date();
+  const list=[...files]; if(!list.length||!form) return; const capturedAt=new Date(), f0=form, tgt=photoTarget||{}; photoSel=tgt.cat||"";
   for(const f of list){
-    const tgt=photoTarget||{};
-    const tmp={id:uid(),busy:true,item:tgt.item,cat:tgt.cat}; form.photos.push(tmp); renderPhotos();
+    const tmp={id:uid(),busy:true,item:tgt.item,cat:tgt.cat}; f0.photos.push(tmp); renderPhotos();
     try{
       const ex=readExif(await f.arrayBuffer());
       let gps=fromCam&&gpsPromise?await gpsPromise:null; if(!gps&&ex.gps) gps=ex.gps;
@@ -1210,7 +1285,7 @@ async function handleFiles(files,fromCam){
       if(!fromCam&&ex.dt){ const m=ex.dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/); if(m){ when=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]); timeSrc="exif"; } }
       else if(!fromCam){ when=new Date(f.lastModified||Date.now()); timeSrc="file"; }
       Object.assign(tmp,{busy:false,data:await stamp(f,when,gps,tgt,addr),takenAt:when.toISOString(),timeSrc,gps,addr});
-    }catch(err){ form.photos=form.photos.filter(p=>p!==tmp); toast("사진을 처리하지 못했습니다."); }
+    }catch(err){ f0.photos=f0.photos.filter(p=>p!==tmp); toast("사진을 처리하지 못했습니다."); }
     renderPhotos(); scheduleDraft();
   }
   $("#inCam").value=""; $("#inAlbum").value="";
@@ -1241,23 +1316,22 @@ function photoProgress(i){
   const need=catsFor(i); const got=need.filter(c=>form.photos.some(p=>p.item===i&&p.cat===c[0]&&!p.busy));
   return {need:need.length,got:got.length,missing:need.filter(c=>!got.includes(c)).map(c=>c[1])}; }
 function thumbHtml(p,del){ return p.busy?'<div class="ph busy">처리 중…</div>':'<div class="ph" data-pid="'+p.id+'">'+(p.data?'<img src="'+p.data+'" alt="">':'<small>사진 없음</small>')+(del?'<button class="x" data-del="'+p.id+'">×</button>':'')+'</div>'; }
+// 사진 삭제 단추·크게 보기
+function wireThumbs(el){ el.querySelectorAll(".ph[data-pid]").forEach(x=>x.onclick=e=>{ const id=x.dataset.pid;
+  if(!e.target.dataset.del){ viewPhoto(form.photos.find(p=>p.id===id)); return; }
+  confirmBox("이 사진을 지울까요? 되돌릴 수 없습니다.",()=>{ if(!form) return; form.photos=form.photos.filter(p=>p.id!==id); renderPhotos(); scheduleDraft(); }); }); }
 function renderPhotos(){
-  const box=$("#photoList"); if(!box) return;
-  if(!form.items.length){ box.innerHTML='<div class="empty-hint">측정 항목을 선택하면 항목별 사진 목록이 생깁니다.</div>'; return; }
-  const loose=form.photos.filter(p=>!p.item||!form.items.includes(p.item));
-  box.innerHTML=form.items.map(i=>{ const d=form.dev[i]||(form.dev[i]=blankDev());
-    const pg=photoProgress(i), open=openGroups[i]!==false;
-    return '<div class="pgroup" data-pi="'+esc(i)+'"><div class="pgh"><span class="badge '+form.cat+'">'+esc(i)+'</span><small style="color:var(--sub)">'+esc(d.no||"")+'</small><span class="cnt" style="color:'+(pg.got===pg.need?'var(--ok)':'var(--warn)')+'">'+pg.got+' / '+pg.need+'</span><span>'+(open?'▾':'▸')+'</span></div>'+
-      (open?catsFor(i).map(([k,nm,hint])=>{ const ps=form.photos.filter(p=>p.item===i&&p.cat===k);
-        return '<div class="pslot'+(ps.some(p=>!p.busy)?' done':'')+'" data-pc="'+k+'"><div class="top"><div class="nm"><b>'+nm+'</b><small>'+(ps.length?'촬영 완료 ('+ps.length+'장)':hint)+'</small></div>'+
-          '<div class="acts"><button class="cam" data-shoot="1" title="촬영">📷</button><button data-shoot="0" title="앨범">🖼</button></div></div>'+
-          (ps.length?'<div class="thumbs">'+ps.map(p=>thumbHtml(p,true)).join("")+'</div>':'')+'</div>'; }).join(""):'')+'</div>'; }).join("")+
-    (loose.length?'<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b><span class="cnt">'+loose.length+'</span></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,true)).join("")+'</div></div></div>':'');
-  box.querySelectorAll(".pgroup[data-pi]").forEach(g=>{ const i=g.dataset.pi, d=form.dev[i];
-    g.querySelector(".pgh").onclick=()=>{ openGroups[i]=openGroups[i]===false; renderPhotos(); };
-    g.querySelectorAll(".pslot").forEach(sl=>{ const k=sl.dataset.pc;
-      sl.querySelectorAll("[data-shoot]").forEach(b=>b.onclick=()=>shoot(i,k,b.dataset.shoot==="1")); }); });
-  box.querySelectorAll(".ph[data-pid]").forEach(el=>el.onclick=e=>{ if(e.target.dataset.del){ e.stopPropagation(); form.photos=form.photos.filter(p=>p.id!==e.target.dataset.del); renderPhotos(); return; } viewPhoto(form.photos.find(x=>x.id===el.dataset.pid)); });
+  if(!form) return; if(formPage==="main"){ renderMain(); return; } if(formPage!=="item") return;
+  const box=$("#photoList"), i=curItem, cats=catsFor(i), pg=photoProgress(i), of=k=>form.photos.filter(p=>p.item===i&&p.cat===k), sel=cats.find(c=>c[0]===photoSel&&of(c[0]).length);
+  box.innerHTML='<div class="ch"><b>현장 사진 '+pg.got+'/'+pg.need+'</b><div class="pseg"><button data-cam="1"'+(photoCam?' class="on"':'')+'>촬영</button><button data-cam="0"'+(photoCam?'':' class="on"')+'>앨범</button></div></div>'+
+    '<div class="ptiles">'+cats.map(([k,nm])=>{ const ps=of(k), ok=ps.some(p=>!p.busy); return '<button class="ptile'+(ok?' done':'')+(sel&&sel[0]===k?' sel':'')+'" data-pc="'+k+'">'+esc(nm).replace(/(버전|증명서)$/,"<wbr>$1")+(ok?' ✓':'')+(ps.some(p=>p.busy)?'<br>처리 중…':ps.length>1?'<br>'+ps.length+'장':'')+'</button>'; }).join("")+'</div>'+
+    (sel?'<div class="psel"><b style="font-size:13.5px">'+esc(sel[1])+'</b><div class="thumbs">'+of(sel[0]).map(p=>thumbHtml(p,true)).join("")+'</div><button class="linkbtn" data-more style="margin-top:8px;padding:6px 0">'+(photoCam?'한 장 더 촬영':'앨범에서 더 넣기')+'</button></div>':'')+
+    '<div class="hint" style="margin-top:10px">빈 칸을 누르면 바로 '+(photoCam?'촬영합니다':'사진을 고릅니다')+'. 찍은 칸을 누르면 사진이 보입니다.</div>'+
+    '<details class="help"><summary>무엇을 찍나요?</summary>'+cats.map(c=>'<b>'+esc(c[1])+'</b>: '+esc(c[2])).join("<br>")+'<br>일시와 도로명 주소는 사진 아래에 자동으로 찍힙니다.</details>';
+  box.querySelectorAll("[data-cam]").forEach(b=>b.onclick=()=>{ photoCam=b.dataset.cam==="1"; renderPhotos(); });
+  box.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pc; if(!of(k).length){ shoot(i,k,photoCam); return; } photoSel=photoSel===k?"":k; renderPhotos(); });
+  const m=box.querySelector("[data-more]"); if(m) m.onclick=()=>shoot(i,sel[0],photoCam);
+  wireThumbs(box);
 }
 function viewPhoto(p){ if(!p||!p.data){ toast("이 기기에 사진 파일이 없습니다. 사진을 읽은 기기에서 동기화해 주세요."); return; }
   if(p.cells){ $("#vImg").src=p.data; $("#vCap").textContent="판독한 사진"+(p.at?" · 사진 파일 시각 "+fmtDT(new Date(p.at)):"")+" — 길게 눌러 저장할 수 있습니다."; $("#viewer").classList.add("on"); return; }
@@ -1280,61 +1354,33 @@ function parseTiff(v,t){ const le=v.getUint16(t)===0x4949, g16=o=>v.getUint16(o,
   }catch(e){} return out; }
 
 /* ---------- 저장 ---------- */
-$("#btnSave").onclick=async()=>{
-  const errs=[];
-  if(!form.cat) errs.push("검사 분야"); if(!form.items.length) errs.push("측정 항목");
-  if(!form.date){ errs.push("정도검사일자"); $("#fDate").classList.add("err"); }
-  let miss=false;
-  document.querySelectorAll("#itemCards .itemcard").forEach(card=>{ const i=card.dataset.card, d=form.dev[i];
-    ["no","appr"].forEach(k=>{ if(!String(d[k]||"").trim()){ card.querySelector('[data-k='+k+']').classList.add("err"); miss=true; } });
-    if(d.result==="적합"&&!d.valid){ card.querySelector('[data-k=valid]').classList.add("err"); miss=true; }
-    if(d.valid&&form.date&&d.valid<form.date){ card.querySelector('[data-k=valid]').classList.add("err"); errs.push(i+" 유효기간이 검사일보다 앞섭니다"); } });
-  if(miss) errs.push("항목별 기기번호·형식승인번호·유효기간");
-  if(form.photos.some(p=>p.busy)){ toast("사진 처리가 끝난 뒤 저장하세요."); return; }
-  if(errs.length){ toast("확인 필요: "+errs.join(", ")); const f=document.querySelector(".err"); if(f) f.scrollIntoView({block:"center"}); return; }
-  const old=editingId?records.find(r=>r.id===editingId):null;
-  const dev={}; form.items.forEach(i=>{ const d=form.dev[i]; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
-    dev[i]={result:d.result,raw:d.raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
-  const rec={id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date,fac:form.fac.trim(),recvNo:(form.recvNo||"").trim(),photos:form.photos.filter(p=>!p.item||form.items.includes(p.item)),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite};
-  { const st=siteById(rec.siteId); if(st){ st.lastAt=Date.now(); saveSites(); } }
-  await store.put(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); await clearDraft(); toast("저장했습니다."); openDetail(rec.id);
-};
-function askLeave(){ confirmBox("입력 중인 내용을 버리고 나갈까요? (나중에 이어서 쓰려면 취소를 누르고 그냥 앱을 닫아도 자동 저장됩니다)",async()=>{ await clearDraft(); form=null; if(editingId) openDetail(editingId); else goList(); }); }
-$("#btnCancel").onclick=askLeave;
-$("#btnNew").onclick=async()=>{ const d=await store.get("draft");
-  if(d&&d.form) confirmBox("작성 중이던 기록이 있습니다. 그 기록을 버리고 새로 작성할까요? (이어서 쓰려면 취소 후 '이어서 작성'을 누르세요)",async()=>{ await clearDraft(); openForm(null); });
-  else openForm(null); };
-
-/* ---------- 상세 ---------- */
-function detailPhotos(r){
-  let h=r.items.map(i=>{ const cs=catsFor(i), sh=shotsOf((r.dev[i]||{}).raw); const got=cs.filter(([k])=>r.photos.some(p=>p.item===i&&p.cat===k)).length;
-    const rows=cs.map(([k,nm])=>{ const ps=r.photos.filter(p=>p.item===i&&p.cat===k);
-      return '<div class="pslot'+(ps.length?' done':'')+'"><div class="top"><div class="nm"><b>'+nm+'</b><small'+(ps.length?'>촬영 완료 ('+ps.length+'장)':' style="color:var(--bad)">미촬영')+'</small></div></div>'+
-        (ps.length?'<div class="thumbs">'+ps.map(p=>thumbHtml(p,false)).join("")+'</div>':'')+'</div>'; }).join("");
-    return '<div class="pgroup"><div class="pgh"><span class="badge '+r.cat+'">'+esc(i)+'</span><span class="cnt" style="color:'+(got===cs.length?'var(--ok)':'var(--warn)')+'">'+got+' / '+cs.length+'</span></div>'+rows+
-      (sh.length?'<div class="pslot done"><div class="top"><div class="nm"><b>판독한 사진</b><small>Raw data를 읽은 화면 ('+sh.length+'장)</small></div></div><div class="thumbs">'+sh.map(p=>thumbHtml(p,false)).join("")+'</div></div>':'')+'</div>'; }).join("");
-  const loose=r.photos.filter(p=>!p.item); if(loose.length) h+='<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,false)).join("")+'</div></div></div>';
-  return h; }
-function openDetail(id){
-  const r=records.find(x=>x.id===id); if(!r) return; selKey="r:"+id; detId=id;
-  const el=$("#vDetail");
-  el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
-    '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd>'+(r.recvNo?'<dt>접수번호</dt><dd>'+esc(r.recvNo)+'</dd>':'')+'<dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
-    '<section class="card"><h2>항목별 기기 정보 · 유효기간</h2><table class="it"><thead><tr><th>항목</th><th>기기번호 / 형식승인</th><th>유효기간</th></tr></thead><tbody>'+
-    r.items.map(i=>{ const d=r.dev[i]||{}; return '<tr><td><b>'+esc(i)+'</b><br><small>'+(d.round?(d.round>=3?'3차 이상':d.round+'차'):'')+'</small><br><span class="dday '+(d.result==="부적합"?'bad':'ok')+'">'+esc(d.result||"적합")+'</span></td><td>'+esc(d.no)+'<br><small>'+esc(d.appr)+'</small></td><td>'+esc(d.valid||"-")+'<br><small>'+esc(d.why||"")+'</small></td></tr>'; }).join("")+'</tbody></table></section>'+
-    r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
-    '<section class="card"><h2>Raw data 계산시트 · 기록시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 계산시트와 기록시트가 함께 만들어집니다. 기록시트에는 접수번호·검사일자·검사장소와 값을 모두 넣은 시험의 진행여부(○)를 채우고, 검사자·구조확인·표시사항은 비워 둡니다.</div><div id="dBook"></div></section>'+
-    '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
-    '<section class="card"><h2>구글 드라이브에 올리기</h2><div class="hint" style="margin:0 0 10px">버튼 하나로 기기 간 동기화와 검사 폴더 올리기를 함께 합니다. 동기화는 이 기록뿐 아니라 이 기기의 기록 전체를 맞춥니다. 검사 폴더는 연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에, Raw data를 읽은 화면 사진은 <b>07.신호기록계 파일/항목별</b>로 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
-    '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 올리기</button><div class="hint" id="dDriveInfo"></div></section>'+
-    '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
-  el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.concat(shotsOf(r)).find(x=>x.id===p.dataset.pid)));
-  $("#dEdit").onclick=()=>openForm(r);
-  dfBind(r); renderBookInfo(r);
-  el.querySelectorAll("[data-viewraw]").forEach(b=>b.onclick=()=>{ const i=b.dataset.viewraw; openCalc(i,r.dev[i].raw,null,"view"); });
-  $("#dDel").onclick=()=>confirmBox("이 검사 기록을 삭제할까요? 되돌릴 수 없습니다.",async()=>{ await store.del(r.id); records=records.filter(x=>x.id!==r.id); goList(); toast("삭제했습니다."); });
-  show("vDetail","검사 기록 상세");
-}
+function buildRec(){ const old=editingId?records.find(r=>r.id===editingId):null, dev={};
+  form.items.forEach(i=>{ const d=form.dev[i], raw=rawHas(d.raw)?d.raw:null; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
+    dev[i]={result:d.result,raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
+  return {id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date||(old?old.date:""),fac:form.fac.trim(),recvNo:(form.recvNo||"").trim(),photos:form.photos.filter(p=>!p.busy&&(!p.item||form.items.includes(p.item))),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite}; }
+function putRec(rec){ const st=siteById(rec.siteId); if(st){ st.lastAt=Date.now(); saveSites(); }
+  formBase=formKey(rec); rec=structuredClone(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); renderList(); return store.put(rec); }
+// 빠진 필수값: [항목 또는 "", 설명]
+function formErrs(){ const L=[]; if(!form.items.length) L.push(["","측정 항목"]); if(!form.date) L.push(["","정도검사일자"]);
+  form.items.forEach(i=>{ recompute(i); const d=form.dev[i], m=[]; if(!d.no.trim()) m.push("기기번호"); if(!d.appr.trim()) m.push("형식승인번호"); if(d.result==="적합"&&!d.valid) m.push("유효기간");
+    if(m.length) L.push([i,i+" "+m.join("·")]); else if(d.result!=="부적합"&&d.valid&&form.date&&d.valid<form.date) L.push([i,i+" 유효기간이 검사일보다 앞섭니다"]); });
+  return L; }
+function formOk(){ if(photoBusy()) return false; const L=formErrs(); if(!L.length) return true;
+  toast("확인 필요: "+L.map(x=>x[1]).join(", "),4000);
+  if(!L[0][0]){ goPage("info"); if(!form.date) $("#fDate").classList.add("err"); return false; }
+  const i=L[0][0], d=form.dev[i]; goPage("item",i); devOpen=true; renderItemCards();
+  const bad=k=>{ const x=document.querySelector("#itemCards [data-k="+k+"]"); if(x) x.classList.add("err"); };
+  if(!d.no.trim()) bad("no"); if(!d.appr.trim()) bad("appr"); if(d.result==="적합"&&(!d.valid||d.valid<form.date)) bad("valid"); return false; }
+$("#btnSave").onclick=async()=>{ if(!form||editingId||!formOk()) return;
+  const rec=buildRec(); editingId=rec.id; selKey="r:"+rec.id; clearTimeout(draftTimer); // 이제부터는 저장된 기록
+  const put=putRec(rec); dfLock(); dfBind(); goPage("main"); toast("기록을 저장했습니다. 이제 드라이브에 올릴 수 있습니다."); await put; await clearDraft(); };
+function dropForm(){ clearTimeout(draftTimer); form=null; editingId=null; if(calcCtx&&calcCtx.mode==="form") calcCtx=null; }
+// 기록 화면을 떠날 때: 아직 저장되지 않은 내용을 바로 저장
+function leaveForm(){ if(!form) return; const blank=!editingId&&formKey(form)===formNew; if(blank) clearDraft(); else saveDraftNow(true); dropForm(); }
+async function newForm(preset){ const d=await store.get("draft");
+  if(d&&d.form) confirmBox("작성 중이던 기록이 있습니다. 그 기록을 버리고 새로 작성할까요? (이어서 쓰려면 취소 후 '이어서 작성'을 누르세요)",async()=>{ await clearDraft(); openForm(null,preset); });
+  else openForm(null,preset); }
+$("#btnNew").onclick=()=>newForm();
 
 
 /* ---------- Raw data 계산기 ---------- */
@@ -1345,13 +1391,11 @@ function openCalc(item,raw,onDone,mode){
   calcCtx={item,raw:raw?JSON.parse(JSON.stringify(raw)):blankRaw(item),onDone,mode:mode||"standalone"};
   calcCtx.raw.v=calcCtx.raw.v||{}; calcCtx.raw.skip=calcCtx.raw.skip||{}; if(!calcCtx.raw.cid) calcCtx.raw.cid=uid();
   renderCalc(); show("vCalc",item+" Raw data 계산");
-  $("#btnCalcReset").classList.toggle("hidden",calcCtx.mode==="view");
   $("#btnCalcDone").textContent=calcCtx.mode==="form"?"검사 기록에 반영":"완료";
 }
 function closeCalc(){
   const c=calcCtx; if(!c) return;
-  if(c.mode==="form"){ c.onDone(rawHas(c.raw)?c.raw:null); show("vForm",editingId?"검사 기록 수정":"새 정도검사 기록"); }
-  else if(c.mode==="view"){ show("vDetail","검사 기록 상세"); }
+  if(c.mode==="form"){ c.onDone(rawHas(c.raw)?c.raw:null); calcCtx=null; goPage("item",c.item); scheduleDraft(); return; }
   else { goList(); clearTimeout(calcMemTimer); store.set("calc:"+c.item,c.raw); linkApply(c); }
   calcCtx=null;
 }
@@ -1421,52 +1465,33 @@ async function linkApply(c){ if(!rawHas(c.raw)) return;
 let calcOffer={}, calcAuto=new Set();
 const cidUsed=(siteId,item,cid,f)=>records.some(r=>r.siteId===siteId&&((r.dev[item]||{}).raw||{}).cid===cid)||!!f&&((f.dev[item]||{}).raw||{}).cid===cid;
 async function formCalc(){ const f=form; if(!f) return; const offer={}, put=[];
-  for(const i of f.items.slice()){ const c=await store.get("calc:"+i); if(!rawHas(c)) continue;
-    if(!c.cid){ c.cid=uid(); await store.set("calc:"+i,c); }
-    if(form!==f) return; const er=editingId&&records.find(r=>r.id===editingId); if(er&&er.siteId!==curSite) return;
-    if(!f.items.includes(i)||rawHas(f.dev[i].raw)||cidUsed(curSite,i,c.cid)) continue;
+  for(const i of f.items.slice()){ const er=editingId&&records.find(r=>r.id===editingId), sid=er?er.siteId:curSite, c=await calcOf(sid,i); if(!rawHas(c)) continue;
+    if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+sid+":calc:"+i,c); }
+    if(form!==f) return;
+    if(!f.items.includes(i)||rawHas(f.dev[i].raw)||cidUsed(sid,i,c.cid)) continue;
     if(!editingId&&c.at&&ymd(new Date(c.at))===f.date&&!calcAuto.has(c.cid)){ calcAuto.add(c.cid); f.dev[i].raw=JSON.parse(JSON.stringify(c)); put.push(i); }
     else offer[i]=c; }
   if(form!==f) return; const ch=put.length||JSON.stringify(Object.keys(offer))!==JSON.stringify(Object.keys(calcOffer)); calcOffer=offer;
   if(ch){ renderItemCards(); scheduleDraft(); }
   if(put.length) toast("오늘 계산 탭에 넣은 값을 불러왔습니다: "+put.join(", ")); }
 const calcWhen=c=>{ const t=c.at||(c.from&&c.from.at); return t?fmtDT(new Date(t)).slice(5,-3)+" 입력":"입력 시각 모름"; };
-// 기록 상세: 계산시트에 들어가는 항목·빠진 항목
-async function renderBookInfo(r){ const el=$("#dBook"); if(!el) return; const rows=[], offers={};
-  for(const i of r.items){ const d=r.dev[i]||{}; let t="", b="";
-    if(rawHas(d.raw)){ const ev=rawEval(i,d.raw), left=ev.res.filter(x=>!x.r&&!x.skipped).map(x=>x.t.name.split(" /")[0]);
-      t=left.length?'<span style="color:var(--warn)">'+ev.done+' / '+ev.total+' 시험 · 남은 시험: '+esc(left.join(", "))+'</span>':'<span style="color:var(--ok)">모두 입력 · '+esc(ev.verdict)+'</span>'; }
-    else { t='<span style="color:var(--bad)">입력값 없음</span>'; const c=await calcOf(r.siteId,i);
-      if(rawHas(c)&&!(c.cid&&cidUsed(r.siteId,i,c.cid))){ offers[i]=c; b='<br><button class="linkbtn" data-pull="'+esc(i)+'">계산 탭 값 넣기 ('+esc(calcWhen(c))+')</button>'; } }
-    rows.push('<tr><td style="white-space:nowrap"><b>'+esc(i)+'</b></td><td>'+t+b+'</td></tr>'); }
-  if($("#dBook")!==el) return;
-  const any=r.items.some(i=>rawHas((r.dev[i]||{}).raw));
-  el.innerHTML='<table class="it"><tbody>'+rows.join("")+'</tbody></table>'+(any?'<button class="btn ghost" style="width:100%;margin-top:10px" id="dBookGet">계산시트 엑셀 내려받기</button>':'')+
-    '<button class="btn ghost" style="width:100%;margin-top:8px" id="dSheetGet">기록시트 엑셀 내려받기</button>';
-  el.querySelectorAll("[data-pull]").forEach(b=>b.onclick=()=>{ const i=b.dataset.pull;
-    confirmBox("계산 탭의 "+i+" 값을 '"+recLabel(r)+"' 기록에 넣을까요?",async()=>{ const c=offers[i];
-      if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+r.siteId+":calc:"+i,c); }
-      if(await setRecRaw(r.id,i,c)){ renderList(); openDetail(r.id); toast(i+" 값을 넣었습니다."); } }); });
-  const g=$("#dBookGet"); if(g) g.onclick=()=>window.JDX.saveBooks(r);
-  const sg=$("#dSheetGet"); if(sg) sg.onclick=()=>window.JDX.saveSheet(r,recPlace(r)); }
-
 function renderCalc(){
-  const {item,raw,mode}=calcCtx, s=CalcEngine.SPECS[item], ro=mode==="view"?" disabled":"";
+  const {item,raw,mode}=calcCtx, s=CalcEngine.SPECS[item];
   const crTest=s.tests.find(t=>t.needsCr), eTest=s.tests.find(t=>t.needsE), dTemp=s.tests.find(t=>t.params);
   let h='<div class="vsum" id="cSum"></div>'+(mode==="standalone"?'<section class="card" id="calcLink"></section>':'')+
     '<section class="card"><h2>'+esc(item)+' 연속자동측정기 · '+(s.cat==="drink"?"먹는물":"수질")+(s.method?' · '+esc(s.method):'')+'</h2><div class="ins">'+
-    '<div><label>측정범위 (0 ~ , '+esc(s.unit)+')</label><input data-p="range" inputmode="decimal" value="'+esc(raw.range)+'"'+ro+'></div>'+
-    (crTest?'<div><label>직선성 주입농도 Cr ('+esc(s.unit)+')</label><input data-p="cr" inputmode="decimal" value="'+esc(raw.cr??"")+'" placeholder="" '+ro+'></div>':'')+
-    (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"'+ro+'></div>':'')+
-    (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"'+ro+'></div>').join(""):'')+
+    '<div><label>측정범위 (0 ~ , '+esc(s.unit)+')</label><input data-p="range" inputmode="decimal" value="'+esc(raw.range)+'"></div>'+
+    (crTest?'<div><label>직선성 주입농도 Cr ('+esc(s.unit)+')</label><input data-p="cr" inputmode="decimal" value="'+esc(raw.cr??"")+'" placeholder="" ></div>':'')+
+    (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"></div>':'')+
+    (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"></div>').join(""):'')+
     '</div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
-  if(mode!=="view"&&window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><div class="hint" style="margin:0 0 10px">화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어갑니다. 판독은 이 기기 안에서만 하고, 값을 넣은 사진은 검사 기록에 함께 저장됩니다.</div><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button></section>';
-  if((raw.shots||[]).length) h+='<section class="card" id="calcShots"><h2>판독한 사진 ('+raw.shots.length+')</h2><div class="thumbs">'+raw.shots.map(p=>thumbHtml(p,mode!=="view")).join("")+'</div><div class="hint">검사 폴더를 만들면 드라이브의 <b>07.신호기록계 파일/'+esc(dfItemDir(item))+'</b>에 들어갑니다.</div></section>';
+  if(window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button><details class="help"><summary>도움말</summary>화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어갑니다. 판독은 이 기기 안에서만 하고, 값을 넣은 사진은 검사 기록에 함께 저장됩니다.</details></section>';
+  if((raw.shots||[]).length) h+='<section class="card" id="calcShots"><h2>판독한 사진 ('+raw.shots.length+')</h2><div class="thumbs">'+raw.shots.map(p=>thumbHtml(p,true)).join("")+'</div><div class="hint">검사 폴더를 만들면 드라이브의 <b>07.신호기록계 파일/'+esc(dfItemDir(item))+'</b>에 들어갑니다.</div></section>';
   s.tests.forEach((t,ti)=>{ const v=raw.v[t.id]||{};
     h+='<section class="card tcard" data-t="'+t.id+'"><h3><span>'+"①②③④⑤⑥⑦"[ti]+' '+esc(t.name)+'</span><span data-st></span></h3><div class="d">'+esc(t.desc)+'<br>기준: <b>'+esc(t.crit)+'</b></div>'+
-      (t.skippable?'<label class="skip"><input type="checkbox" data-skip'+(raw.skip[t.id]?' checked':'')+ro+'> 시약식이라 측정하지 않음</label>':'')+
-      (t.bases?'<label class="f" style="margin-bottom:10px"><span>판정에 쓸 기준</span><select data-basis'+ro+'>'+t.bases.map(([k,lb])=>'<option value="'+k+'"'+((raw.basis||(raw.E?"emis":"auto"))===k?' selected':'')+'>'+esc(lb)+'</option>').join("")+'</select></label>':'')+
-      '<div class="ins">'+t.fields.map(f=>'<div><label>'+esc(f.label)+'</label><input data-f="'+esc(f.k)+'" inputmode="decimal" value="'+esc(v[f.k]??"")+'"'+ro+'></div>').join("")+'</div>'+
+      (t.skippable?'<label class="skip"><input type="checkbox" data-skip'+(raw.skip[t.id]?' checked':'')+'> 시약식이라 측정하지 않음</label>':'')+
+      (t.bases?'<label class="f" style="margin-bottom:10px"><span>판정에 쓸 기준</span><select data-basis>'+t.bases.map(([k,lb])=>'<option value="'+k+'"'+((raw.basis||(raw.E?"emis":"auto"))===k?' selected':'')+'>'+esc(lb)+'</option>').join("")+'</select></label>':'')+
+      '<div class="ins">'+t.fields.map(f=>'<div><label>'+esc(f.label)+'</label><input data-f="'+esc(f.k)+'" inputmode="decimal" value="'+esc(v[f.k]??"")+'"></div>').join("")+'</div>'+
       '<div class="rbox" data-res></div></section>'; });
   if(window.JDX&&window.JDX.canExport(item)) h+='<section class="card"><h2>엑셀 기록지</h2><div class="hint" style="margin:0 0 10px">국립환경과학원 고시 제2026-30호 <b>Raw data 기록지(계산시트)</b> 양식의 '+esc(item)+' 시트에 지금 값을 넣어 내려받습니다. 엑셀에서 열면 결과값·판정이 다시 계산됩니다.'+(raw.from&&raw.from.file?' 같은 CSV('+esc(raw.from.file)+')에서 넘긴 다른 항목도 한 파일에 같이 넣습니다.':'')+'</div><button class="btn dark" style="width:100%" id="btnXlsx">엑셀 기록지로 내려받기</button></section>';
   const el=$("#vCalc"); el.innerHTML=h;
@@ -1478,7 +1503,7 @@ function renderCalc(){
     card.querySelectorAll("[data-f]").forEach(inp=>inp.oninput=()=>{ (calcCtx.raw.v[tid]=calcCtx.raw.v[tid]||{})[inp.dataset.f]=inp.value; updateCalc(); });
     const sk=card.querySelector("[data-skip]"); if(sk) sk.onchange=()=>{ calcCtx.raw.skip[tid]=sk.checked; updateCalc(); };
     const bs=card.querySelector("[data-basis]"); if(bs) bs.onchange=()=>{ calcCtx.raw.basis=bs.value; updateCalc(); }; });
-  el.oninput=e=>{ if(calcCtx&&calcCtx.mode!=="view"&&e.target.closest("[data-p],[data-f],[data-skip],[data-basis]")) calcCtx.raw.at=Date.now(); };
+  el.oninput=e=>{ if(calcCtx&&e.target.closest("[data-p],[data-f],[data-skip],[data-basis]")) calcCtx.raw.at=Date.now(); };
   el.querySelectorAll("#calcShots .ph[data-pid]").forEach(b=>b.onclick=e=>{ const L=calcCtx.raw.shots, id=b.dataset.pid;
     if(!e.target.dataset.del){ viewPhoto(L.find(p=>p.id===id)); return; }
     confirmBox("이 판독 사진을 뺄까요? 넣은 값은 그대로 남습니다.",()=>{ if(!calcCtx) return; calcCtx.raw.shots=calcCtx.raw.shots.filter(p=>p.id!==id); calcCtx.raw.at=Date.now(); renderCalc(); }); });
@@ -1529,9 +1554,11 @@ function renderCalcPane(){
 let draftTimer=null;
 function inFormFlow(){ return form && (!$("#vForm").classList.contains("hidden") || (calcCtx&&calcCtx.mode==="form")); }
 function scheduleDraft(){ if(!inFormFlow()) return; clearTimeout(draftTimer); draftTimer=setTimeout(saveDraftNow,400); }
-async function saveDraftNow(){ if(!inFormFlow()) return;
+async function saveDraftNow(force){ clearTimeout(draftTimer); if(!form||!force&&!inFormFlow()) return;
+  if(editingId&&records.some(r=>r.id===editingId)){ const rec=buildRec(); if(formKey(rec)!==formBase) await putRec(rec); return; }
+  if(formKey(form)===formNew) return;
   const f=Object.assign({},form,{photos:form.photos.filter(p=>!p.busy)});
-  await store.set("draft",{form:f,editingId,calc:calcCtx&&calcCtx.mode==="form"?{item:calcCtx.item,raw:calcCtx.raw}:null,at:Date.now()}); }
+  await store.set("draft",{form:f,editingId:null,calc:calcCtx&&calcCtx.mode==="form"?{item:calcCtx.item,raw:calcCtx.raw}:null,at:Date.now()}); }
 async function clearDraft(){ clearTimeout(draftTimer); await store.set("draft",null); renderDraftBanner(); }
 async function renderDraftBanner(){ const el=$("#draftBanner"); if(!el) return; const d=await store.get("draft");
   if(!d||!d.form){ el.innerHTML=""; return; }
@@ -1541,12 +1568,14 @@ async function renderDraftBanner(){ const el=$("#draftBanner"); if(!el) return; 
   $("#drResume").onclick=()=>resumeDraft(d);
   $("#drDrop").onclick=()=>confirmBox("작성 중이던 기록을 버릴까요? 되돌릴 수 없습니다.",clearDraft); }
 function resumeDraft(d){
-  const keep=d.editingId; openForm(null,d.form); editingId=keep; $("#title").textContent=editingId?"검사 기록 수정":"새 정도검사 기록";
-  if(d.calc&&d.calc.item&&form.items.includes(d.calc.item)){ const i=d.calc.item; openCalc(i,d.calc.raw,raw=>{ form.dev[i].raw=raw; renderItemCards(); },"form"); }
+  const old=d.editingId&&records.find(r=>r.id===d.editingId); // 예전 버전에서 저장된 기록을 고치다 만 내용
+  openForm(old||null,d.form);
+  if(old){ formBase=""; saveDraftNow(); clearDraft(); }
+  if(d.calc&&d.calc.item&&form.items.includes(d.calc.item)){ const i=d.calc.item; goPage("item",i); openCalc(i,d.calc.raw,raw=>{ form.dev[i].raw=raw; },"form"); }
   toast("작성 중이던 내용을 불러왔습니다."); }
 document.addEventListener("input",e=>{ if(e.target.closest("#vForm,#vCalc")) scheduleDraft(); },true);
 document.addEventListener("change",e=>{ if(e.target.closest("#vForm,#vCalc")) scheduleDraft(); },true);
-document.addEventListener("click",e=>{ if(e.target.closest("#vForm,#vCalc")) scheduleDraft(); });
+document.addEventListener("click",e=>{ if(e.target.closest("#vForm,#vCalc")) scheduleDraft(); },true); // 화면을 다시 그리면 누른 단추가 사라지므로 먼저 받음
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") saveDraftNow(); });
 
 /* ---------- 설정 · 백업 ---------- */
@@ -2063,16 +2092,16 @@ async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info|
   const last=await store.rawGet("drv:"+r.id); let t="";
   if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
   if(last&&last.id) t=(t?t+"<br>":"")+'마지막으로 올림: '+esc(syTime(last.at))+' · <a href="https://drive.google.com/drive/folders/'+encodeURIComponent(last.id)+'" target="_blank" rel="noopener">'+esc(last.name)+' 열기</a>';
-  info.innerHTML=t; b.textContent=last&&last.id?"드라이브에 다시 올리기 (바뀐 것만)":"드라이브에 올리기"; b.disabled=GD_BLOCKED||dfBusy; }
+  info.innerHTML=t; if(dfBusy){ b.disabled=true; return; } b.textContent=last&&last.id?"드라이브에 다시 올리기 (바뀐 것만)":"드라이브에 올리기"; b.disabled=GD_BLOCKED; }
 // 올리는 동안에는 기록을 고치거나 지우지 못하게 함
-function dfLock(){ for(const x of ["#dEdit","#dDel"]) if($(x)) $(x).disabled=dfBusy; }
+function dfLock(){ $("#vForm").inert=dfBusy&&!!editingId; }
 // 버튼 하나로 동기화 → 검사 폴더. 동기화를 먼저 해야 다른 기기에서 고친 내용까지 폴더에 들어감
-async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
-  dfShow(r); dfLock(); await gLoadCfg(); gPrepare();
-  b.onclick=()=>{
-    if(dfBusy||syBusy||!gReady([SY_SCOPE,DF_SCOPE])) return;
+async function dfBind(){ await gLoadCfg(); gPrepare(); }
+$("#dDrive").onclick=()=>{
+    const b=$("#dDrive"); if(dfBusy||syBusy||!form||!editingId||!formOk()||!gReady([SY_SCOPE,DF_SCOPE])) return;
+    saveDraftNow(); let r=records.find(x=>x.id===editingId); if(!r) return;
     const tokP=gSignIn([SY_SCOPE,DF_SCOPE]); // 팝업을 클릭 즉시 연다
-    const here=()=>curView==="vDetail"&&detId===r.id;
+    const here=()=>curView==="vForm"&&editingId===r.id;
     dfBusy=syBusy=true; b.disabled=true; b.textContent="구글 로그인 중…"; dfLock();
     const step=t=>{ const x=$("#dDrive"); if(x&&here()) x.textContent=t; };
     (async()=>{ try{ await tokP;
@@ -2082,18 +2111,18 @@ async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
         if(sy&&sy.cancel){ toast("취소했습니다. 아무것도 바뀌지 않았고 검사 폴더도 올리지 않았습니다.",5000); return; }
         if(sy){ renderSiteBar(); renderList(); renderDraftBanner(); }
         const cur=records.find(x=>x.id===r.id);
-        if(!cur){ toast("동기화했습니다. 이 기록은 지워져 검사 폴더는 올리지 않았습니다.",5000); if(here()) goList(); return; }
-        const old=r; r=cur; const res=await dfRun(r,t=>step("검사 폴더: "+t));
+        if(!cur){ toast("동기화했습니다. 이 기록은 지워져 검사 폴더는 올리지 않았습니다.",5000); if(here()){ dropForm(); goList(); } return; }
+        r=cur; const res=await dfRun(r,t=>step("검사 폴더: "+t));
         toast((bad?"검사 폴더는 올렸지만 동기화는 못 했습니다 (이유는 ⚙ 설정에 표시). ":"동기화하고 ")+"드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
           (sy&&sy.recv?". 다른 기기에서 받은 항목 "+sy.recv+"건":"")+
           (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다")+
           (res.kept?". 기록시트는 드라이브에서 직접 고친 내용이 있어 그대로 두었습니다":res.sheet?". 기록시트 엑셀도 넣었습니다":"")+(res.shots?". 판독 사진 "+res.shots+"장은 07.신호기록계 파일에 있습니다":""),6000);
-        if(cur!==old&&here()) openDetail(r.id); // 다른 기기에서 고친 내용을 받았으면 화면도 새로 그림
       }catch(err){ const m=String(err&&err.message||err);
         toast(gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0],5000);
         console.log("drive folder error",m);
-      }finally{ dfBusy=syBusy=false; dfLock(); const o=curView==="vDetail"&&records.find(x=>x.id===detId); if(o) dfShow(o); renderSync(); renderConn(); } })();
-  }; }
+      }finally{ dfBusy=syBusy=false; dfLock(); if(curView==="vForm"&&editingId){ const o=records.find(x=>x.id===editingId); dropForm(); if(o) openForm(o); else goList(); } // 다른 기기에서 받은 내용으로 다시 그림
+        renderSync(); renderConn(); } })();
+  };
 
 /* ---------- 공통 ---------- */
 let onYes=null;
