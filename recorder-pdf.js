@@ -1,0 +1,112 @@
+// 신호기록계 PDF 만들기: 마킹한 시각마다 A4 가로 한 쪽 (머리글, 연산구간 표, 그래프, 표시선과 값)
+//  - 배치는 연구원이 성적서에 쓰던 유니버설 뷰어 출력물의 좌표를 재서 맞춤. 단위는 pt, 왼쪽 위가 원점
+//  - 글꼴은 pdf/NanumGothicCoding-sub.ttf (OFL)에서 쓴 글자만 골라 넣음
+(function(){
+const PW=841.92, PH=595.32, L0=70.44, B0=540.6, YB=535.74;
+const enc=new TextEncoder(), p2=n=>String(n).padStart(2,"0"), r=n=>String(+n.toFixed(2));
+const dt=t=>{ const d=new Date(t); return d.getFullYear()+"/"+p2(d.getMonth()+1)+"/"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds())+"."+String(d.getMilliseconds()).padStart(3,"0"); };
+
+/* ---------- 글꼴 ---------- */
+let font=null;
+async function loadFont(){ if(font) return font;
+  let b; try{ const q=await fetch("pdf/NanumGothicCoding-sub.ttf"); if(!q.ok) throw 0; b=new Uint8Array(await q.arrayBuffer()); }catch(e){ throw new Error("PDF 글꼴을 내려받지 못했습니다. 인터넷에 연결된 상태에서 한 번 만들어 주세요."); }
+  const v=new DataView(b.buffer), T={}; for(let i=0,n=v.getUint16(4);i<n;i++){ const o=12+i*16; T[String.fromCharCode(...b.subarray(o,o+4))]=[v.getUint32(o+8),v.getUint32(o+12)]; }
+  const c=T.cmap[0]+v.getUint32(T.cmap[0]+8), sg=v.getUint16(c+6), map=new Map(); // cmap 형식 4
+  for(let i=0;i<sg;i+=2){ const e=v.getUint16(c+14+i), s=v.getUint16(c+16+sg+i), d=v.getUint16(c+16+2*sg+i), ro=c+16+3*sg+i, ra=v.getUint16(ro);
+    for(let u=s;u<=e&&u<0xFFFF;u++){ let g=ra?v.getUint16(ro+ra+(u-s)*2):u; if(g||!ra) g=(g+d)&0xFFFF; if(g) map.set(u,g); } }
+  return font={b,v,T,map,n:v.getUint16(T.maxp[0]+4),nh:v.getUint16(T.hhea[0]+34)}; }
+const wide=ch=>{ const g=font.map.get(ch.codePointAt(0)); if(!g) return false; return font.v.getUint16(font.T.hmtx[0]+4*Math.min(g,font.nh-1))>600; };
+const width=(s,z,tc)=>{ let w=0; for(const ch of s) w+=(wide(ch)?1:0.5)*z+(tc||0); return w; };
+// 쓰지 않은 글자의 모양을 비운 글꼴
+function subset(used){ const {b,v,T,n}=font, g0=T.glyf[0], l0=T.loca[0], keep=new Set([0,...used]), loca=new Uint8Array(4*(n+1)), lv=new DataView(loca.buffer), parts=[]; let at=0;
+  for(let g=0;g<n;g++){ lv.setUint32(4*g,at); if(keep.has(g)){ const a=v.getUint32(l0+4*g), e=v.getUint32(l0+4*g+4); const u=new Uint8Array((e-a+3)&~3); u.set(b.subarray(g0+a,g0+e)); parts.push(u); at+=u.length; } } lv.setUint32(4*n,at);
+  const names=["cmap","glyf","head","hhea","hmtx","loca","maxp"], data=names.map(k=>k==="glyf"?cat(parts):k==="loca"?loca:b.slice(T[k][0],T[k][0]+T[k][1]));
+  const out=[], h=new Uint8Array(12+16*names.length), hv=new DataView(h.buffer); hv.setUint32(0,0x10000); hv.setUint16(4,names.length); hv.setUint16(6,64); hv.setUint16(8,2); hv.setUint16(10,16*names.length-64);
+  let o=h.length; names.forEach((k,i)=>{ const d=data[i], pad=new Uint8Array((d.length+3)&~3); pad.set(d); let sum=0; const dv=new DataView(pad.buffer); for(let j=0;j<pad.length;j+=4) sum=(sum+dv.getUint32(j))>>>0;
+    h.set(enc.encode(k),12+16*i); hv.setUint32(16+16*i,sum); hv.setUint32(20+16*i,o); hv.setUint32(24+16*i,d.length); out.push(pad); o+=pad.length; });
+  return cat([h,...out]); }
+function cat(a){ let n=0; for(const x of a) n+=x.length; const u=new Uint8Array(n); n=0; for(const x of a){ u.set(x,n); n+=x.length; } return u; }
+async function deflate(u){ if(typeof CompressionStream==="undefined") return null; return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()); }
+
+/* ---------- 눈금 ---------- */
+const S=1000, M=60*S, H=60*M, D=24*H;
+const DIV=[[1,2,5,10,15,20,30].map(n=>[n*S,n+"sec"]),[1,2,5,10,15,20,30].map(n=>[n*M,n+"min"]),[1,2,4,6,8,12].map(n=>[n*H,n+(n>1?"hours":"hour")]),[1,2,5,10,20,50].map(n=>[n*D,n+(n>1?"days":"day")])].flat();
+function yStep(range){ const m=Math.pow(10,Math.floor(Math.log10(range))-1); for(const k of [1,2,5,10,20,50,100]) if(range/(k*m)<=7.0001) return k*m; return range; }
+
+/* ---------- 한 쪽 그리기 ---------- */
+class Page{ constructor(used){ this.o=[]; this.used=used; }
+  col(c,k){ const n=parseInt(c.slice(1),16); return [n>>16&255,n>>8&255,n&255].map(x=>+(x/255).toFixed(4)).join(" ")+" "+k; }
+  hexs(s){ let h=""; for(const ch of s){ const g=font.map.get(ch.codePointAt(0))||font.map.get(0x25A1)||0; this.used.set(g,ch); h+=g.toString(16).padStart(4,"0"); } return "<"+h+">"; }
+  text(s,x,y,o={}){ s=String(s); if(!s) return; const z=o.z||7.2, tc=o.tc!==undefined?o.tc:z===7.2?0:0.05, w=width(s,z,tc)-tc; let X=x;
+    if(o.a==="r") X=x-w; else if(o.a==="c") X=x-w/2;
+    this.o.push("BT "+this.col(o.c||"#000000","rg")+" /F1 "+z+" Tf "+tc+" Tc "+(o.up?"0 1 -1 0 "+r(x)+" "+r(PH-y-w/2)+" Tm":"1 0 0 1 "+r(X)+" "+r(PH-y)+" Tm")+" "+this.hexs(s)+" Tj ET"); }
+  line(x0,y0,x1,y1,w=0.375,c="#000000"){ this.o.push(this.col(c,"RG")+" "+w+" w "+r(x0)+" "+r(PH-y0)+" m "+r(x1)+" "+r(PH-y1)+" l S"); }
+  rect(x0,y0,x1,y1,c,fill,w=0.375){ this.o.push(this.col(c,fill?"rg":"RG")+" "+w+" w "+r(x0)+" "+r(PH-y1)+" "+r(x1-x0)+" "+r(y1-y0)+" re "+(fill?"f":"S")); }
+}
+// J: {files,model,serial,ms,n,head,group,cal, t:[ms], v:[숫자|null], ch:{name,unit,dec,lo,hi,color}, from,to(인쇄범위 줄번호), marks:[{label,a,b}](줄번호)}
+function draw(P,J,m,curve){
+  const T0=m?216.6:178.2, YT=T0+4.8; // 표가 없는 쪽은 그래프가 위로 넓어짐
+  const {t,v,ch,head}=J, z=head.tz?" "+head.tz:"", F=n=>n.toFixed(ch.dec), dash=x=>x===undefined||x===null||x===""?"-":x, iv=m&&m.b>m.a;
+  const i0=iv?m.a:J.from, i1=iv?m.b:J.to; // 구간을 마킹한 쪽은 그 구간만 크게
+  const left=[["파일명",J.files.length>1?J.files[0]+(J.files.length>2?",...,":",")+J.files[J.files.length-1]:J.files[0]],["파일메세지",""],["기종",J.model],["시리얼번호",J.serial],["시간변경",head.even?"무":"-"],["시작요인",dash(head.start)],["종료요인",dash(head.stop)],["측정채널수",head.meas],["연산채널수",head.math],head.extra,["데이터수",t.length],["교정 채널 입력",dash(J.cal)]];
+  left.forEach(([k,x],i)=>{ const y=42.24+7.2*i; P.text(k,36,y); P.text(":",122.4,y); P.text(x,127.8,y); });
+  P.text("1/1",805.92,42.24,{a:"r"});
+  [["샘플주기",(J.ms/1000).toFixed(3)+" sec"],["시작시간",dt(t[0])+z],["종료시간",dt(t[t.length-1])+z],["트리거시간",head.trig?dt(t[t.length-1])+z:"-"],["트리거위치",head.trig?t.length-1:"-"],["파일상태",head.ok?"정상":"검사값 불일치"],["시작User",dash(head.user0)],["종료User",dash(head.user1)]].forEach(([k,x],i)=>{ const y=56.64+7.2*i; P.text(k,431.76,y); P.text(":",518.16,y); P.text(x,523.56,y); });
+  [["인쇄 그룹의",dash(J.group)],["인쇄범위",dt(t[i0])+" - "+dt(t[i1])+z],["코멘트",""]].forEach(([k,x],i)=>{ const y=135.84+7.2*i; P.text(k,36,y); P.text(":",122.4,y); P.text(x,127.8,y); });
+  const name=ch.name+"["+ch.unit+"]";
+  if(m){ let lo=Infinity,hi=-Infinity,su=0,sq=0,n=0; for(let i=m.a;i<=m.b;i++){ const x=v[i]; if(x===null) continue; n++; su+=x; sq+=x*x; if(x<lo) lo=x; if(x>hi) hi=x; }
+    P.text("연산구간",84.6,171.84); P.rect(126,162.6,164.4,175.8,"#000000"); P.rect(174,162.6,212.4,175.8,"#000000"); P.text(m.a,163.2,171.84,{a:"r"}); P.text("-",167.4,171.84); P.text(m.b,211.2,171.84,{a:"r"});
+    P.text(dt(t[m.a]),229.44,171.84); P.text("-",317.4,171.84); P.text(dt(t[m.b]),326.04,171.84);
+    const X=[36,165.6,213.6,261.6,309.6,357.6,405.6]; for(let i=0;i<6;i++){ P.rect(X[i],176.4,X[i+1],188.4,"#000000"); P.rect(X[i],188.4,X[i+1],198,"#000000"); P.text(["채널","최소","최대","P-P","평균치","실효치"][i],(X[i]+X[i+1])/2,185.04,{a:"c"}); }
+    P.rect(36,196.2,165.6,198,ch.color,true); P.rect(36,196.2,165.6,198,"#000000"); P.text(name,100.8,194.88,{a:"c"});
+    (n?[lo,hi,hi-lo,su/n,Math.sqrt(sq/n)].map(F):Array(5).fill("-")).forEach((x,i)=>P.text(x,X[i+2]-3,195.84,{a:"r"})); }
+  // 그래프
+  const Z={z:7.56}, lg=805.2-Math.max(17.76+3.84*width(ch.name,2),17.76+3.84*5), R0=lg-6.24, t0=t[i0], t1=t[i1], xx=x=>L0+(R0-0.12-L0)*(x-t0)/((t1-t0)||1), yy=x=>YB-(YB-YT)*(x-ch.lo)/(ch.hi-ch.lo);
+  const dv=DIV.find(d=>(t1-t0)/d[0]<=7)||DIV[DIV.length-1], off=new Date(t0).getTimezoneOffset()*M, sec=dv[0]<M;
+  for(let x=Math.ceil((t0-off)/dv[0])*dv[0]+off;x<=t1;x+=dv[0]){ const X=xx(x), d=new Date(x); P.line(X,T0,X,B0,0.25,"#b0b0b0"); P.line(X,542.4,X,544.2);
+    P.text((sec?"":p2(d.getMonth()+1)+"/"+p2(d.getDate())+" ")+p2(d.getHours())+":"+p2(d.getMinutes())+(sec?":"+p2(d.getSeconds()):""),X,550.68,{...Z,a:"c"}); }
+  const st=yStep(ch.hi-ch.lo), de=Math.max(0,-Math.floor(Math.log10(st)+1e-9)); for(let i=Math.ceil(ch.lo/st-1e-9);i*st<=ch.hi+st*1e-6;i++){ const y=yy(i*st); P.line(L0,y,R0,y); P.line(57.84,y,60.72,y,0.375,ch.color); P.text((i*st).toFixed(de),57.8,y+2.64,{...Z,a:"r",c:ch.color}); }
+  P.line(60.72,YT,60.72,YB,0.375,ch.color); P.rect(L0,T0,R0,B0,"#808080",false,0.24); P.line(L0,542.4,R0,542.4);
+  P.o.push("q "+r(L0)+" "+r(PH-B0)+" "+r(R0-L0)+" "+r(B0-T0)+" re W n "+P.col(ch.color,"RG")+" 0.96 w 1 J 1 j"); P.o.push(curve(i0,i1,xx,yy,!!m)); P.o.push("Q");
+  if(m) for(const i of iv?[m.a,m.b]:[m.a]){ const X=xx(t[i]); P.line(X,T0,X,B0,0.3,"#000099"); if(v[i]===null) continue;
+    const y=Math.min(B0-2,Math.max(T0+2,yy(v[i]))), s=F(v[i]), w=Math.max(34.08,width(ch.name,7.56,0.05)+6,width(s,7.56,0.05)+4), l=X+12.24+w+0.24>R0, bx=l?X-12.24-w:X+12.24, by=Math.min(B0-16.5,Math.max(T0+0.3,y-8.04));
+    P.line(X,y,l?X-12:X+12,y,0.6); const k=1.8*0.5523, g=(a,b)=>r(X+a)+" "+r(PH-y+b); P.o.push("0 0 0 RG 0.24 w "+g(1.8,0)+" m "+g(1.8,k)+" "+g(k,1.8)+" "+g(0,1.8)+" c "+g(-k,1.8)+" "+g(-1.8,k)+" "+g(-1.8,0)+" c "+g(-1.8,-k)+" "+g(-k,-1.8)+" "+g(0,-1.8)+" c "+g(k,-1.8)+" "+g(1.8,-k)+" "+g(1.8,0)+" c S");
+    P.rect(bx,by,bx+w,by+16.08,"#ffffff",true); P.rect(bx-0.12,by-0.12,bx+w+0.12,by+16.2,"#000000",false,0.24);
+    P.o.push(P.col(ch.color,"rg")+" "+r(bx+0.36)+" "+r(PH-by-0.36)+" m "+r(bx+4.56)+" "+r(PH-by-0.36)+" l "+r(bx+0.36)+" "+r(PH-by-4.56)+" l f");
+    P.text(ch.name,bx+3.36,by+8.04,Z); P.text(s,bx+w-0.5,by+15.24,{...Z,a:"r"}); }
+  P.text(name,44.16,(T0+B0)/2,{...Z,up:1,c:ch.color});
+  P.rect(51.24,551.4,90,559.08,"#000000"); P.text(dt(t0).slice(0,10),51.48,558,Z); P.text("절대시간 "+(sec?"[h:m:s]":"[M/D h:m]"),(L0+R0)/2,558.24,{...Z,a:"c"});
+  const lab=dv[1]+"/div", lw=width(lab,7.56,0.05)+0.4; P.rect(R0-0.12-lw,551.4,R0-0.12,559.08,"#000000"); P.text(lab,R0-lw+0.12,558,Z);
+  P.rect(lg,T0,805.2,541.8,"#808080",false,0.24); P.text("범례 표시",(lg+805.2)/2,T0+6.48,{...Z,a:"c"}); P.rect(lg+2.88,T0+8.28,lg+7.68,T0+13.08,ch.color,true); P.text(ch.name,lg+10.08,T0+13.44,Z);
+}
+// 가로 0.12pt 안에 여러 값이 있으면 처음·최소·최대·마지막만 남김 (모양은 같고 파일이 작아짐)
+function path(t,v,i0,i1,xx,yy){ const o=[]; let up=false, k=null, a=[]; const put=()=>{ if(!a.length) return; const s=[a[0]]; let lo=a[0],hi=a[0]; for(const p of a){ if(p[1]<lo[1]) lo=p; if(p[1]>hi[1]) hi=p; } for(const p of [lo,hi].sort((x,y)=>x[2]-y[2]).concat([a[a.length-1]])) if(p!==s[s.length-1]) s.push(p);
+    for(const p of s){ o.push(r(p[0])+" "+r(PH-p[1])+(up?" l":" m")); up=true; } a=[]; };
+  for(let i=i0;i<=i1;i++){ if(v[i]===null){ put(); up=false; k=null; continue; } const x=xx(t[i]), q=Math.floor(x/0.12); if(q!==k){ put(); k=q; } a.push([x,yy(v[i]),i]); }
+  put(); return o.join("\n")+" S"; }
+
+/* ---------- 파일로 묶기 ---------- */
+// jobs: J 여러 개(채널마다). 돌려주는 값: {blob,pages}
+async function make(jobs,title){
+  await loadFont(); const obj=[], add=x=>obj.push(x), used=new Map(), utf=s=>"<FEFF"+[...Array(s.length).keys()].map(i=>s.charCodeAt(i).toString(16).padStart(4,"0")).join("")+">";
+  const stream=async(dict,u)=>{ const z=await deflate(u); const d=z||u; return cat([enc.encode("<<"+dict+(z?"/Filter/FlateDecode":"")+"/Length "+d.length+">>\nstream\n"),d,enc.encode("\nendstream")]); };
+  const CAT=add(null), PAGES=add(null), FONT=add(null), RES=add(null), kids=[], marks=[], forms=[];
+  for(const J of jobs){ let full=null; // 전체 그래프 선은 한 번만 넣고 쪽마다 다시 씀
+    const curve=(a,b,xx,yy,plain)=>{ if(!plain||a!==J.from||b!==J.to) return path(J.t,J.v,a,b,xx,yy); if(full===null){ full=forms.length; forms.push(path(J.t,J.v,a,b,xx,yy)); } return "/X"+full+" Do"; };
+    for(const m of J.marks){ const P=new Page(used); draw(P,J,m,curve); const c=add(await stream("",enc.encode(P.o.join("\n")))); kids.push(add("<</Type/Page/Parent "+PAGES+" 0 R/MediaBox[0 0 "+PW+" "+PH+"]/Resources "+RES+" 0 R/Contents "+c+" 0 R>>")); marks.push((jobs.length>1?J.item+" ":"")+(m?m.label:"전체 그래프")); } }
+  const xo=[]; for(let i=0;i<forms.length;i++) xo.push("/X"+i+" "+add(await stream("/Type/XObject/Subtype/Form/BBox[0 0 "+PW+" "+PH+"]",enc.encode(forms[i])))+" 0 R");
+  const g=[...used.keys()].sort((a,b)=>a-b), f=subset(g), ff=add(await stream("/Length1 "+f.length,f));
+  const fd=add("<</Type/FontDescriptor/FontName/JDREC+NanumGothicCoding/Flags 5/FontBBox[-100 -250 1050 900]/ItalicAngle 0/Ascent 800/Descent -200/CapHeight 700/StemV 80/FontFile2 "+ff+" 0 R>>");
+  const W=g.map(x=>x+"["+font.v.getUint16(font.T.hmtx[0]+4*Math.min(x,font.nh-1))+"]").join(" "), cid=add("<</Type/Font/Subtype/CIDFontType2/BaseFont/JDREC+NanumGothicCoding/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor "+fd+" 0 R/DW 500/W["+W+"]/CIDToGIDMap/Identity>>");
+  let cm="/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /U def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n"; for(let i=0;i<g.length;i+=100){ const s=g.slice(i,i+100); cm+=s.length+" beginbfchar\n"+s.map(x=>"<"+x.toString(16).padStart(4,"0")+"> <"+(used.get(x)||" ").charCodeAt(0).toString(16).padStart(4,"0")+">").join("\n")+"\nendbfchar\n"; } cm+="endcmap end end";
+  const tu=add(await stream("",enc.encode(cm)));
+  obj[FONT-1]="<</Type/Font/Subtype/Type0/BaseFont/JDREC+NanumGothicCoding/Encoding/Identity-H/DescendantFonts["+cid+" 0 R]/ToUnicode "+tu+" 0 R>>";
+  obj[RES-1]="<</Font<</F1 "+FONT+" 0 R>>/XObject<<"+xo.join("")+">>>>"; obj[PAGES-1]="<</Type/Pages/Count "+kids.length+"/Kids["+kids.map(k=>k+" 0 R").join(" ")+"]>>";
+  const ol=add(null), first=ol+1; kids.forEach((k,i)=>add("<</Title "+utf(marks[i])+"/Parent "+ol+" 0 R/Dest["+k+" 0 R/Fit]"+(i?"/Prev "+(first+i-1)+" 0 R":"")+(i<kids.length-1?"/Next "+(first+i+1)+" 0 R":"")+">>")); obj[ol-1]="<</Type/Outlines/First "+first+" 0 R/Last "+(first+kids.length-1)+" 0 R/Count "+kids.length+">>";
+  obj[CAT-1]="<</Type/Catalog/Pages "+PAGES+" 0 R/Outlines "+ol+" 0 R>>"; const info=add("<</Title "+utf(title)+"/Creator "+utf("정도검사 현장기록 앱")+"/Producer "+utf("정도검사 현장기록 앱 (신호기록계 원본 파일에서 만듦)")+">>");
+  const out=[enc.encode("%PDF-1.5\n%\u00e2\u00e3\n")], at=[]; let n=out[0].length; const push=u=>{ out.push(u); n+=u.length; };
+  obj.forEach((x,i)=>{ at.push(n); push(enc.encode((i+1)+" 0 obj\n")); push(typeof x==="string"?enc.encode(x):x); push(enc.encode("\nendobj\n")); });
+  const xr=n; push(enc.encode("xref\n0 "+(obj.length+1)+"\n0000000000 65535 f \n"+at.map(a=>String(a).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size "+(obj.length+1)+"/Root "+CAT+" 0 R/Info "+info+" 0 R>>\nstartxref\n"+xr+"\n%%EOF"));
+  return {blob:new Blob(out,{type:"application/pdf"}),pages:kids.length}; }
+window.JDRecorderPdf={make,loadFont};
+})();
