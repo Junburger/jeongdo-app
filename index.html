@@ -280,6 +280,12 @@ table.it small{color:var(--sub);font-weight:400}
 #csvPane .lhint b{color:var(--acc)}
 #csvPane svg.big{height:auto;cursor:crosshair;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:#fff}
 #csvPane svg[data-drag]{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#csvPane .pgbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;margin:6px 0}
+#csvPane .pgw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+#csvPane svg.page{display:block;width:100%;min-width:720px;height:auto;cursor:crosshair;font-family:JDREC,monospace;user-select:none;-webkit-user-select:none}
+#csvPane .dchk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;padding:7px 10px;border-radius:8px;margin-top:8px;background:#ebfbee;color:#1b5e20}
+#csvPane .dchk.bad{background:#fff4e0;color:#7a4b00}
+#csvPane .dchk .x{font-weight:700}
 #csvPane .zm{display:inline-flex;gap:2px}
 #csvPane .lc .lto{display:flex;align-items:center;gap:4px;flex-basis:100%}
 #csvPane .lgrid.lw .lc{flex-wrap:wrap}
@@ -360,7 +366,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.21.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.22.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -405,7 +411,8 @@ table.it small{color:var(--sub);font-weight:400}
   <div class="note" id="sigNote" hidden>
     <b>원본에 마킹해서 PDF로 출력</b><br>
     · 요꼬가와 <b>.GEV</b>(GP10 등), <b>.DAE</b>(DX·FX) 원본을 한 검사 것끼리 모두 함께 넣으면 시각 순으로 이어 붙입니다.<br>
-    · 그래프를 <b>누르면 그 시점</b>, <b>옆으로 끌면 그 구간</b>이 마킹됩니다(응답시간 등). 시각을 직접 적어도 됩니다. 마킹 하나가 PDF 한 쪽이 됩니다.<br>
+    · <b>자료 이상 없음</b>을 확인한 뒤, 화면에 뜬 PDF 쪽의 그래프를 <b>누르면 그 시점</b>, <b>옆으로 끌면 그 구간</b>이 마킹됩니다(응답시간 등). 화면에 보이는 쪽이 그대로 출력됩니다. 고른 마킹의 분홍색 표시는 화면에만 나옵니다.<br>
+    · <b>전체</b>에서 모든 마킹을 번호와 표로 한 번에 확인하고, ◀ ▶로 마킹별 쪽을 넘겨 봅니다. 촘촘한 곳은 <b>확대 그래프</b>에서 마킹하세요.<br>
     · pH와 SS는 기준용액 농도가 바뀌는 순서를 보고 마킹을 미리 제안합니다. 실제 시험 시각과 맞는지 꼭 확인하세요. 온도보상과 현장적용, 그리고 용존산소·잔류염소·탁도는 직접 마킹합니다.<br>
     · 머리글의 "-"는 파일에서 확인하지 못한 값입니다.<br>
     <b>PDF 출력물 읽기</b><br>
@@ -2761,7 +2768,7 @@ let paneNow="csv"; const paneFiles={csv:[],sig:[]};
 const PANE={csv:{t:$("#cvT").textContent,p:$("#cvP").textContent,a:$("#cvInp").accept},
   sig:{t:"신호기록계 파일을 여기에 끌어다 놓거나 눌러서 선택하세요",p:"기록계 원본(.GEV, .DAE)에 마킹해서 PDF로 출력합니다 · 한 검사의 파일을 모두 한 번에 고르세요",a:""}}; // 휴대폰은 .GEV 같은 확장자로 거르면 고를 수 없어 비워 둠
 function setPane(m){ if(m===paneNow) return; paneFiles[paneNow]=FILES; paneNow=m; FILES=paneFiles[m];
-  $("#cvT").textContent=PANE[m].t; $("#cvP").textContent=PANE[m].p; $("#cvInp").accept=PANE[m].a; $("#sigNote").hidden=m!=="sig"; $("#csvNote").hidden=m==="sig"; if(m==="sig") JDRecorderPdf.loadFont().catch(()=>{}); /* 인터넷이 안 되는 곳에서도 만들 수 있게 글꼴을 미리 받아 둠 */ render(); }
+  $("#cvT").textContent=PANE[m].t; $("#cvP").textContent=PANE[m].p; $("#cvInp").accept=PANE[m].a; $("#sigNote").hidden=m!=="sig"; $("#csvNote").hidden=m==="sig"; if(m==="sig") JDRecorderPdf.loadFont().then(()=>{ if(mode==="sig"&&FILES.some(F=>F.sig==="raw")) render(); }).catch(()=>{}); /* 인터넷이 안 되는 곳에서도 만들 수 있게 글꼴을 미리 받아 둠 */ render(); }
 
 /* ---------- 신호기록계 파일 (recorder-read.js) ---------- */
 // F.sig: "raw" 기록계 원본 / "pdf" 출력물. 나머지는 CSV로 받은 신호기록계 자료와 같은 모양이라 그래프·검사항목·계산·엑셀을 그대로 씀
@@ -2785,7 +2792,7 @@ function sigAdd(list){
   touched.forEach(F=>{ F.sig==="raw"?sigRaw(F):sigPdf(F); });
 }
 function sigRaw(F){ const M=JDRecorder.merge(F.src), s=F.src.slice().sort((a,b)=>a.t[0]-b.t[0]);
-  F.head=M.head; F.model=M.model; F.sec=M.ms/1000; F.name=s.length>1?base(s[0].name)+" ~ "+base(s[s.length-1].name):s[0].name; F.warn=M.warn.concat(M.gaps.map(g=>"기록이 빈 구간: "+fmtDT(JDRecorder.wall(g[0]))+" ~ "+fmtDT(JDRecorder.wall(g[1]))));
+  F.head=M.head; F.model=M.model; F.sec=M.ms/1000; F.name=s.length>1?base(s[0].name)+" ~ "+base(s[s.length-1].name):s[0].name; F.gaps=M.gaps; F.warn=M.warn.concat(M.gaps.map(g=>"기록이 빈 구간: "+fmtDT(JDRecorder.wall(g[0]))+" ~ "+fmtDT(JDRecorder.wall(g[1]))));
   const live=M.ch.map((c,j)=>({c,j})).filter(x=>x.c.bad<M.t.length); F.off=M.ch.length-live.length;
   F.chs=live.map(({c})=>({id:c.name,name:c.name+(c.tag?" · "+c.tag:""),unit:c.unit,guess:chItem(c),c}));
   F.rows=M.t.map((t,i)=>({d:JDRecorder.wall(t),c:live.map(({c,j})=>M.val[j][i]===null?"":(M.val[j][i]/Math.pow(10,c.dec)).toFixed(c.dec))}));
@@ -2828,13 +2835,17 @@ function orderLabels(item,P){
 const ends=(F,k)=>{ F.to=F.to||{}; return F.to[k]||(F.to[k]={}); }; // 구간으로 마킹한 표시의 끝 시각
 function respSync(F,k){ const L=labs(F,k), e=ends(F,k)["응답시간"], item=specKey(k); if(!item||L["응답시간"]==null||!(e>L["응답시간"])) return; if(F.respMan) delete F.respMan[k]; F.resp[k]=String(+((e-L["응답시간"])/1000/respUnit(item)).toFixed(2)); }
 /* 신호기록계 PDF (recorder-pdf.js) */
+// PDF 쪽 구성: both 전체 마킹 한 쪽 + 마킹별 / all 전체 마킹만 / each 마킹별만 / blank 마킹 없는 전체 + 마킹별
+const COMPS=[["both","전체 마킹 한 쪽 + 마킹별 쪽"],["all","전체 마킹 한 쪽만"],["each","마킹별 쪽만"],["blank","마킹 없는 전체 그래프 + 마킹별 쪽"]];
+let sigComp="both"; try{ const v=localStorage.getItem("recComp"); if(COMPS.some(c=>c[0]===v)) sigComp=v; }catch(e){}
+const compPages=n=>sigComp==="blank"?n+1:!n?0:sigComp==="all"?1:sigComp==="each"?n:n+1;
 let pdfCal=""; try{ pdfCal=localStorage.getItem("recCal")||""; }catch(e){}
 function sigMarks(F,k){ const L=labs(F,k), E=ends(F,k), at=F.at&&F.at.r===F.rows?F.at.m:(F.at={r:F.rows,m:new Map(F.rows.map((r,i)=>[+r.d,i]))}).m, g=rng(F,k), ord=labelOrder(protoFor(k,F),F,k), out=[], skip=[];
   for(const l of ord){ if(!(l in L)) continue; const a=at.get(L[l]), b=E[l]>L[l]?at.get(E[l]):a; if(a===undefined||b===undefined||L[l]<+g.from||F.rows[b].d>g.to){ skip.push(l); continue; } out.push({label:l,a,b}); }
   return {marks:out,skip,left:specKey(k)?ord.filter(l=>!(l in L)):[]}; }
 function pdfJob(F,k){ const j=F.chs.findIndex(c=>c.k===k), ch=F.chs[j], c=ch.c, g=rng(F,k), p=Math.pow(10,c.dec), n=F.rows.length; let from=F.rows.findIndex(r=>r.d>=g.from), to=n-1; while(to>0&&F.rows[to].d>g.to) to--; if(from<0) from=0; if(to<=from){ from=0; to=n-1; }
   let lo=c.lo/p, hi=c.hi/p; if(!(hi>lo)){ const it=F.items[j]; lo=Math.min(0,it.min); hi=it.max>lo?it.max:lo+1; } // 눈금 설정이 없는 채널
-  const M=sigMarks(F,k).marks; if(F.whole) M.unshift(null);
+  const A=sigMarks(F,k).marks, M=sigComp==="blank"?[null,...A]:!A.length?[]:sigComp==="all"?[{all:A}]:sigComp==="each"?A:[{all:A},...A];
   return {item:ch.item||ch.id,files:F.head.files,model:F.model,serial:F.serial,ms:F.sec*1000,head:F.head,group:c.group,cal:pdfCal,t:F.rows.map(r=>+r.d),v:F.rows.map(r=>r.c[j]===""?null:+r.c[j]),ch:{name:ch.id,unit:c.unit,dec:c.dec,lo,hi,color:c.color||"#ff0000"},from,to,marks:M}; }
 async function pdfOut(F,ks,print){ try{ const jobs=ks.map(k=>pdfJob(F,k)).filter(j=>j.marks.length); if(!jobs.length){ toast("마킹한 곳이 없습니다. 그래프를 눌러 마킹하세요."); return; }
     toast("PDF 만드는 중…"); const d=F.t0, name="신호기록계_"+jobs.map(j=>FILE_KEY(j.item)).join("_")+"_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+".pdf", R=await JDRecorderPdf.make(jobs,name.replace(/\.pdf$/,""));
@@ -2844,10 +2855,10 @@ async function pdfOut(F,ks,print){ try{ const jobs=ks.map(k=>pdfJob(F,k)).filter
 async function printPdf(blob,name){ if(matchMedia("(pointer:coarse)").matches){ const f=new File([blob],name,{type:"application/pdf"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:name}); return; }catch(e){ if(e.name==="AbortError") return; } } save(name,blob); return; }
   const o=document.getElementById("pdfPr"); if(o){ URL.revokeObjectURL(o.src); o.remove(); } const f=document.createElement("iframe"); f.id="pdfPr"; f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0"; f.src=URL.createObjectURL(blob);
   await new Promise(ok=>{ f.onload=ok; document.body.appendChild(f); setTimeout(ok,8000); }); try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(f.src,"_blank"); } }
-function pdfBox(F){ const ks=F.chs.filter(c=>F.sel.has(c.k)).map(c=>c.k), R=ks.map(k=>({k,...sigMarks(F,k)})), w=F.whole?1:0, tot=R.reduce((a,r)=>a+(r.marks.length?r.marks.length+w:w),0), btn=(k,n)=>'<button class="ghost small" data-pdfp="'+esc(k)+'"'+(n?'':' disabled')+'>인쇄</button><button class="small" data-pdf="'+esc(k)+'"'+(n?'':' disabled')+'>PDF 저장</button>';
-  return '<div class="lbl" style="margin-top:12px">PDF로 출력 · 마킹 하나가 한 쪽</div>'+R.map(r=>'<div class="out pout"><span class="n">'+esc(r.k)+'</span><span class="grow">마킹 '+r.marks.length+'개 → '+(r.marks.length+w)+'쪽'+(r.left.length&&r.marks.length?'<br>남은 항목: '+esc(r.left.length>6?r.left.slice(0,6).join(", ")+" 외 "+(r.left.length-6)+"개":r.left.join(", ")):'')+(r.skip.length?'<br>인쇄 구간 밖이라 빠짐: '+esc(r.skip.join(", ")):'')+'</span>'+btn(r.k,r.marks.length+w)+'</div>').join("")
+function pdfBox(F){ const ks=F.chs.filter(c=>F.sel.has(c.k)).map(c=>c.k), R=ks.map(k=>({k,...sigMarks(F,k)})), tot=R.reduce((a,r)=>a+compPages(r.marks.length),0), btn=(k,n)=>'<button class="ghost small" data-pdfp="'+esc(k)+'"'+(n?'':' disabled')+'>인쇄</button><button class="small" data-pdf="'+esc(k)+'"'+(n?'':' disabled')+'>PDF 저장</button>';
+  return '<div class="lbl" style="margin-top:12px">PDF로 출력</div><div class="meta" style="margin-bottom:6px"><label>쪽 구성 <select data-comp>'+COMPS.map(([v,t])=>'<option value="'+v+'"'+(v===sigComp?' selected':'')+'>'+t+'</option>').join("")+'</select></label></div>'+R.map(r=>'<div class="out pout"><span class="n">'+esc(r.k)+'</span><span class="grow">마킹 '+r.marks.length+'개 → '+compPages(r.marks.length)+'쪽'+(r.left.length&&r.marks.length?'<br>남은 항목: '+esc(r.left.length>6?r.left.slice(0,6).join(", ")+" 외 "+(r.left.length-6)+"개":r.left.join(", ")):'')+(r.skip.length?'<br>인쇄 구간 밖이라 빠짐: '+esc(r.skip.join(", ")):'')+'</span>'+btn(r.k,compPages(r.marks.length))+'</div>').join("")
     +(R.length>1?'<div class="out pout"><span class="n">모두 한 파일로</span><span class="grow">'+tot+'쪽</span>'+btn("",tot)+'</div>':'')
-    +'<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:6px"><label><input type="checkbox" data-whole'+(F.whole?' checked':'')+'> 마킹 없는 전체 그래프를 첫 쪽에 넣기</label><label>교정 채널 입력 <select data-cal>'+[["","표시 안 함 (-)"],["무","무"],["유","유"]].map(([v,t])=>'<option value="'+v+'"'+(v===pdfCal?' selected':'')+'>'+t+'</option>').join("")+'</select></label><span>교정 채널 입력은 파일에서 알 수 없어 직접 고릅니다. 고른 값은 이 기기에 남습니다.</span></div>'; }
+    +'<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:6px"><label>교정 채널 입력 <select data-cal>'+[["","표시 안 함 (-)"],["무","무"],["유","유"]].map(([v,t])=>'<option value="'+v+'"'+(v===pdfCal?' selected':'')+'>'+t+'</option>').join("")+'</select></label><span>교정 채널 입력은 파일에서 알 수 없어 직접 고릅니다. 고른 값은 이 기기에 남습니다.</span></div>'; }
 const respUnit=item=>item==="TOC"?60:1;
 function sigRange(F,k,L){ const sv=new Map(series(F,k).map(s=>[s.t,s.v])), a=["스팬드리프트1","스팬드리프트2"].map(l=>sv.get(L[l])).filter(x=>x>0), ri=(F.rin&&F.rin[k])||{}, rE=a.length?niceRange(a.reduce((x,y)=>x+y,0)/a.length/0.9):null, range=+ri.range>0?+ri.range:rE, cr=+ri.cr>0?+ri.cr:range?range*(protoFor(k,F).kind==="drink"?0.5:0.45):null; return {range,cr}; }
 function sigLabel(F,k){ const item=specKey(k), c=F.chs.find(c=>c.k===k); if(!item||!c) return 0; const L=labs(F,k), M=manual(F,k); let sg={}, rs=null;
@@ -2940,6 +2951,20 @@ function linBox(F,k,P,L,sv){
     else if(!ok) h+='<div class="lnote">제로 전에 찍은 미들값 중 ±5 % 안에 드는 3회가 없습니다. 측정범위·주입농도를 확인하거나 아래에서 직선성1~3을 직접 고르세요.</div>';
   } else if(!cr) h+='<span class="lnote" style="flex-basis:auto">측정범위를 넣으면 직선성 ±5 %를 확인해 맞는 미들값 3회를 고릅니다.</span>';
   return h+'</div>'; }
+// 자료 확인: 마킹하기 전에 원본에 이상이 없는지 한 줄로
+function sigData(F,k){ if(F.sig!=="raw") return ""; const j=F.chs.findIndex(c=>c.k===k); if(j<0) return ""; const c=F.chs[j].c, p=Math.pow(10,c.dec), n=F.rows.length; let bad=0, out=0; for(const r of F.rows){ const x=r.c[j]; if(x==="") bad++; else if(c.hi>c.lo&&(+x<c.lo/p||+x>c.hi/p)) out++; }
+  const Q=[[F.head.ok,"파일 검사값 정상","파일 검사값 불일치"],[!F.gaps.length,"빈 시간 없음","빈 시간 "+F.gaps.length+"곳"],[!bad,"읽지 못한 값 없음","기록계 오류값 "+bad.toLocaleString()+"개"],[!out,"눈금 범위 안","눈금 범위를 벗어난 값 "+out.toLocaleString()+"개"]], ok=Q.every(q=>q[0]);
+  return '<div class="dchk'+(ok?'':' bad')+'"><b>'+(ok?'자료 이상 없음':'자료 확인 필요')+'</b> '+Q.map(q=>'<span'+(q[0]?'':' class="x"')+'>'+(q[0]?'✓ '+q[1]:'! '+q[2])+'</span>').join("")+'<span>값 '+n.toLocaleString()+'개</span></div>'; }
+// 출력될 PDF 쪽을 그대로 띄워 그 위에서 마킹. F.pg[k]: 보고 있는 마킹 이름, 없으면 전체
+const curMark=(F,k)=>{ const L=labs(F,k), a=F.act&&F.act[k], l=F.last&&F.last[k]; return a in L?a:l in L?l:null; };
+const hms=t=>isoLocal(t).replace('T',' ');
+function pageView(F,k){ F.pg=F.pg||{}; const J=pdfJob(F,k), A=sigMarks(F,k).marks, cur=curMark(F,k), item=specKey(k), bad=item?wrongClass(item,A.filter(m=>m.b===m.a&&J.v[m.a]!==null).map(m=>[m.label,J.v[m.a]])):[];
+  A.forEach(m=>{ m.on=m.label===cur; m.bad=bad.includes(m.label); }); let i=A.findIndex(m=>m.label===F.pg[k]); if(i<0) F.pg[k]=null;
+  const R=JDRecorderPdf.page(J,i<0?{all:A}:A[i]); if(!R) return null; F.geo=F.geo||{}; F.geo[k]={...R.geo,one:i>=0,iv:i>=0&&A[i].b>A[i].a,labels:A.map(m=>m.label)};
+  const c=A.find(m=>m.on), nb=(a,t)=>'<button class="ghost small" data-nudge="'+a+'">'+t+'</button>', st=F.sec<60?F.sec+"초":F.sec/60+"분";
+  return '<div class="pgbar"><button class="small'+(i<0?'':' ghost')+'" data-pg="all">전체</button><button class="ghost small" data-pg="prev"'+(A.length?'':' disabled')+' title="앞 마킹">◀</button><span>'+(i<0?'마킹 '+A.length+'개를 한 번에 보는 쪽':(i+1)+' / '+A.length+' · '+esc(A[i].label))+'</span><button class="ghost small" data-pg="next"'+(A.length?'':' disabled')+' title="다음 마킹">▶</button></div>'
+    +'<div class="pgw"><svg class="page" data-page viewBox="0 0 '+JDRecorderPdf.W+' '+JDRecorderPdf.H+'">'+R.svg+'</svg></div>'
+    +(c?'<div class="pgbar"><span><b>'+esc(c.label)+'</b> '+hms(J.t[c.a])+(c.b>c.a?' ~ '+hms(J.t[c.b]):' · '+(J.v[c.a]===null?'-':J.v[c.a].toFixed(J.ch.dec)))+'</span>'+(F.sec<60?nb(-60,"−1분"):"")+nb(-F.sec,"−"+st)+nb(F.sec,"+"+st)+(F.sec<60?nb(60,"+1분"):"")+(i<0?'<button class="ghost small" data-pg="cur">이 쪽 보기</button>':'')+'</div>':''); }
 const bigW=F=>F.sig==="raw"&&innerWidth<700?460:1000; // 휴대폰에서는 원본 그래프를 덜 줄여 손가락으로 누르기 쉽게
 function labPanel(F,k){
   const P=protoFor(k,F), S=series(F,k), L=labs(F,k), ord=labelOrder(P,F,k); F.act=F.act||{};
@@ -2971,16 +2996,16 @@ function labPanel(F,k){
   const opt=(l)=>{ const cur=L[l]; if(F.sig==="raw") return '<input class="tmi" type="datetime-local" step="1" data-ltime="'+esc(l)+'" value="'+(cur!=null?isoLocal(cur):"")+'"><span class="tmv">'+(cur!=null?(sv.has(cur)?fmtN(sv.get(cur)):"구간 밖"):"")+'</span>'+(cur!=null&&(l==="응답시간"||ends(F,k)[l]>cur)?'<span class="lto">~ <input class="tmi" type="datetime-local" step="1" data-lto="'+esc(l)+'" value="'+(ends(F,k)[l]>cur?isoLocal(ends(F,k)[l]):"")+'"><span class="tmv">'+(ends(F,k)[l]>cur&&sv.has(ends(F,k)[l])?fmtN(sv.get(ends(F,k)[l])):"")+'</span></span>':""); if(!P.auto&&!F.sig) return cur!=null?'<span class="tm'+(sv.has(cur)?'':' bad')+'">'+fmtMD(cur)+(sv.has(cur)?' · '+fmtN(sv.get(cur)):' · 구간 밖')+'</span>':'<span class="tm">—</span>';
     const list=pts.slice(); if(cur!=null&&!pts.some(p=>p.t===cur)&&sv.has(cur)) list.push({t:cur,v:sv.get(cur)}); list.sort((a,b)=>a.t-b.t);
     return '<select data-lsel="'+esc(l)+'"><option value="">—</option>'+list.map(p=>'<option value="'+p.t+'"'+(p.t===cur?' selected':'')+'>'+fmtMD(p.t)+' · '+fmtN(p.v)+'</option>').join("")+(cur!=null&&!sv.has(cur)?'<option value="'+cur+'" selected>'+fmtMD(cur)+' · 구간 밖</option>':'')+'</select>'; };
-  const n=Object.keys(L).length;
-  return '<div class="labbar">'+(P.auto||F.sig?'<button class="small" data-auto>자동 표시 다시 하기</button>':'')+'<button class="ghost small" data-lclear>모두 지우기</button><button class="ghost small" data-zoom>'+(z&&!wn?'전체 보기':'표시 구간 확대')+'</button>'+(F.sig==="raw"?'<span class="zm"><button class="ghost small" data-zm="l" title="왼쪽으로">◀</button><button class="ghost small" data-zm="i" title="크게">＋</button><button class="ghost small" data-zm="o" title="작게">－</button><button class="ghost small" data-zm="r" title="오른쪽으로">▶</button></span>':'')+'<input placeholder="다른 항목 이름" data-cname><button class="ghost small" data-cadd>항목 추가</button><span style="flex:1"></span>'+(F.sig==="raw"?'<button class="ghost small" data-pdfp="'+esc(k)+'">인쇄</button><button class="small" data-pdf="'+esc(k)+'">PDF 저장</button>':canSend(F,k)?'<button class="small" data-send="'+esc(k)+'">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>닫기</button></div>'
+  const n=Object.keys(L).length, pv=F.sig==="raw"&&!F.gv?pageView(F,k):null;
+  return sigData(F,k)+(F.sig==="raw"?'<div class="pgbar"><button class="small'+(F.gv?' ghost':'')+'" data-gv="0">PDF 화면</button><button class="small'+(F.gv?'':' ghost')+'" data-gv="1">확대 그래프</button></div>':'')+'<div class="labbar">'+(P.auto||F.sig?'<button class="small" data-auto>자동 표시 다시 하기</button>':'')+'<button class="ghost small" data-lclear>모두 지우기</button>'+(pv?'':'<button class="ghost small" data-zoom>'+(z&&!wn?'전체 보기':'표시 구간 확대')+'</button>')+(F.sig==="raw"&&!pv?'<span class="zm"><button class="ghost small" data-zm="l" title="왼쪽으로">◀</button><button class="ghost small" data-zm="i" title="크게">＋</button><button class="ghost small" data-zm="o" title="작게">－</button><button class="ghost small" data-zm="r" title="오른쪽으로">▶</button></span>':'')+'<input placeholder="다른 항목 이름" data-cname><button class="ghost small" data-cadd>항목 추가</button><span style="flex:1"></span>'+(F.sig==="raw"?'<button class="ghost small" data-pdfp="'+esc(k)+'">인쇄</button><button class="small" data-pdf="'+esc(k)+'">PDF 저장</button>':canSend(F,k)?'<button class="small" data-send="'+esc(k)+'">Raw data 계산으로 →</button>':'')+'<button class="ghost small" data-lab>닫기</button></div>'
     +linBox(F,k,P,L,sv)+sigBox(F,k)
-    +'<div class="lhint">지금 고른 항목: <b>'+esc(act)+'</b> — '+(F.sig==="raw"?'그래프를 누르면 그 시점이, 옆으로 끌면 그 구간이 마킹되고 다음 항목으로 넘어갑니다.':'그래프에서 원하는 시점을 클릭하면 표시되고 다음 항목으로 넘어갑니다.')+''+(P.auto&&!F.sig?' 회색 점은 측정값이 갱신된 시점입니다.':'')+' 표시 '+n+'개</div>'
-    +g+'<div class="lgrid'+(F.sig==="raw"?' lw':'')+'">'+ord.map(l=>'<div class="lc'+(l===act?' on':'')+(l in L?' set':'')+'"><button data-pick="'+esc(l)+'">'+esc(l)+'</button>'+opt(l)+(l in L?'<button data-lx="'+esc(l)+'" title="지우기">✕</button>':'')+'</div>').join("")+'</div>';
+    +'<div class="lhint">지금 고른 항목: <b>'+esc(act)+'</b> — '+(pv?(F.pg[k]?'그래프를 누르면 이 쪽의 마킹이 옮겨집니다.':'아래 PDF 쪽의 그래프를 누르면 마킹되고 다음 항목으로 넘어갑니다. 번호를 누르면 그 마킹을 골라 옮길 수 있습니다. 구간은 '+(matchMedia("(pointer:coarse)").matches?'확대 그래프에서 옆으로 끌어 마킹합니다.':'옆으로 끌어 마킹합니다.')):F.sig==="raw"?'그래프를 누르면 그 시점이, 옆으로 끌면 그 구간이 마킹되고 다음 항목으로 넘어갑니다.':'그래프에서 원하는 시점을 클릭하면 표시되고 다음 항목으로 넘어갑니다.')+''+(P.auto&&!F.sig?' 회색 점은 측정값이 갱신된 시점입니다.':'')+' 표시 '+n+'개</div>'
+    +(pv||g)+'<div class="lgrid'+(F.sig==="raw"?' lw':'')+'">'+ord.map(l=>'<div class="lc'+(l===act?' on':'')+(l in L?' set':'')+'"><button data-pick="'+esc(l)+'">'+esc(l)+'</button>'+opt(l)+(l in L?'<button data-lx="'+esc(l)+'" title="지우기">✕</button>':'')+'</div>').join("")+'</div>';
 }
 const fmtN=n=>Number.isFinite(n)?(+n.toPrecision(6)).toString():"-";
 const xlTag=F=>F.xl?'<span class="tag h">엑셀</span>'+(F.xl.note?esc(F.xl.note)+' · ':''):'';
 let rendering=false;
-function render(){ if(rendering) return; rendering=true; try{ render0(); } finally{ rendering=false; } }
+function render(){ if(rendering) return; rendering=true; try{ const w=$("#cvList .pgw"), x=w?w.scrollLeft:0; render0(); const v=$("#cvList .pgw"); if(v&&x) v.scrollLeft=x; } finally{ rendering=false; } }
 function render0(){
   const L=$("#cvList");
   if(!FILES.length){ L.innerHTML='<div class="empty">아직 넣은 파일이 없습니다.</div>'; $("#cvSum").textContent=""; $("#cvAll").disabled=$("#cvClear").disabled=true; $("#cvDir").disabled=true; return; }
@@ -3035,7 +3060,7 @@ $("#cvList").addEventListener("change",e=>{
     if(!e.target.value) delete L[l]; else if(isNaN(t)) return; else if(S.length) L[l]=S.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,S[0]).t; const E=ends(F,k); if(!(l in L)||E[l]<=L[l]) delete E[l]; manual(F,k).add(l); if(l==="응답시간") respSync(F,k); render(); return; }
   if(e.target.dataset.lto!==undefined){ const k=e.target.closest("[data-k]").dataset.k, l=e.target.dataset.lto, L=labs(F,k), E=ends(F,k), t=+new Date(e.target.value), S=series(F,k), p=isNaN(t)||!S.length?null:S.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,S[0]).t;
     if(p!==null&&p>L[l]) E[l]=p; else { delete E[l]; if(e.target.value) toast("끝 시각은 시작보다 늦어야 합니다."); } manual(F,k).add(l); if(l==="응답시간") respSync(F,k); render(); return; }
-  if(e.target.dataset.whole!==undefined){ F.whole=e.target.checked; render(); return; }
+  if(e.target.dataset.comp!==undefined){ sigComp=e.target.value; try{ localStorage.setItem("recComp",sigComp); }catch(x){} render(); return; }
   if(e.target.dataset.cal!==undefined){ pdfCal=e.target.value; try{ localStorage.setItem("recCal",pdfCal); }catch(x){} render(); return; }
   if(e.target.dataset.rin!==undefined){ const k=e.target.closest("[data-k]").dataset.k; F.rin=F.rin||{}; (F.rin[k]=F.rin[k]||{})[e.target.dataset.rin]=e.target.value.trim(); autoLabel(F,k); render(); return; }
   if(e.target.dataset.lsel!==undefined){ const k=e.target.closest("[data-k]").dataset.k, l=e.target.dataset.lsel, L=labs(F,k);
@@ -3043,11 +3068,13 @@ $("#cvList").addEventListener("change",e=>{
 });
 // 원본 그래프에서 옆으로 끌면 구간 마킹: 누른 자리의 시각을 기억했다가 뗄 때(click) 끝 시각과 함께 씀
 let dragT=null, dragS=null;
-$("#cvList").addEventListener("pointerdown",e=>{ dragT=null; const g=e.target.closest("svg[data-drag]"); if(!g||e.button) { dragS=null; return; } const F=FILES[+g.closest("[data-fi]").dataset.fi], k=g.closest("[data-k]").dataset.k, r=g.getBoundingClientRect(), w=F.view[k], W=bigW(F);
-  const T=x=>w.x0+Math.min(1,Math.max(0,((x-r.left)/r.width*W-46)/(W-46-12)))*(w.x1-w.x0); dragS={g,r,W,x:e.clientX,t:T(e.clientX),id:e.pointerId}; });
+const pageT=(q,x)=>q.t0+Math.min(1,Math.max(0,(x-q.L0)/(q.R1-q.L0)))*(q.t1-q.t0);
+$("#cvList").addEventListener("pointerdown",e=>{ dragT=null; const pgS=e.target.closest("svg[data-page]"); if(pgS&&!e.button){ dragS=null; const F=FILES[+pgS.closest("[data-fi]").dataset.fi], q=F.geo[pgS.closest("[data-k]").dataset.k], r=pgS.getBoundingClientRect(), W=JDRecorderPdf.W, x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.width*W; if(e.pointerType==="touch"||q.one||e.target.closest("[data-mk]")||y<q.T0||y>q.B0||x<q.L0-4||x>q.R1+4) return; dragS={g:pgS,r,W,x:e.clientX,t:pageT(q,x),id:e.pointerId,L:q.L0,R:q.R1,y:q.T0,h:q.B0-q.T0}; return; }
+  const g=e.target.closest("svg[data-drag]"); if(!g||e.button) { dragS=null; return; } const F=FILES[+g.closest("[data-fi]").dataset.fi], k=g.closest("[data-k]").dataset.k, r=g.getBoundingClientRect(), w=F.view[k], W=bigW(F);
+  const T=x=>w.x0+Math.min(1,Math.max(0,((x-r.left)/r.width*W-46)/(W-46-12)))*(w.x1-w.x0); dragS={g,r,W,x:e.clientX,t:T(e.clientX),id:e.pointerId,L:46,R:W-12,y:70,h:174}; });
 $("#cvList").addEventListener("pointermove",e=>{ const d=dragS; if(!d||e.pointerId!==d.id) return; if(Math.abs(e.clientX-d.x)<8&&!d.b) return;
-  if(!d.b){ d.b=document.createElementNS("http://www.w3.org/2000/svg","rect"); d.b.setAttribute("y",70); d.b.setAttribute("height",174); d.b.setAttribute("fill","#1f6feb"); d.b.setAttribute("opacity",".25"); d.g.appendChild(d.b); try{ d.g.setPointerCapture(d.id); }catch(x){} }
-  const v=x=>Math.min(d.W-12,Math.max(46,(x-d.r.left)/d.r.width*d.W)), a=v(d.x), b=v(e.clientX); d.b.setAttribute("x",Math.min(a,b)); d.b.setAttribute("width",Math.abs(b-a)); });
+  if(!d.b){ d.b=document.createElementNS("http://www.w3.org/2000/svg","rect"); d.b.setAttribute("y",d.y); d.b.setAttribute("height",d.h); d.b.setAttribute("fill","#1f6feb"); d.b.setAttribute("opacity",".25"); d.g.appendChild(d.b); try{ d.g.setPointerCapture(d.id); }catch(x){} }
+  const v=x=>Math.min(d.R,Math.max(d.L,(x-d.r.left)/d.r.width*d.W)), a=v(d.x), b=v(e.clientX); d.b.setAttribute("x",Math.min(a,b)); d.b.setAttribute("width",Math.abs(b-a)); });
 $("#cvList").addEventListener("pointerup",e=>{ const d=dragS; dragS=null; if(d&&d.b&&Math.abs(e.clientX-d.x)>=8) dragT=d.t; else if(d&&d.b) d.b.remove(); });
 $("#cvList").addEventListener("pointercancel",()=>{ if(dragS&&dragS.b) dragS.b.remove(); dragS=null; });
 $("#cvList").addEventListener("click",e=>{
@@ -3059,6 +3086,14 @@ $("#cvList").addEventListener("click",e=>{
   if(e.target.closest("[data-full]")&&ck){ F.rg[k]={from:F.t0,to:F.t1}; autoLabel(F,k); render(); return; }
   if(e.target.closest("[data-lab]")&&ck){ F.open=F.open===k?null:k; render(); return; }
   if(e.target.closest("[data-auto]")&&ck){ manual(F,k).clear(); const n=autoLabel(F,k); render(); toast(n?"자동으로 "+n+"개 표시했습니다. "+(F.sig?"온도보상·":"")+"현장적용은 직접 골라 주세요.":"자동으로 찾지 못했습니다. 그래프에서 직접 골라 주세요."); return; }
+  const gv=e.target.closest("[data-gv]"); if(gv){ F.gv=gv.dataset.gv==="1"; render(); return; }
+  const pn=e.target.closest("[data-pg]"); if(pn&&ck){ const N=F.geo[k].labels, i=N.indexOf(F.pg[k]), q=pn.dataset.pg, n=N.length; F.pg[k]=q==="all"?null:q==="cur"?curMark(F,k):q==="next"?(i+1<n?N[i+1]:null):i<0?N[n-1]:i?N[i-1]:null; if(F.pg[k]) F.act[k]=F.pg[k]; render(); return; }
+  const nd=e.target.closest("[data-nudge]"); if(nd&&ck){ const l=curMark(F,k), T=series(F,k), L=labs(F,k), E=ends(F,k), d=+nd.dataset.nudge*1000, near=t=>T.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,T[0]).t; if(!l) return; const len=E[l]>L[l]?E[l]-L[l]:0, a=near(L[l]+d); if(len){ const b=near(L[l]+d+len); if(!(b>a)) return; E[l]=b; } L[l]=a; manual(F,k).add(l); if(l==="응답시간") respSync(F,k); render(); return; }
+  const pgv=e.target.closest("svg[data-page]"); if(pgv&&ck){ const q=F.geo[k], mk=e.target.closest("[data-mk]"); if(mk){ const l=q.labels[+mk.dataset.mk]; F.act[k]=l; render(); return; }
+    const r=pgv.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*JDRecorderPdf.W, y=(e.clientY-r.top)/r.width*JDRecorderPdf.W, dr=dragT; dragT=null; if(!dr&&(y<q.T0||y>q.B0||x<q.L0-4||x>q.R1+4)) return;
+    if(q.iv){ toast("구간을 마킹한 쪽입니다. 전체에서 다시 끌거나 아래 단추로 옮기세요."); return; } const S=series(F,k), near=t=>S.reduce((a,p)=>Math.abs(p.t-t)<Math.abs(a.t-t)?p:a,S[0]).t, a=near(pageT(q,x)), b=dr?near(dr):a, l=F.act[k]=q.one?F.pg[k]:F.act[k], L=labs(F,k);
+    L[l]=Math.min(a,b); delete ends(F,k)[l]; if(a!==b) ends(F,k)[l]=Math.max(a,b); manual(F,k).add(l); if(l==="응답시간") respSync(F,k); F.last=F.last||{}; F.last[k]=l;
+    if(!q.one){ const ord=labelOrder(protoFor(k,F),F,k); F.act[k]=ord.slice(ord.indexOf(l)+1).find(x=>!(x in L))||ord.find(x=>!(x in L))||l; } render(); return; }
   if(e.target.closest("[data-zoom]")&&ck){ F.zoom=F.zoom||{}; if(F.win&&F.win[k]){ delete F.win[k]; F.zoom[k]=true; } else F.zoom[k]=F.zoom[k]===false; render(); return; }
   const zm=e.target.closest("[data-zm]"); if(zm&&ck){ const w=F.view[k], d=w.x1-w.x0, S=series(F,k), A=S[0].t, B=S[S.length-1].t, at=labs(F,k)[F.act[k]], q=zm.dataset.zm; let c=(w.x0+w.x1)/2, n=d; if(q==="i"){ n=Math.max(d/3,20*F.sec*1000); if(at>=w.x0&&at<=w.x1) c=at; } else if(q==="o") n=d*3; else c+=(q==="l"?-1:1)*d/2;
     n=Math.min(n,B-A); c=Math.min(B-n/2,Math.max(A+n/2,c)); F.win=F.win||{}; F.win[k]=[c-n/2,c+n/2]; render(); return; }
@@ -3082,7 +3117,7 @@ $("#cvList").addEventListener("click",e=>{
   const dl=e.target.closest("[data-dl]"); if(dl){ const o=allOutputs().find(o=>o.file===dl.dataset.dl); if(o) save(o.file,o.make()); }
 });
 function save(name,blob){ if(/claude|claudeusercontent/.test(location.host)){ toast("claude.ai 미리보기에서는 내려받기가 막혀 있습니다. GitHub 주소의 앱에서 내려받으세요."); return; } const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
-$("#cvAll").onclick=async()=>{ const raws=FILES.filter(F=>F.sig==="raw"); if(raws.length){ for(const F of raws) for(const c of F.chs) if(F.sel.has(c.k)&&(F.whole||sigMarks(F,c.k).marks.length)){ await pdfOut(F,[c.k]); await new Promise(r=>setTimeout(r,350)); } return; } const outs=allOutputs(); for(const o of outs){ save(o.file,o.make()); await new Promise(r=>setTimeout(r,350)); } toast("엑셀 "+outs.length+"개 내려받기를 시작했습니다. 여러 파일 다운로드 허용 창이 뜨면 '허용'을 누르세요."); };
+$("#cvAll").onclick=async()=>{ const raws=FILES.filter(F=>F.sig==="raw"); if(raws.length){ for(const F of raws) for(const c of F.chs) if(F.sel.has(c.k)&&compPages(sigMarks(F,c.k).marks.length)){ await pdfOut(F,[c.k]); await new Promise(r=>setTimeout(r,350)); } return; } const outs=allOutputs(); for(const o of outs){ save(o.file,o.make()); await new Promise(r=>setTimeout(r,350)); } toast("엑셀 "+outs.length+"개 내려받기를 시작했습니다. 여러 파일 다운로드 허용 창이 뜨면 '허용'을 누르세요."); };
 if(window.showDirectoryPicker){ $("#cvDir").hidden=false; }
 $("#cvDir").onclick=async()=>{
   let dir; try{ dir=await window.showDirectoryPicker({mode:"readwrite"}); }catch(e){ return; }
