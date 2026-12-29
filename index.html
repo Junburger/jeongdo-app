@@ -326,7 +326,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="tag">v0.15.0</span>
+    <span class="tag">v0.16.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -438,25 +438,29 @@ table.it small{color:var(--sub);font-weight:400}
       <button class="btn dark" style="width:100%" id="btnDbLoad">기기 DB 파일 불러오기 (jeongdo-db.json)</button>
       <input type="file" id="inDb" accept=".json,application/json" class="hidden">
       <div class="hint">기기 DB는 사업장 정보가 들어 있어 앱 코드와 따로 보관합니다. 한 번 불러오면 이 기기(휴대폰·컴퓨터)에 저장됩니다. 컴퓨터에서도 같은 방법으로 한 번 불러오세요.</div>
-      <div id="gdBox" style="margin-top:14px;border-top:1px solid var(--line,#e3e6ea);padding-top:12px">
-        <div style="font-weight:600;margin-bottom:6px">구글 드라이브에서 불러오기</div>
-        <button class="btn dark" style="width:100%" id="btnGd">구글 드라이브에서 최신 DB 불러오기</button>
-        <div class="hint" id="gdInfo"></div>
-        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">연결 설정</summary>
-          <label class="hint" style="display:block;margin-top:8px">OAuth 클라이언트 ID</label>
-          <input type="text" id="gdCid" placeholder="0000-xxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" style="width:100%">
-          <label class="hint" style="display:block;margin-top:8px">드라이브 파일 이름</label>
-          <input type="text" id="gdName" placeholder="jeongdo-db.json" autocomplete="off" spellcheck="false" style="width:100%">
-          <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
-          <div class="hint">구글 클라우드 콘솔의 '승인된 JavaScript 원본'에는 아래 주소를 그대로 넣어야 합니다 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
-          <div class="hint">회사 공용 계정으로 구글 클라우드 콘솔에서 발급한 클라이언트 ID를 넣습니다. 로그인 창에서 DB 파일을 볼 수 있는 계정을 고르세요. DB 불러오기는 읽기 권한만 요청하며 드라이브의 파일을 바꾸지 않습니다. 아래 동기화는 이 앱 전용 숨김 폴더 권한만, 기록 상세의 "드라이브에 검사 폴더 만들기"는 이 앱이 만든 파일·폴더 권한만 같은 클라이언트 ID로 따로 요청합니다.</div>
-        </details>
-      </div>
     </section>
-    <section class="card"><h2>휴대폰 ↔ 컴퓨터 동기화 (구글 드라이브)</h2>
-      <div class="note" style="margin:0 0 10px">현장에서 휴대폰으로 <b>드라이브와 동기화</b>를 누르고, 사무실 컴퓨터에서 다시 누르면 검사장소·검사 기록·사진·작성 중 기록·Raw data 입력값을 이어서 쓸 수 있습니다. 두 기기에서 같은 구글 계정으로 로그인하세요. 기록은 그 계정 드라이브의 <b>이 앱 전용 숨김 폴더</b>에만 저장되고, 드라이브의 다른 파일은 보지도 바꾸지도 않습니다. 두 기기에서 같은 기록을 따로 고쳤거나 다른 기기에서 지운 기록은 덮어쓰지 않고 어느 쪽을 남길지 물어봅니다.</div>
-      <button class="btn dark" style="width:100%" id="btnSync">드라이브와 동기화</button>
-      <div class="hint" id="syInfo"></div>
+    <section class="card" id="gdBox"><h2>구글 드라이브</h2>
+      <button class="btn dark" style="width:100%" id="btnConn">구글 드라이브 연결</button>
+      <div class="hint" id="gdConn"></div>
+      <button class="linkbtn hidden" id="btnAcct" style="margin-top:6px">다른 구글 계정으로 연결</button>
+      <div style="margin-top:14px;border-top:1px solid var(--line,#e3e6ea);padding-top:12px">
+        <button class="btn ghost" style="width:100%" id="btnSync">드라이브와 동기화</button>
+        <div class="hint" id="syInfo"></div>
+        <div class="hint">현장 휴대폰에서 누르고 사무실 컴퓨터에서 다시 누르면 검사장소·검사 기록·사진·작성 중 기록·Raw data 입력값을 이어서 쓸 수 있습니다. 두 기기에서 <b>같은 구글 계정</b>을 고르세요. 두 기기에서 같은 기록을 따로 고쳤거나 다른 기기에서 지운 기록은 덮어쓰지 않고 어느 쪽을 남길지 물어봅니다.</div>
+      </div>
+      <div style="margin-top:14px;border-top:1px solid var(--line,#e3e6ea);padding-top:12px">
+        <button class="btn ghost" style="width:100%" id="btnGd">드라이브에서 최신 기기 DB 불러오기</button>
+        <div class="hint" id="gdInfo"></div>
+      </div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">고급 설정 (보통은 바꿀 필요 없음)</summary>
+        <label class="hint" style="display:block;margin-top:8px">드라이브의 기기 DB 파일 이름</label>
+        <input type="text" id="gdName" placeholder="jeongdo-db.json" autocomplete="off" spellcheck="false" style="width:100%">
+        <label class="hint" style="display:block;margin-top:8px">다른 OAuth 클라이언트 ID (비워 두면 앱에 들어 있는 ID 사용)</label>
+        <input type="text" id="gdCid" placeholder="앱에 들어 있는 ID 사용 중" autocomplete="off" spellcheck="false" style="width:100%">
+        <button class="btn ghost" style="width:100%;margin-top:8px" id="btnGdSave">설정 저장</button>
+        <div class="hint">로그인 창에 origin_mismatch 오류가 나오면 구글 클라우드 콘솔의 '승인된 JavaScript 원본'에 아래 주소를 그대로 넣으세요 (끝에 / 없이):<br><b id="gdOrigin" style="user-select:all;word-break:break-all"></b></div>
+        <div class="hint">연결할 때 요청하는 권한은 세 가지입니다. ① 드라이브 파일 읽기: 기기 DB를 찾아 불러올 때만 씁니다. ② 이 앱 전용 숨김 폴더: 동기화. ③ 이 앱이 만든 파일: 검사 폴더. 직접 넣은 드라이브 파일은 바꾸지 않습니다.</div>
+      </details>
     </section>
     <section class="card"><h2>검사 기록 백업</h2>
       <div class="note" style="margin:0 0 10px">검사 기록과 사진은 이 기기(휴대폰·컴퓨터)의 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 백업하세요. <b>휴대폰 기록을 컴퓨터로 옮길 때</b>: 휴대폰에서 백업 파일을 내려받아 컴퓨터로 보낸 뒤(카카오톡 나에게 보내기, 메일, USB 등), 컴퓨터의 이 화면에서 "백업 불러오기"를 누르세요. 컴퓨터→휴대폰도 같은 방법입니다. 작성 중인 기록과 Raw data 입력값도 함께 옮겨집니다.</div>
@@ -813,7 +817,7 @@ function ddayBadge(v,label){
 
 /* ---------- 화면 ---------- */
 const VIEWS=["vList","vForm","vDetail","vDev","vCalc","vSet","vSites"];
-let backTo=null, curView="vList", curTitle="", selKey="";
+let backTo=null, curView="vList", curTitle="", selKey="", detId=""; // detId: 상세에 열린 기록 (selKey는 휴대폰 화면에서 비워짐)
 // 컴퓨터처럼 넓은 화면: 기록·기기 상세를 열면 왼쪽에 목록을 그대로 두고 오른쪽에 상세를 보여 줌
 const DESK=window.matchMedia("(min-width:1000px)");
 function isSplit(view){ return DESK.matches&&(view==="vDetail"&&(mode==="rec")||view==="vDev"&&mode==="db"); }
@@ -1265,7 +1269,7 @@ function detailPhotos(r){
   const loose=r.photos.filter(p=>!p.item); if(loose.length) h+='<div class="pgroup"><div class="pgh"><b style="font-size:13px">분류 안 된 사진</b></div><div class="pslot"><div class="thumbs">'+loose.map(p=>thumbHtml(p,false)).join("")+'</div></div></div>';
   return h; }
 function openDetail(id){
-  const r=records.find(x=>x.id===id); if(!r) return; selKey="r:"+id;
+  const r=records.find(x=>x.id===id); if(!r) return; selKey="r:"+id; detId=id;
   const el=$("#vDetail");
   el.innerHTML='<section class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="badge '+r.cat+'">'+CAT_LABEL[r.cat]+'</span>'+(recFails(r).length?'<span class="dday bad">부적합 '+recFails(r).length+'</span>':'')+ddayBadge(recExpiry(r))+'</div>'+
     '<dl class="kv"><dt>검사장소</dt><dd>'+esc(siteLabel(siteById(r.siteId)))+'</dd><dt>시설명</dt><dd>'+esc(r.fac||"-")+'</dd>'+(r.recvNo?'<dt>접수번호</dt><dd>'+esc(r.recvNo)+'</dd>':'')+'<dt>정도검사일자</dt><dd>'+r.date+'</dd><dt>검사결과</dt><dd>'+(recFails(r).length?'부적합 ('+recFails(r).join(", ")+')':'전 항목 적합')+'</dd><dt>측정 항목</dt><dd>'+r.items.map(esc).join(", ")+'</dd></dl></section>'+
@@ -1274,8 +1278,8 @@ function openDetail(id){
     r.items.filter(i=>(r.dev[i]||{}).raw).map(i=>'<section class="card"><h2>'+esc(i)+' Raw data 결과</h2>'+rawTable(i,r.dev[i].raw)+'<button class="linkbtn" data-viewraw="'+esc(i)+'">입력값 보기</button></section>').join("")+
     '<section class="card"><h2>Raw data 계산시트 · 기록시트</h2><div class="hint" style="margin:0 0 10px">기록에 넣은 Raw data가 고시 양식 엑셀의 항목별 시트에 자동으로 들어갑니다. 드라이브에 올리면 <b>04.raw data 기록지</b> 폴더에 계산시트와 기록시트가 함께 만들어집니다. 기록시트에는 접수번호·검사일자·검사장소와 값을 모두 넣은 시험의 진행여부(○)를 채우고, 검사자·구조확인·표시사항은 비워 둡니다.</div><div id="dBook"></div></section>'+
     '<section class="card"><h2>현장 사진 ('+r.photos.length+')</h2>'+detailPhotos(r)+'</section>'+
-    '<section class="card"><h2>구글 드라이브 검사 폴더</h2><div class="hint" style="margin:0 0 10px">연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에, Raw data를 읽은 화면 사진은 <b>07.신호기록계 파일/항목별</b>로 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
-    '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 검사 폴더 만들기</button><div class="hint" id="dDriveInfo"></div></section>'+
+    '<section class="card"><h2>구글 드라이브에 올리기</h2><div class="hint" style="margin:0 0 10px">버튼 하나로 기기 간 동기화와 검사 폴더 올리기를 함께 합니다. 동기화는 이 기록뿐 아니라 이 기기의 기록 전체를 맞춥니다. 검사 폴더는 연구원 기본 양식(01~08 폴더)대로 드라이브에 이 검사의 폴더를 만들고, 사진은 <b>05.사진 첨부/항목별</b>로, Raw data 계산시트와 기록시트는 <b>04.raw data 기록지</b>에, Raw data를 읽은 화면 사진은 <b>07.신호기록계 파일/항목별</b>로 넣습니다. 사무실에서는 drive.google.com에서 폴더를 오른쪽 클릭 → 다운로드하면 ZIP으로 받습니다.</div>'+
+    '<button class="btn dark" style="width:100%" id="dDrive">드라이브에 올리기</button><div class="hint" id="dDriveInfo"></div></section>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" id="dEdit">수정</button><button class="btn danger" style="flex:1" id="dDel">삭제</button></div>';
   el.querySelectorAll(".ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(r.photos.concat(shotsOf(r)).find(x=>x.id===p.dataset.pid)));
   $("#dEdit").onclick=()=>openForm(r);
@@ -1523,72 +1527,106 @@ $("#inDb").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
   catch(err){ toast("기기 DB 파일 형식이 아닙니다."); } e.target.value=""; };
 /* ---------- 구글 드라이브 DB ---------- */
 const GD_BLOCKED=/claude|claudeusercontent/.test(location.host)||location.protocol!=="https:"&&location.hostname!=="localhost";
-let gdToken=null, gdTokenExp=0, gdClient=null, gdClientId="", gdName="", gdWait=null, gdErr="";
+// 이 앱의 OAuth 클라이언트 ID. 비밀번호가 아니라 공개되는 값이며, 콘솔에 등록한 주소에서만 로그인에 쓸 수 있음
+const GD_CID="682389172505-ivd8ndccq1ufpr8841as1otk1i6me4ne.apps.googleusercontent.com";
+const RO_SCOPE="https://www.googleapis.com/auth/drive.readonly", SY_SCOPE="https://www.googleapis.com/auth/drive.appdata", DF_SCOPE="https://www.googleapis.com/auth/drive.file";
+const G_SCOPES=[RO_SCOPE,SY_SCOPE,DF_SCOPE];
+const G_NAMES={[RO_SCOPE]:"드라이브 파일 보기",[SY_SCOPE]:"앱 데이터(자체 구성 데이터)",[DF_SCOPE]:"이 앱으로 만든 드라이브 파일"};
+let gdClientId=GD_CID, gdName="", gdErr="";
+// 로그인 한 번으로 세 권한을 함께 받아 DB 불러오기·동기화·검사 폴더가 같이 씀. 토큰은 메모리에만 두며 약 1시간 뒤 끝남
+let gTok=null, gExp=0, gScopes=[], gClient=null, gWait=null, gAcct="";
 function loadScript(src){ return new Promise((ok,no)=>{ const old=document.querySelector('script[src="'+src+'"]'); if(old&&window.google&&google.accounts) return ok(); if(old) old.remove(); const s=document.createElement("script"); s.src=src; s.async=true; s.onload=()=>ok(); s.onerror=()=>no(new Error("script")); document.head.appendChild(s); }); }
-// 로그인 창(팝업)은 버튼을 누른 즉시 열어야 브라우저가 막지 않음 → 설정 화면을 열 때 미리 준비
-async function gdPrepare(){
-  if(GD_BLOCKED||!gdClientId) return;
-  if(gdClient&&gdClient._cid===gdClientId) return;
-  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ gdErr="구글 로그인 모듈을 불러오지 못했습니다 (인터넷 연결 확인)"; return; }
-  gdClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:"https://www.googleapis.com/auth/drive.readonly",
-    callback:r=>{ const w=gdWait; gdWait=null; if(!w) return;
-      if(r&&r.access_token){ gdToken=r.access_token; gdTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(gdToken); }
-      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
-    error_callback:e=>{ const w=gdWait; gdWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
-  gdClient._cid=gdClientId;
+const gHas=sc=>!!gTok&&Date.now()<gExp&&gScopes.includes(sc);
+async function gLoadCfg(){ gdClientId=(await store.get("gcid"))||GD_CID; gdName=(await store.get("gname"))||""; gAcct=(await store.get("gacct"))||""; }
+function gReset(){ gTok=null; gExp=0; gScopes=[]; }
+// 로그인 창(팝업)은 버튼을 누른 즉시 열어야 브라우저가 막지 않음 → 설정·기록 상세 화면을 열 때 미리 준비. 준비되면 true
+async function gPrepare(){
+  if(GD_BLOCKED) return false;
+  if(gClient&&gClient._cid===gdClientId) return true;
+  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ return false; }
+  const cid=gdClientId; if(gClient&&gClient._cid===cid) return true;
+  const end=(k,v)=>{ const w=gWait; gWait=null; if(w) w[k](v); };
+  gClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:G_SCOPES.join(" "),
+    callback:r=>{ if(!gWait) return;
+      if(!r||!r.access_token) return end("no",new Error("token:"+((r&&(r.error_description||r.error))||"unknown")));
+      gTok=r.access_token; gExp=Date.now()+((+r.expires_in||3600)-60)*1000;
+      gScopes=G_SCOPES.filter(x=>google.accounts.oauth2.hasGrantedAllScopes(r,x)); end("ok"); },
+    error_callback:e=>end("no",new Error("popup:"+((e&&e.type)||"unknown")))});
+  gClient._cid=cid; return true;
 }
-function gdRequestToken(){ // 버튼 클릭 안에서 await 없이 바로 호출
-  return new Promise((ok,no)=>{ gdWait={ok,no}; try{ gdClient.requestAccessToken({prompt:""}); }catch(e){ gdWait=null; no(new Error("popup:"+e.message)); } });
+// 버튼 클릭 안에서 await 없이 바로 호출. 필요한 권한이 이미 있으면 로그인 창을 열지 않음
+function gSignIn(need,other){
+  if(!other&&need.every(gHas)) return Promise.resolve();
+  if(gWait){ const w=gWait; gWait=null; w.no(new Error("popup:popup_closed")); }
+  return new Promise((ok,no)=>{ gWait={ok,no};
+    const o={prompt:other?"select_account":""}; if(!other&&gAcct) o.login_hint=gAcct;
+    try{ gClient.requestAccessToken(o); }catch(e){ gWait=null; no(new Error("popup:"+e.message)); }
+  }).then(async()=>{ const miss=need.filter(x=>!gHas(x));
+    try{ const j=await (await gFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json(); gAcct=(j.user&&j.user.emailAddress)||""; await store.set("gacct",gAcct); }catch(e){} // 계정 표시·다음 로그인 때 계정 선택 생략용
+    if(miss.length) throw new Error("scope:"+miss.map(x=>G_NAMES[x]).join(", ")); });
 }
-async function gdFetch(url,tok){ const r=await fetch(url,{headers:{Authorization:"Bearer "+tok}});
+// 로그인할 수 있는 상태인지 확인 (아니면 안내하고 false)
+function gReady(need){ if(GD_BLOCKED) return false; if(need.every(gHas)||gClient&&gClient._cid===gdClientId) return true;
+  toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); gPrepare().then(ok=>{ if(!ok) toast("구글 로그인 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요."); }); return false; }
+async function gFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+gTok},opt.headers||{})}));
   if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
-    if(r.status===401) gdToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
+    if(r.status===401) gReset(); throw new Error("http "+r.status+(m?": "+m:"")); }
   return r; }
+function renderConn(){ const el=$("#gdConn"); if(!el) return; const on=!!gTok&&Date.now()<gExp, miss=on?G_SCOPES.filter(x=>!gHas(x)):[], d=new Date(gExp);
+  $("#btnConn").textContent=!on?(gAcct?"구글 드라이브 다시 연결":"구글 드라이브 연결"):miss.length?"빠진 권한 다시 받기":"구글 드라이브 연결됨"; $("#btnConn").disabled=GD_BLOCKED||(on&&!miss.length);
+  $("#btnAcct").classList.toggle("hidden",GD_BLOCKED||!gAcct);
+  el.innerHTML=GD_BLOCKED?"claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소(https://아이디.github.io/…)로 연 앱에서 사용하세요.":
+    on?(gAcct?"<b>"+esc(gAcct)+"</b> · ":"")+pad(d.getHours())+":"+pad(d.getMinutes())+"까지 연결됩니다."+(miss.length?'<br><span style="color:var(--bad,#c62828)">로그인 창에서 체크하지 않은 권한: '+esc(miss.map(x=>G_NAMES[x]).join(", "))+'</span>':""):
+    (gAcct?"마지막 계정: <b>"+esc(gAcct)+"</b><br>":"")+"한 번 연결하면 기기 DB 불러오기, 동기화, 검사 폴더 올리기를 모두 쓸 수 있습니다. 로그인 창에서 권한 <b>세 가지를 모두 체크</b>하세요. 연결은 약 1시간 뒤나 앱을 닫으면 끊기고, 아래 버튼이나 기록의 '드라이브에 올리기'를 눌러도 다시 연결됩니다."; }
+function gConnect(other){ if(!gReady(G_SCOPES)) return;
+  if(syBusy||dfBusy){ toast("드라이브 작업이 끝난 뒤 다시 눌러 주세요."); return; }
+  gSignIn(G_SCOPES,other).then(()=>toast("구글 드라이브에 연결했습니다."),e=>toast(gdErrText(String(e&&e.message||e)).split(" (")[0],5000)).then(renderConn); }
+$("#btnConn").onclick=()=>gConnect(false);
+$("#btnAcct").onclick=()=>gConnect(true);
 async function renderGd(){
-  gdClientId=(await store.get("gcid"))||""; gdName=(await store.get("gname"))||"";
-  $("#gdCid").value=gdClientId; $("#gdName").value=gdName;
+  await gLoadCfg();
+  $("#gdCid").value=gdClientId===GD_CID?"":gdClientId; $("#gdName").value=gdName;
   const src=await store.get("dbSrc");
-  let t=GD_BLOCKED?"claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소(https://아이디.github.io/…)로 연 앱에서 사용하세요.":(!gdClientId?"먼저 아래 '연결 설정'에 클라이언트 ID를 넣으세요.":"");
+  let t="";
   if(src) t=(t?t+"<br>":"")+"마지막 불러오기: "+esc(src.from)+(src.modified?" · 파일 수정 "+esc(src.modified):"")+" · "+esc(src.at);
   if(gdErr) t=(t?t+"<br>":"")+'<span style="color:var(--bad,#c62828)">오류: '+esc(gdErr)+'</span>';
   $("#gdInfo").innerHTML=t; $("#btnGd").disabled=GD_BLOCKED;
   $("#gdOrigin").textContent=location.origin;
-  gdPrepare().then(syPrepare); renderSync();
+  gPrepare(); renderConn(); renderSync();
 }
 $("#btnGdSave").onclick=async()=>{ const cid=$("#gdCid").value.trim().replace(/\s+/g,""), name=$("#gdName").value.trim();
   if(cid&&!/\.apps\.googleusercontent\.com$/.test(cid)){ toast("클라이언트 ID는 .apps.googleusercontent.com 으로 끝나야 합니다."); return; }
-  await store.set("gcid",cid); await store.set("gname",name); gdToken=null; gdClient=null; gdErr=""; syToken=null; syClient=null; syErr=""; await renderGd(); toast("설정을 저장했습니다."); };
+  await store.set("gcid",cid===GD_CID?"":cid); await store.set("gname",name); if((cid||GD_CID)!==gdClientId){ gReset(); gClient=null; } gdErr=""; syErr=""; await renderGd(); toast("설정을 저장했습니다."); };
 function gdErrText(m){
+  if(m.startsWith("scope:")) return "로그인 창에서 체크하지 않은 권한이 있습니다: "+m.slice(6)+". 다시 눌러 모두 체크해 주세요";
   if(m==="format") return "드라이브 파일이 기기 DB 형식이 아닙니다";
   if(/popup:popup_failed_to_open/.test(m)) return "로그인 창이 열리지 않았습니다. 브라우저 팝업 차단을 풀어 주세요 ("+m+")";
   if(/popup:popup_closed/.test(m)) return "로그인 창이 닫혔습니다. 창에 오류(예: origin_mismatch, 403 access_denied)가 보였다면 콘솔 설정을 확인하세요 ("+m+")";
-  if(/access_denied/.test(m)) return "구글 계정 접근이 거부됐습니다. OAuth 동의 화면의 테스트 사용자에 이 계정이 있는지 확인하세요 ("+m+")";
+  if(/access_denied/.test(m)) return "구글 계정 접근이 거부됐습니다. OAuth 동의 화면의 테스트 사용자에 이 계정이 있는지, 데이터 액세스에 drive.readonly·drive.appdata·drive.file 범위가 있는지 확인하세요 ("+m+")";
   if(/http 403/.test(m)&&/not been used|disabled/i.test(m)) return "Google Drive API가 사용 설정되지 않았습니다. 콘솔 → API 라이브러리에서 사용 설정하세요 ("+m+")";
   if(/http 40[13]/.test(m)) return "권한이 없습니다. 로그인한 계정과 파일 공유를 확인하세요 ("+m+")";
   if(/notfound/.test(m)) return m.slice(9);
   return "불러오지 못했습니다 ("+m+")";
 }
 $("#btnGd").onclick=()=>{
-  if(GD_BLOCKED) return;
-  if(!gdClientId){ document.querySelector("#gdBox details").open=true; toast("클라이언트 ID를 먼저 넣고 설정 저장을 눌러 주세요."); return; }
-  if(!(gdToken&&Date.now()<gdTokenExp)&&!gdClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); gdPrepare().then(()=>{ if(gdErr) renderGd(); }); return; }
-  const tokP=(gdToken&&Date.now()<gdTokenExp)?Promise.resolve(gdToken):gdRequestToken(); // 팝업을 클릭 즉시 연다
+  if(!gReady([RO_SCOPE])) return;
+  const tokP=gSignIn([RO_SCOPE]); // 팝업을 클릭 즉시 연다
   const name=(gdName||"jeongdo-db.json").trim();
   const b=$("#btnGd"); b.disabled=true; b.textContent="불러오는 중…";
   (async()=>{ try{
-    const tok=await tokP;
+    await tokP;
     const q=encodeURIComponent("name='"+name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"' and trashed=false");
-    const L=await (await gdFetch("https://www.googleapis.com/drive/v3/files?q="+q+"&orderBy=modifiedTime%20desc&pageSize=5&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives",tok)).json();
+    const L=await (await gFetch("https://www.googleapis.com/drive/v3/files?q="+q+"&orderBy=modifiedTime%20desc&pageSize=5&fields=files(id,name,modifiedTime)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives")).json();
     if(!L.files||!L.files.length) throw new Error("notfound: 드라이브에서 '"+name+"' 파일을 찾지 못했습니다. 로그인한 계정으로 이 파일이 보이는지, 이름이 정확한지 확인하세요");
     const f=L.files[0];
-    const j=await (await gdFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media&supportsAllDrives=true",tok)).json().catch(e=>{ throw new Error("format"); });
+    const j=await (await gFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media&supportsAllDrives=true")).json().catch(e=>{ throw new Error("format"); });
     if(!Array.isArray(j.D)) throw new Error("format");
     setDevices(j.D,j.meta); await store.set("devices",j);
     const mod=f.modifiedTime?new Date(f.modifiedTime):null;
     await store.set("dbSrc",{from:"구글 드라이브 ("+f.name+")",modified:mod?ymd(mod)+" "+pad(mod.getHours())+":"+pad(mod.getMinutes()):"",at:ymd(new Date())});
     gdErr=""; renderSet(); renderDB(); toast("구글 드라이브에서 기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."+(L.files.length>1?" (같은 이름 파일 중 최신본)":""));
   }catch(err){ gdErr=gdErrText(String(err&&err.message||err)); renderGd(); toast(gdErr.split(" (")[0]); }
-  finally{ b.disabled=GD_BLOCKED; b.textContent="구글 드라이브에서 최신 DB 불러오기"; } })();
+  finally{ b.disabled=GD_BLOCKED; b.textContent="드라이브에서 최신 기기 DB 불러오기"; renderConn(); } })();
 };
 
 function download(name,text){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return true; }catch(e){ return false; } }
@@ -1610,37 +1648,19 @@ $("#inRestore").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
 // 로그인한 구글 계정의 '앱 전용 숨김 폴더(appDataFolder)'에 검사장소·기록·작성 중 내용을 올리고 받음.
 // 드라이브의 다른 파일은 보지도 바꾸지도 않음 (drive.appdata 권한). 사진은 한 장씩 따로 올려 이미 올린 사진은 다시 올리지 않음.
 // 마지막 동기화 때 상태(syncBase)와 비교: 한쪽만 바뀐 것은 자동 반영, 양쪽이 다르게 바뀐 것과 다른 기기에서 지운 것은 사용자에게 물어봄.
-const SY_SCOPE="https://www.googleapis.com/auth/drive.appdata", SY_FILE="jeongdo-sync.json";
+const SY_FILE="jeongdo-sync.json";
 const GAPI="https://www.googleapis.com/drive/v3/files", GUP="https://www.googleapis.com/upload/drive/v3/files";
-let syToken=null, syTokenExp=0, syClient=null, syWait=null, syBusy=false, syErr="";
-async function syPrepare(){
-  if(GD_BLOCKED||!gdClientId) return;
-  if(syClient&&syClient._cid===gdClientId) return;
-  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ syErr="구글 로그인 모듈을 불러오지 못했습니다 (인터넷 연결 확인)"; return; }
-  syClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:SY_SCOPE,
-    callback:r=>{ const w=syWait; syWait=null; if(!w) return;
-      if(r&&r.access_token){
-        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,SY_SCOPE)) return w.no(new Error("scope"));
-        syToken=r.access_token; syTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(syToken); }
-      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
-    error_callback:e=>{ const w=syWait; syWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
-  syClient._cid=gdClientId;
-}
-function syRequestToken(){ return new Promise((ok,no)=>{ syWait={ok,no}; try{ syClient.requestAccessToken({prompt:""}); }catch(e){ syWait=null; no(new Error("popup:"+e.message)); } }); }
-async function syFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+syToken},opt.headers||{})}));
-  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
-    if(r.status===401) syToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
-  return r; }
+let syBusy=false, syErr="";
 async function syFind(){ const q=encodeURIComponent("name='"+SY_FILE+"' and trashed=false");
-  const L=await (await syFetch(GAPI+"?spaces=appDataFolder&q="+q+"&orderBy=modifiedTime%20desc&pageSize=10&fields=files(id,modifiedTime)")).json();
+  const L=await (await gFetch(GAPI+"?spaces=appDataFolder&q="+q+"&orderBy=modifiedTime%20desc&pageSize=10&fields=files(id,modifiedTime)")).json();
   return (L.files&&L.files[0])||null; }
 async function syCreate(name,body,mime){ const b="jd"+uid()+uid();
   const data="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name,parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: "+mime+"\r\n\r\n"+body+"\r\n--"+b+"--";
-  const r=await syFetch(GUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:data});
+  const r=await gFetch(GUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:data});
   return (await r.json()).id; }
-const syUpdate=(id,body)=>syFetch(GUP+"/"+encodeURIComponent(id)+"?uploadType=media&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body});
-const syGetText=async id=>(await syFetch(GAPI+"/"+encodeURIComponent(id)+"?alt=media")).text();
-const syDelete=id=>syFetch(GAPI+"/"+encodeURIComponent(id),{method:"DELETE"});
+const syUpdate=(id,body)=>gFetch(GUP+"/"+encodeURIComponent(id)+"?uploadType=media&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body});
+const syGetText=async id=>(await gFetch(GAPI+"/"+encodeURIComponent(id)+"?alt=media")).text();
+const syDelete=id=>gFetch(GAPI+"/"+encodeURIComponent(id),{method:"DELETE"});
 const syDevName=()=>/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?"휴대폰":"컴퓨터";
 const syTime=t=>{ if(!t) return "시각 모름"; const d=new Date(t); if(isNaN(d)) return "시각 모름"; return ymd(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
 function syHash(o){ const s=JSON.stringify(o); let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+"."+s.length; }
@@ -1689,7 +1709,8 @@ function syAsk(ask,R){ return new Promise(done=>{
   $("#syNo").onclick=()=>close(null);
   $("#syYes").onclick=()=>close(ask.map((it,i)=>({it,choice:(document.querySelector('input[name="sy'+i+'"]:checked')||{}).value||syOptions(it).def})));
   $("#syncM").classList.add("on"); }); }
-function syStep(t){ $("#btnSync").textContent=t; }
+let syOut=null; // 진행 상황을 보여 줄 곳 (없으면 설정의 동기화 버튼)
+function syStep(t){ if(syOut) syOut(t); else $("#btnSync").textContent=t; }
 async function syRun(){
   syStep("드라이브 확인 중…");
   const f=await syFind(); const R={rec:{},site:{},work:{},photos:{}};
@@ -1739,62 +1760,40 @@ async function syRun(){
   for(const pid in R.photos) if(!used.has(pid)) try{ await syDelete(R.photos[pid]); }catch(e){} // 더 이상 쓰지 않는 사진 정리
   return {recv,up,sent}; }
 function syErrText(m){
-  if(m==="scope") return "로그인 창에서 '앱 데이터' 권한(구글 드라이브에서 자체 구성 데이터 보기 및 관리)에 체크해야 동기화할 수 있습니다";
   if(m==="format") return "드라이브의 동기화 파일을 읽지 못했습니다";
   if(m==="newer") return "드라이브의 동기화 파일이 더 새 버전 앱에서 만들어졌습니다. 이 앱을 새로고침해 최신 버전으로 바꾼 뒤 다시 하세요";
   if(m==="photo") return "드라이브에서 일부 사진을 찾지 못했습니다. 사진을 찍은 기기에서 먼저 동기화하세요";
-  if(/access_denied/.test(m)) return "구글 계정 접근이 거부됐습니다. OAuth 동의 화면의 테스트 사용자에 이 계정이 있는지, 데이터 액세스에 drive.appdata 범위가 있는지 확인하세요 ("+m+")";
   return gdErrText(m).replace("불러오지 못했습니다","동기화하지 못했습니다"); }
 async function renderSync(){ const el=$("#syInfo"); if(!el) return; const b=await store.rawGet("syncBase");
-  let t=GD_BLOCKED?"claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다.":(!gdClientId?"위 '구글 드라이브에서 불러오기' → 연결 설정에 클라이언트 ID를 먼저 넣으세요.":"");
-  if(b&&b.at) t=(t?t+"<br>":"")+"이 기기의 마지막 동기화: "+esc(syTime(b.at)); else if(!t) t="아직 동기화한 적이 없습니다.";
+  let t=b&&b.at?"이 기기의 마지막 동기화: "+esc(syTime(b.at)):"아직 동기화한 적이 없습니다.";
   if(syErr) t+='<br><span style="color:var(--bad,#c62828)">오류: '+esc(syErr)+'</span>';
   el.innerHTML=t; $("#btnSync").disabled=GD_BLOCKED||syBusy; }
+const sySaid=res=>"받은 항목 "+res.recv+"건, 올린 항목 "+res.up+"건"+(res.sent?", 사진 "+res.sent+"장 올림":"");
 $("#btnSync").onclick=()=>{
-  if(GD_BLOCKED||syBusy) return;
-  if(!gdClientId){ document.querySelector("#gdBox details").open=true; toast("클라이언트 ID를 먼저 넣고 설정 저장을 눌러 주세요."); return; }
-  if(!(syToken&&Date.now()<syTokenExp)&&!syClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); syPrepare().then(()=>{ if(syErr) renderSync(); }); return; }
-  const tokP=(syToken&&Date.now()<syTokenExp)?Promise.resolve(syToken):syRequestToken(); // 팝업을 클릭 즉시 연다
+  if(syBusy||dfBusy||!gReady([SY_SCOPE])) return;
+  const tokP=gSignIn([SY_SCOPE]); // 팝업을 클릭 즉시 연다
   const btn=$("#btnSync"); syBusy=true; btn.disabled=true; syStep("구글 로그인 중…");
   (async()=>{ try{ await tokP; const res=await syRun(); syErr="";
       if(res.cancel) toast("동기화를 취소했습니다. 아무것도 바뀌지 않았습니다.");
-      else toast("동기화했습니다. 받은 항목 "+res.recv+"건, 올린 항목 "+res.up+"건"+(res.sent?", 사진 "+res.sent+"장 올림":""));
+      else toast("동기화했습니다. "+sySaid(res));
       renderSiteBar(); renderList(); renderDraftBanner(); renderSet();
     }catch(err){ syErr=syErrText(String(err&&err.message||err)); toast(syErr.split(" (")[0]); }
-    finally{ syBusy=false; syStep("드라이브와 동기화"); renderSync(); } })();
+    finally{ syBusy=false; syStep("드라이브와 동기화"); renderSync(); renderConn(); } })();
 };
 
 /* ---------- 구글 드라이브 검사 폴더 (연구원 기본 양식) ---------- */
 // 기록 1건 = 폴더 1개: 내 드라이브/정도검사/<연도>/<접수번호_지역_사업장_시설명>/01~08
 // drive.file 권한: 앱이 만든 폴더·파일만 보고 고침. 사무실에서 직접 넣은 파일은 앱에 보이지 않으므로 건드리지 않음.
-const DF_SCOPE="https://www.googleapis.com/auth/drive.file", DF_ROOT="정도검사", DF_DIR="application/vnd.google-apps.folder";
+const DF_ROOT="정도검사", DF_DIR="application/vnd.google-apps.folder";
 const DF_SUBS=["01.정도검사 점검표","02.접수 신청서, 사업자등록증, 견적서","03.정도검사 증명서","04.raw data 기록지","05.사진 첨부","06.형식승인서 사본","07.신호기록계 파일","08.시험기록부"];
-let dfToken=null, dfTokenExp=0, dfClient=null, dfWait=null, dfBusy=false;
-async function dfPrepare(){
-  if(GD_BLOCKED||!gdClientId) return;
-  if(dfClient&&dfClient._cid===gdClientId) return;
-  try{ await loadScript("https://accounts.google.com/gsi/client"); }catch(e){ return; }
-  dfClient=google.accounts.oauth2.initTokenClient({client_id:gdClientId,scope:DF_SCOPE,
-    callback:r=>{ const w=dfWait; dfWait=null; if(!w) return;
-      if(r&&r.access_token){
-        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,DF_SCOPE)) return w.no(new Error("dfscope"));
-        dfToken=r.access_token; dfTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000; w.ok(dfToken); }
-      else w.no(new Error("token:"+((r&&(r.error_description||r.error))||"unknown"))); },
-    error_callback:e=>{ const w=dfWait; dfWait=null; if(w) w.no(new Error("popup:"+((e&&e.type)||"unknown"))); }});
-  dfClient._cid=gdClientId;
-}
-function dfRequestToken(){ return new Promise((ok,no)=>{ dfWait={ok,no}; try{ dfClient.requestAccessToken({prompt:""}); }catch(e){ dfWait=null; no(new Error("popup:"+e.message)); } }); }
-async function dfFetch(url,opt){ opt=opt||{}; const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+dfToken},opt.headers||{})}));
-  if(!r.ok){ let m=""; try{ const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||""; }catch(e){}
-    if(r.status===401) dfToken=null; throw new Error("http "+r.status+(m?": "+m:"")); }
-  return r; }
+let dfBusy=false;
 const dfQs=v=>"'"+String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
 async function dfList(q){ const out=[]; let pt="";
-  do{ const j=await (await dfFetch(GAPI+"?q="+encodeURIComponent(q)+"&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties,sha256Checksum)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();
+  do{ const j=await (await gFetch(GAPI+"?q="+encodeURIComponent(q)+"&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties,sha256Checksum)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();
     out.push(...(j.files||[])); pt=j.nextPageToken||""; }while(pt);
   return out; }
 async function dfMkdir(name,parent,props){ const meta={name,mimeType:DF_DIR,parents:[parent]}; if(props) meta.appProperties=props;
-  return (await (await dfFetch(GAPI+"?fields=id",{method:"POST",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify(meta)})).json()).id; }
+  return (await (await gFetch(GAPI+"?fields=id",{method:"POST",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify(meta)})).json()).id; }
 async function dfFolder(name,parent){ const L=await dfList("name="+dfQs(name)+" and mimeType='"+DF_DIR+"' and "+dfQs(parent)+" in parents and trashed=false");
   return L.length?L[0].id:dfMkdir(name,parent); }
 const dfSha=async blob=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -1804,7 +1803,7 @@ async function dfPut(id,name,parent,blob,h,hand){ const appProperties={jdh:h}; i
   const meta=id?{name,appProperties}:{name,parents:[parent],appProperties};
   const b="jd"+uid()+uid();
   const body=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",blob,"\r\n--"+b+"--"]);
-  await dfFetch(id?GUP+"/"+encodeURIComponent(id)+"?uploadType=multipart&fields=id":GUP+"?uploadType=multipart&fields=id",{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body}); }
+  await gFetch(id?GUP+"/"+encodeURIComponent(id)+"?uploadType=multipart&fields=id":GUP+"?uploadType=multipart&fields=id",{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body}); }
 function dfBlob(u){ const m=/^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(u||""); if(!m) return new Blob([]);
   if(!m[2]) return new Blob([decodeURIComponent(m[3])],{type:m[1]||"text/plain"});
   const bin=atob(m[3]), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:m[1]||"image/jpeg"}); }
@@ -1832,7 +1831,7 @@ async function dfRun(r,step){
   step("폴더 확인 중…");
   const root=await dfFolder(DF_ROOT,"root"), year=await dfFolder(String(r.date||"").slice(0,4)||"연도 없음",root), name=dfName(r);
   const mine=await dfList("appProperties has { key='jdRec' and value="+dfQs(r.id)+" } and mimeType='"+DF_DIR+"' and trashed=false");
-  let top; if(mine.length){ top=mine[0].id; if(mine[0].name!==name) await dfFetch(GAPI+"/"+encodeURIComponent(top)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify({name})}); }
+  let top; if(mine.length){ top=mine[0].id; if(mine[0].name!==name) await gFetch(GAPI+"/"+encodeURIComponent(top)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify({name})}); }
   else top=await dfMkdir(name,year,{jdRec:r.id});
   const dirs={}; const dirOf=async path=>{ let id=top, k="";
     for(const part of path){ k+="/"+part; if(!dirs[k]) dirs[k]=await dfFolder(part,id); id=dirs[k]; } return id; };
@@ -1851,34 +1850,44 @@ async function dfRun(r,step){
       if(ex&&ex.appProperties.jdh===f.h){ skip++; continue; }
       if(ex&&f.hand&&dfEdited(ex)){ kept++; continue; }
       step("올리는 중 "+n+"/"+files.length); await dfPut(ex&&ex.id,f.name,did,await f.blob(),f.h,f.hand); up++; }
-    for(const x of have) if(!want.some(f=>f.name===x.name)&&!dfEdited(x)){ try{ await dfFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
+    for(const x of have) if(!want.some(f=>f.name===x.name)&&!dfEdited(x)){ try{ await gFetch(GAPI+"/"+encodeURIComponent(x.id)+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); del++; }catch(e){} } }
   const info={id:top,name,at:Date.now()}; await store.rawSet("drv:"+r.id,info);
   const has=r.items.filter(i=>rawHas((r.dev[i]||{}).raw)); // 계산시트에 들어간 항목
   return {up,skip,del,kept,shots:files.filter(f=>f.dir[0].startsWith("07.")).length,sheet:files.some(f=>f.hand),name,id:top,has,miss:r.items.filter(i=>!has.includes(i))}; }
 async function dfShow(r){ const info=$("#dDriveInfo"), b=$("#dDrive"); if(!info||!b) return;
   const last=await store.rawGet("drv:"+r.id); let t="";
   if(GD_BLOCKED) t="claude.ai 미리보기에서는 구글 로그인이 막혀 있습니다. GitHub 주소로 연 앱에서 사용하세요.";
-  else if(!gdClientId) t="⚙ 설정 → 구글 드라이브에서 불러오기 → 연결 설정에 클라이언트 ID를 먼저 넣으세요.";
   if(last&&last.id) t=(t?t+"<br>":"")+'마지막으로 올림: '+esc(syTime(last.at))+' · <a href="https://drive.google.com/drive/folders/'+encodeURIComponent(last.id)+'" target="_blank" rel="noopener">'+esc(last.name)+' 열기</a>';
-  info.innerHTML=t; b.textContent=last&&last.id?"드라이브 검사 폴더 다시 올리기 (바뀐 파일만)":"드라이브에 검사 폴더 만들기"; b.disabled=GD_BLOCKED||dfBusy; }
+  info.innerHTML=t; b.textContent=last&&last.id?"드라이브에 다시 올리기 (바뀐 것만)":"드라이브에 올리기"; b.disabled=GD_BLOCKED||dfBusy; }
+// 올리는 동안에는 기록을 고치거나 지우지 못하게 함
+function dfLock(){ for(const x of ["#dEdit","#dDel"]) if($(x)) $(x).disabled=dfBusy; }
+// 버튼 하나로 동기화 → 검사 폴더. 동기화를 먼저 해야 다른 기기에서 고친 내용까지 폴더에 들어감
 async function dfBind(r){ const b=$("#dDrive"); if(!b) return;
-  if(!gdClientId) gdClientId=(await store.get("gcid"))||"";
-  dfShow(r); dfPrepare();
+  dfShow(r); dfLock(); await gLoadCfg(); gPrepare();
   b.onclick=()=>{
-    if(GD_BLOCKED||dfBusy) return;
-    if(!gdClientId){ toast("⚙ 설정에서 클라이언트 ID를 먼저 넣어 주세요."); return; }
-    if(!(dfToken&&Date.now()<dfTokenExp)&&!dfClient){ toast("구글 로그인을 준비 중입니다. 2~3초 뒤 다시 눌러 주세요."); dfPrepare(); return; }
-    const tokP=(dfToken&&Date.now()<dfTokenExp)?Promise.resolve(dfToken):dfRequestToken(); // 팝업을 클릭 즉시 연다
-    dfBusy=true; b.disabled=true; b.textContent="구글 로그인 중…";
-    const step=t=>{ const x=$("#dDrive"); if(x&&selKey==="r:"+r.id) x.textContent=t; };
-    (async()=>{ try{ await tokP; const res=await dfRun(r,step);
-        toast("드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
+    if(dfBusy||syBusy||!gReady([SY_SCOPE,DF_SCOPE])) return;
+    const tokP=gSignIn([SY_SCOPE,DF_SCOPE]); // 팝업을 클릭 즉시 연다
+    const here=()=>curView==="vDetail"&&detId===r.id;
+    dfBusy=syBusy=true; b.disabled=true; b.textContent="구글 로그인 중…"; dfLock();
+    const step=t=>{ const x=$("#dDrive"); if(x&&here()) x.textContent=t; };
+    (async()=>{ try{ await tokP;
+        let sy=null, bad=""; syOut=t=>step("동기화: "+t);
+        try{ sy=await syRun(); syErr=""; }catch(err){ const m=String(err&&err.message||err); console.log("sync error",m); bad=syErr=syErrText(m); if(!gHas(DF_SCOPE)) throw err; }
+        finally{ syOut=null; }
+        if(sy&&sy.cancel){ toast("취소했습니다. 아무것도 바뀌지 않았고 검사 폴더도 올리지 않았습니다.",5000); return; }
+        if(sy){ renderSiteBar(); renderList(); renderDraftBanner(); }
+        const cur=records.find(x=>x.id===r.id);
+        if(!cur){ toast("동기화했습니다. 이 기록은 지워져 검사 폴더는 올리지 않았습니다.",5000); if(here()) goList(); return; }
+        const old=r; r=cur; const res=await dfRun(r,t=>step("검사 폴더: "+t));
+        toast((bad?"검사 폴더는 올렸지만 동기화는 못 했습니다 (이유는 ⚙ 설정에 표시). ":"동기화하고 ")+"드라이브 '"+res.name+"' 폴더에 올렸습니다. 새로 올림 "+res.up+"개, 그대로 "+res.skip+"개"+(res.del?", 정리 "+res.del+"개":"")+
+          (sy&&sy.recv?". 다른 기기에서 받은 항목 "+sy.recv+"건":"")+
           (res.has.length?". 계산시트 엑셀: "+res.has.join(", ")+(res.miss.length?" (Raw data 없음: "+res.miss.join(", ")+")":""):". Raw data 입력값이 없어 계산시트 엑셀은 만들지 않았습니다")+
           (res.kept?". 기록시트는 드라이브에서 직접 고친 내용이 있어 그대로 두었습니다":res.sheet?". 기록시트 엑셀도 넣었습니다":"")+(res.shots?". 판독 사진 "+res.shots+"장은 07.신호기록계 파일에 있습니다":""),6000);
+        if(cur!==old&&here()) openDetail(r.id); // 다른 기기에서 고친 내용을 받았으면 화면도 새로 그림
       }catch(err){ const m=String(err&&err.message||err);
-        toast(m==="dfscope"?"로그인 창에서 '이 앱으로 만든 구글 드라이브 파일' 권한에 체크해야 합니다.":/access_denied/.test(m)?"접근이 거부됐습니다. 콘솔의 테스트 사용자와 drive.file 범위를 확인하세요.":gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0]);
+        toast(gdErrText(m).replace("불러오지 못했습니다","올리지 못했습니다").split(" (")[0],5000);
         console.log("drive folder error",m);
-      }finally{ dfBusy=false; if(selKey==="r:"+r.id) dfShow(r); } })();
+      }finally{ dfBusy=syBusy=false; dfLock(); const o=curView==="vDetail"&&records.find(x=>x.id===detId); if(o) dfShow(o); renderSync(); renderConn(); } })();
   }; }
 
 /* ---------- 공통 ---------- */
