@@ -1146,7 +1146,7 @@ $("#fFac").onfocus=facSearch;
 
 /* ---------- 사진 + 타임스탬프 ---------- */
 // 좌표 → 도로명 주소 (카카오맵). JavaScript 키는 비밀번호가 아니라 공개되는 값이며, 카카오 콘솔에 등록한 도메인에서만 쓸 수 있음
-const KM_KEY="";
+const KM_KEY="16e2e8df677d3a953e59bb39f6dc4549";
 let kmKey=KM_KEY, kmReady=null, kmCache={};
 const kmTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
 async function kmLoadCfg(){ kmKey=(await store.get("kmkey"))||KM_KEY; }
