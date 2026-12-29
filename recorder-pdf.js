@@ -36,7 +36,7 @@ async function deflate(u){ if(typeof CompressionStream==="undefined") return nul
 
 /* ---------- 눈금 ---------- */
 const S=1000, M=60*S, H=60*M, D=24*H;
-const DIV=[[1,2,5,10,15,20,30].map(n=>[n*S,n+"sec"]),[1,2,5,10,15,20,30].map(n=>[n*M,n+"min"]),[1,2,4,6,8,12].map(n=>[n*H,n+(n>1?"hours":"hour")]),[1,2,5,10,20,50].map(n=>[n*D,n+(n>1?"days":"day")])].flat();
+const DIV=[[1,2,5,10,20,30].map(n=>[n*S,n+"sec"]),[1,2,5,10,15,20,30].map(n=>[n*M,n+"min"]),[1,2,4,6,8,12].map(n=>[n*H,n+(n>1?"hours":"hour")]),[1,2,5,10,20,50].map(n=>[n*D,n+(n>1?"days":"day")])].flat();
 function yStep(range){ const m=Math.pow(10,Math.floor(Math.log10(range))-1); for(const k of [1,2,5,10,20,50,100]) if(range/(k*m)<=7.0001) return k*m; return range; }
 
 /* ---------- 한 쪽 그리기 ---------- */
@@ -70,7 +70,7 @@ function draw(P,J,m){
   const T0=lay?lay.T0:m?216.6:178.2, YT=T0+4.8; // 표가 없는 쪽은 그래프가 위로 넓어짐
   const {t,v,ch,head}=J, z=head.tz?" "+head.tz:"", F=n=>n.toFixed(ch.dec), dash=x=>x===undefined||x===null||x===""?"-":x, iv=m&&m.b>m.a;
   const i0=iv?m.a:J.from, i1=iv?m.b:J.to; // 구간을 마킹한 쪽은 그 구간만 크게
-  const left=[["파일명",J.files.length>1?J.files[0]+(J.files.length>2?",...,":",")+J.files[J.files.length-1]:J.files[0]],["파일메세지",""],["기종",J.model],["시리얼번호",J.serial],["시간변경",head.even?"무":"-"],["시작요인",dash(head.start)],["종료요인",dash(head.stop)],["측정채널수",head.meas],["연산채널수",head.math],head.extra,["데이터수",t.length],["교정 채널 입력",dash(J.cal)]];
+  const left=[["파일명",J.files.length>1?J.files[0]+(J.files.length>2?",...,":", ")+J.files[J.files.length-1]:J.files[0]],["파일메세지",""],["기종",J.model],["시리얼번호",J.serial],["시간변경",head.even?"무":"-"],["시작요인",dash(head.start)],["종료요인",dash(head.stop)],["측정채널수",head.meas],["연산채널수",head.math],head.extra,["데이터수",t.length],["교정 채널 입력",dash(J.cal)]];
   left.forEach(([k,x],i)=>{ const y=42.24+7.2*i; P.text(k,36,y); P.text(":",122.4,y); P.text(x,127.8,y); });
   P.text("1/1",805.92,42.24,{a:"r"});
   [["샘플주기",(J.ms/1000).toFixed(3)+" sec"],["시작시간",dt(t[0])+z],["종료시간",dt(t[t.length-1])+z],["트리거시간",head.trig?dt(t[t.length-1])+z:"-"],["트리거위치",head.trig?t.length-1:"-"],["파일상태",head.ok?"정상":"검사값 불일치"],["시작User",dash(head.user0)],["종료User",dash(head.user1)]].forEach(([k,x],i)=>{ const y=56.64+7.2*i; P.text(k,431.76,y); P.text(":",518.16,y); P.text(x,523.56,y); });
@@ -85,13 +85,14 @@ function draw(P,J,m){
     (n?[lo,hi,hi-lo,su/n,Math.sqrt(sq/n)].map(F):Array(5).fill("-")).forEach((x,i)=>P.text(x,X[i+2]-3,195.84,{a:"r"})); }
   // 그래프
   const Z={z:7.56}, lg=805.2-Math.max(17.76+3.84*width(ch.name,2),17.76+3.84*5), R0=lg-6.24, t0=t[i0], t1=t[i1], xx=x=>L0+(R0-0.12-L0)*(x-t0)/((t1-t0)||1), yy=x=>YB-(YB-YT)*(x-ch.lo)/(ch.hi-ch.lo);
-  const dv=DIV.find(d=>(t1-t0)/d[0]<=7)||DIV[DIV.length-1], off=new Date(t0).getTimezoneOffset()*M, sec=dv[0]<M;
+  const dv=DIV.find(d=>(t1-t0)/d[0]<=8)||DIV[DIV.length-1], off=new Date(t0).getTimezoneOffset()*M, sec=dv[0]<=M;
   for(let x=Math.ceil((t0-off)/dv[0])*dv[0]+off;x<=t1;x+=dv[0]){ const X=xx(x), d=new Date(x); P.line(X,T0,X,B0,0.25,"#b0b0b0"); P.line(X,542.4,X,544.2);
     P.text((sec?"":p2(d.getMonth()+1)+"/"+p2(d.getDate())+" ")+p2(d.getHours())+":"+p2(d.getMinutes())+(sec?":"+p2(d.getSeconds()):""),X,550.68,{...Z,a:"c"}); }
   const st=yStep(ch.hi-ch.lo), de=Math.max(0,-Math.floor(Math.log10(st)+1e-9)); for(let i=Math.ceil(ch.lo/st-1e-9);i*st<=ch.hi+st*1e-6;i++){ const y=yy(i*st); P.line(L0,y,R0,y); P.line(57.84,y,60.72,y,0.375,ch.color); P.text((i*st).toFixed(de),57.8,y+2.64,{...Z,a:"r",c:ch.color}); }
   P.line(60.72,YT,60.72,YB,0.375,ch.color); P.rect(L0,T0,R0,B0,"#808080",false,0.24); P.line(L0,542.4,R0,542.4);
   P.curve([L0,T0,R0,B0],ch.color,iv?null:T0+":"+R0,()=>path(t,v,i0,i1,xx,yy));
   if(m) for(const i of iv?[m.a,m.b]:[m.a]){ const X=xx(t[i]); P.line(X,T0,X,B0,0.3,"#000099"); if(v[i]===null) continue;
+    if(v[i]<ch.lo||v[i]>ch.hi){ P.circle(X,Math.min(B0-2,Math.max(T0+2,yy(v[i]))),1.8,0.24); continue; } // 눈금 밖 값은 유니버설 뷰어처럼 값 표시를 붙이지 않음 (값은 위 표에 나옴)
     const y=Math.min(B0-2,Math.max(T0+2,yy(v[i]))), s=F(v[i]), w=Math.max(34.08,width(ch.name,7.56,0.05)+6,width(s,7.56,0.05)+4), l=X+12.24+w+0.24>R0, bx=l?X-12.24-w:X+12.24, by=Math.min(B0-16.5,Math.max(T0+0.3,y-8.04));
     P.line(X,y,l?X-12:X+12,y,0.6); P.circle(X,y,1.8,0.24);
     P.rect(bx,by,bx+w,by+16.08,"#ffffff",true); P.rect(bx-0.12,by-0.12,bx+w+0.12,by+16.2,"#000000",false,0.24);
