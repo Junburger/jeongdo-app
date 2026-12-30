@@ -246,6 +246,10 @@ table.it small{color:var(--sub);font-weight:400}
 #csvPane .items label.on{border-color:var(--ink);background:var(--ink);color:#fff}
 #csvPane .items input{display:none}
 #csvPane .items small{opacity:.65;margin-left:4px}
+.rngrow{display:flex;gap:8px;align-items:center;font-weight:700}
+.rngrow input{flex:1;min-width:0}
+.rchips{margin:6px 0 2px}
+[data-rnote] .info{margin:8px 0 0}
 #csvPane .range{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #csvPane .range input{font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:5px 8px}
 #csvPane .charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px;margin-top:12px}
@@ -366,7 +370,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.25.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.26.0</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -679,7 +683,7 @@ function evaluate(item,raw){
   const s=SPECS[item]; raw=raw||{}; const c={range:num(raw.range??s.range),cr:raw.cr,E:raw.E,cr20:raw.cr20,cr30:raw.cr30,basis:raw.basis};
   if(!Number.isFinite(c.cr)&&(raw.cr===undefined||raw.cr==="")) c.cr=c.range*(s.tests.find(t=>t.needsCr)||{crFactor:0}).crFactor;
   const res=s.tests.map(t=>{ if(raw.skip&&raw.skip[t.id]) return {t,skipped:true};
-    let r=null; try{ r=t.calc((raw.v||{})[t.id]||{},c); }catch(e){ r=null; } return {t,r}; });
+    let r=null; try{ r=t.calc((raw.v||{})[t.id]||{},c); }catch(e){ r=null; } if(r&&!(c.range>0)&&!Number.isFinite(r.val)) r=null; return {t,r}; });
   const done=res.filter(x=>x.r||x.skipped).length, fail=res.some(x=>x.r&&!x.r.pass);
   const filled=res.filter(x=>x.r).length;
   const verdict = fail?"부적합":(done===res.length&&filled>0?"적합":"");
@@ -691,11 +695,11 @@ return {SPECS,evaluate,fmt,num};
 
 </script>
 <!-- ?v= 는 앱 버전. 버전을 올릴 때 verTag, sw.js의 V와 함께 바꿀 것 (새 화면과 이전 스크립트가 섞이지 않게 함) -->
-<script src="photo-read.js?v=0.25.0"></script>
-<script src="excel-read.js?v=0.25.0"></script>
-<script src="recorder-read.js?v=0.25.0"></script>
-<script src="recorder-pdf.js?v=0.25.0"></script>
-<script src="record-sheet.js?v=0.25.0"></script>
+<script src="photo-read.js?v=0.26.0"></script>
+<script src="excel-read.js?v=0.26.0"></script>
+<script src="recorder-read.js?v=0.26.0"></script>
+<script src="recorder-pdf.js?v=0.26.0"></script>
+<script src="record-sheet.js?v=0.26.0"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -723,7 +727,7 @@ function setDevices(D,meta){
   DEVICES.forEach((d,i)=>{ d.idx=i; d.k=normSN(d.sn); d.fk=(d.fac||"").replace(/\s/g,"").toLowerCase(); d.ak=akey(d.appr); d.rk=recvKeys(d.h); });
   SOURCE=meta||SOURCE;
 }
-/* 검사 이력 한 건: [검사일, 결과, 유효기간, 접수번호, {chk:[확인 필요 항목], v:[[시험, 값, 판정]]}] — 뒤의 두 칸은 없을 수 있음
+/* 검사 이력 한 건: [검사일, 결과, 유효기간, 접수번호, {chk:[확인 필요 항목], v:[[시험, 값, 판정]], r:"측정범위 상한"}] — 뒤의 두 칸은 없을 수 있음
    chk는 성적서 스캔에서 읽어 틀릴 수 있는 항목. 사용자가 "확인함"을 누르면 이 기기의 scanOk에 남긴다 */
 function recvKeys(h){ return (h||[]).map(x=>normSN(x[3])).filter(Boolean); }
 const recvHit=(keys,q)=>/\d{4}/.test(q)&&keys.some(k=>k.includes(q));
@@ -731,9 +735,9 @@ let scanOk={};
 const scanKey=d=>[d.item,normSN(d.sn),d.chk.join(","),(d.h||[]).map(x=>(x[3]||"")+":"+((x[4]&&x[4].chk)||[]).join(",")).join(";")].join("|");
 function chkOf(d){ if(!d||scanOk[scanKey(d)]) return []; const s=new Set(d.chk||[]); (d.h||[]).forEach(x=>((x[4]&&x[4].chk)||[]).forEach(c=>s.add(c+(x[0]?" ("+x[0]+")":"")))); return [...s]; }
 function chkHtml(list,btn){ return list&&list.length?'<div class="info warn" style="margin-top:6px"><b>확인 필요</b> · '+esc(list.join(", "))+'<br>성적서 스캔본에서 읽은 값이라 틀릴 수 있습니다. 성적서·명판과 비교하세요.'+(btn?' <button type="button" class="linkbtn" data-chkok>확인함</button>':'')+'</div>':""; }
-function histHtml(h){ const recv=h.some(x=>x[3]), vals=h.some(x=>x[4]&&x[4].v&&x[4].v.length);
+function histHtml(h){ const recv=h.some(x=>x[3]), line=x=>[x[4]&&x[4].r?"측정범위 0~"+x[4].r:""].concat(((x[4]&&x[4].v)||[]).map(v=>v[0]+" "+v[1]+(v[2]==="부적합"?" (부적합)":""))).filter(Boolean).map(esc).join(" · ");
   return '<table class="it"><thead><tr><th>검사일</th><th>결과</th><th>유효기간</th>'+(recv?'<th>접수번호</th>':'')+'</tr></thead><tbody>'+h.slice().reverse().map(x=>'<tr><td>'+esc(x[0]||"-")+'</td><td>'+esc(x[1]||"-")+'</td><td>'+esc(x[2]||"-")+'</td>'+(recv?'<td>'+esc(x[3]||"-")+'</td>':'')+'</tr>'+
-    (vals&&x[4]&&x[4].v&&x[4].v.length?'<tr><td colspan="'+(recv?4:3)+'" style="color:var(--sub);font-size:12px">'+x[4].v.map(v=>esc(v[0]+" "+v[1]+(v[2]==="부적합"?" (부적합)":""))).join(" · ")+'</td></tr>':'')).join("")+'</tbody></table>'; }
+    (line(x)?'<tr><td colspan="'+(recv?4:3)+'" style="color:var(--sub);font-size:12px">'+line(x)+'</td></tr>':'')).join("")+'</tbody></table>'; }
 if(SEED.D) setDevices(SEED.D,SEED.meta);
 const APPR = SEED.A.map(a=>({cat:a[0],item:a[1],no:a[2],model:a[3],vendor:a[4],maker:a[5],country:a[6],date:a[7],status:a[8],note:a[9]}));
 const APPR_BY_KEY = {}; APPR.forEach(a=>{ APPR_BY_KEY[akey(a.no)]=a; });
@@ -790,7 +794,42 @@ const store=(function(){
 
 /* ---------- 상태 ---------- */
 let records=[], listFilter="all", dbFilter="all", mode="rec", editingId=null, form=null;
-const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null,chk:[]});
+const blankDev=()=>({no:"",appr:"",round:1,prevV:"",valid:"",validManual:false,devIdx:null,result:"적합",raw:null,chk:[],range:"",rangeManual:false});
+/* ---------- 측정범위 (0 ~ range) ----------
+   지난 검사에서 쓴 값을 자동으로 넣고, 지난 값이 없으면 검사자가 적는다. 기록의 dev.range와 Raw data의 raw.range는 늘 같은 값.
+   근거: 국립환경과학원 질의응답 자료집(2026.8) — 2026-07-01 이후에도 쓰던 범위 그대로면 그 범위로 검사, 범위를 바꾸거나 새로 설치하면 그 범위의 형식승인서(파생모델 포함) 필요 */
+const RANGE_FIX={"pH":"14","DO":"20","탁도":"10","잔류염소":"2"};  // 사실상 한 가지만 쓰는 항목
+const RANGE_USED={"SS":[30,50,90,100,200],"T-N":[20,28,30,50,60,100],"T-P":[1,2,6,10,20],"TOC":[20,25,30,40,100,150,225],"COD":[100,120,160,200]}; // 2026-07 이후 성적서에서 쓴 범위 (TOC·COD는 건수가 적어 2021년부터)
+const RANGE_RULE="2026-07-01";
+const rUnit=i=>i==="pH"?"":" "+CalcEngine.SPECS[i].unit, rText=(i,r)=>"0 ~ "+r+rUnit(i);
+const rOk=r=>CalcEngine.num(r)>0, rSame=(a,b)=>CalcEngine.num(a)===CalcEngine.num(b);
+// 같은 기기의 지난 측정범위, 오래된 순 [{date,r}] + 마지막 검사일
+function rangeHist(i,d,date){ const k=normSN(d.no), L=[], seen=new Set(); let last="";
+  const own=editingId&&(records.find(r=>r.id===editingId)||{}).recvNo, put=(dt,r,no)=>{ dt=dt||""; if(date&&dt>date||own&&no===own) return; if(dt>last) last=dt; if(!rOk(r)||seen.has(dt+"|"+CalcEngine.num(r))) return; seen.add(dt+"|"+CalcEngine.num(r)); L.push({date:dt,r:String(r)}); };
+  const D=k?DEVICES.filter(x=>x.item===i&&x.k===k):d.devIdx!=null&&DEVICES[d.devIdx]&&DEVICES[d.devIdx].item===i?[DEVICES[d.devIdx]]:[];
+  D.forEach(x=>x.h.forEach(h=>put(h[0],h[4]&&h[4].r,h[3])));
+  if(k) records.forEach(r=>{ const e=r.id!==editingId&&(r.dev||{})[i]; if(e&&normSN(e.no)===k) put(r.date,e.range||(rawHas(e.raw)?e.raw.range:""),r.recvNo); });
+  L.sort((a,b)=>a.date.localeCompare(b.date)); return {L,last}; }
+// 기기를 고르거나 번호를 적었을 때: 지난 측정범위를 넣음. 직접 적은 값은 건드리지 않음
+function autoRange(i,d,date){ if(d.rangeManual) return; const {L}=rangeHist(i,d,date); setRange(d,L.length?L[L.length-1].r:RANGE_FIX[i]||""); }
+function setRange(d,r){ d.range=r; if(d.raw) d.raw.range=r; }
+// Raw data의 측정범위가 사람이 적은 값인지. ra=1: 비었거나 추정한 값, 예전 버전 값은 기본값과 같으면 추정으로 봄
+const rangeAuto=(i,raw)=>!rOk(raw.range)||raw.ra===1||(raw.ra===undefined&&raw.range===String(CalcEngine.SPECS[i].range));
+// 계산 탭 값을 기록에 넣을 때 두 측정범위를 하나로: 계산 탭에서 직접 적은 값이 먼저, 아니면 기록의 값
+function joinRange(i,d){ if(!d.raw) return; if(rOk(d.range)&&rangeAuto(i,d.raw)){ d.raw.range=d.range; d.raw.ra=0; } else if(rOk(d.raw.range)&&!rSame(d.range,d.raw.range)){ d.range=d.raw.range; d.rangeManual=true; } }
+function rangeNote(i,d,date){ const {L,last}=rangeHist(i,d,date), p=L[L.length-1], day=x=>x.date||"날짜 모름", after=(date||ymd(new Date()))>=RANGE_RULE; let h="";
+  if(p){ const S=L.filter((x,n)=>!n||!rSame(x.r,L[n-1].r));
+    h=rSame(d.range,p.r)?'<div class="hint">지난 검사('+esc(day(p))+')에서 쓴 측정범위입니다.</div>'
+      :'<div class="info warn">지난 검사('+esc(day(p))+')는 <b>'+esc(rText(i,p.r))+'</b> 였습니다. <button type="button" class="linkbtn" data-rset="'+esc(p.r)+'">이 값으로</button>'+(rOk(d.range)&&after?'<br>2026-07-01부터 측정범위를 바꾸면 바뀐 범위의 형식승인서(파생모델 포함)가 있어야 합니다. 형식승인번호도 확인하세요.':'')+'</div>';
+    if(last>p.date&&!RANGE_FIX[i]) h+='<div class="info warn">가장 최근 검사('+esc(last)+')의 측정범위는 자료에 없어 그 전 값을 넣었습니다. 기기 설정값과 비교하세요.</div>';
+    if(S.length>1) h+='<div class="hint">바뀐 이력: '+S.map(x=>esc(x.r)+' ('+esc(day(x).slice(0,7))+')').join(" → ")+'</div>'; }
+  else if(RANGE_FIX[i]) h='<div class="hint">지난 값이 없어 '+esc(i)+'에 주로 쓰는 범위를 넣었습니다. 다르면 고치세요.</div>';
+  else { const fk=facKey(form&&form.fac), F=new Map(); if(fk) DEVICES.forEach(x=>{ if(x.item===i&&x.fk===fk) x.h.forEach(e=>{ if(e[4]&&e[4].r&&(!date||e[0]<=date)) F.set(e[4].r,Math.max(F.get(e[4].r)||0,+String(e[0]).replace(/-/g,"")||0)); }); });
+    const here=[...F].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]), used=(RANGE_USED[i]||[]).map(String).filter(x=>!here.includes(x)), chip=r=>'<button type="button" class="chip'+(rSame(r,d.range)?' on':'')+'" data-rset="'+esc(r)+'">'+esc(r)+'</button>';
+    h='<div class="'+(rOk(d.range)?'hint':'info warn')+'">지난 측정범위가 없는 기기입니다. '+(after?'이 기기의 형식승인서(파생모델 포함)에 적힌 측정범위를 적으세요.':'기기에 설정된 측정범위를 적으세요.')+'</div>'+
+      (here.length?'<div class="hint">이 사업장의 다른 '+esc(i)+' 기기</div><div class="chips rchips">'+here.map(chip).join("")+'</div>':'')+
+      (used.length?'<div class="hint">최근 검사에서 쓴 범위</div><div class="chips rchips">'+used.map(chip).join("")+'</div>':''); }
+  return h; }
 function blankForm(){ const s=siteById(curSite), p=calPlan(curSite); return {cat:null,items:[],dev:{},date:p?p.date:ymd(new Date()),fac:s&&s.id!==LEGACY_SITE?s.name:"",recvNo:p?p.recv:"",photos:[]}; }
 
 /* ---------- 검사장소 (현장별로 작성 중 기록 · Raw data 값 · 검사 기록을 따로 보관) ---------- */
@@ -986,10 +1025,10 @@ function openDevice(i){
     '<section class="card"><h2>검사 이력 (최근 '+d.h.length+'건)</h2>'+histHtml(d.h)+'</section>'+
     '<button class="btn dark" style="width:100%" id="devStart">이 기기로 새 정도검사 시작</button>';
   const ck=el.querySelector("[data-chkok]"); if(ck) ck.onclick=()=>confirmBox("성적서와 비교해 모두 맞는지 확인하셨나요? 이 기기의 확인 필요 표시를 지웁니다.",async()=>{ scanOk[scanKey(d)]=ymd(new Date()); await store.set("scanOk",scanOk); openDevice(i); renderDB(); });
-  $("#devStart").onclick=()=>{ const f=blankForm(); f.cat=d.cat; f.items=[d.item]; f.fac=d.fac; f.dev[d.item]=devFromDB(d); newForm(f); };
+  $("#devStart").onclick=()=>{ const f=blankForm(); f.cat=d.cat; f.items=[d.item]; f.fac=d.fac; f.dev[d.item]=devFromDB(d); autoRange(d.item,f.dev[d.item],f.date); newForm(f); };
   show("vDev","기기 정보");
 }
-function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.lastV||"",valid:"",validManual:false,devIdx:d.idx,chk:chkOf(d)}; }
+function devFromDB(d){ return {no:d.sn,appr:d.appr,round:nextRound(d),prevV:d.lastV||"",valid:"",validManual:false,devIdx:d.idx,chk:chkOf(d),range:"",rangeManual:false}; }
 
 /* ---------- 입력폼 ---------- */
 // 화면 셋: "main" 항목별 진행 상황, "info" 검사 정보·항목 고르기, "item" 항목 하나(curItem)
@@ -1000,7 +1039,7 @@ function openForm(rec,preset){
   leaveForm();
   editingId=rec?rec.id:null; calcOffer={}; calcAuto=new Set();
   form=preset||(rec?structuredClone({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos}):blankForm());
-  form.items.forEach(i=>{ form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); });
+  form.items.forEach(i=>{ const o=form.dev[i]||{}, d=form.dev[i]=Object.assign(blankDev(),o); if(o.range===undefined&&rawHas(d.raw)&&rOk(d.raw.range)){ d.range=String(d.raw.range); d.rangeManual=true; } });
   $("#fDate").value=form.date; $("#fDate").classList.remove("err"); $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
   $("#gpsStatus").textContent=""; photoCam=!DESK.matches;
   form.items.forEach(recompute); formBase=rec?formKey(buildRec()):""; formNew=rec||preset?"":formKey(form);
@@ -1029,7 +1068,7 @@ document.addEventListener("click",e=>{ if(e.target.closest("#vList,#setBtn")&&ph
 function rawState(i){ const d=form.dev[i], ev=rawHas(d.raw)?rawEval(i,d.raw):null, total=CalcEngine.SPECS[i].tests.length;
   return {done:ev?ev.done:0,total:ev?ev.total:total,verdict:ev?ev.verdict:""}; }
 function itemState(i){ const d=form.dev[i], raw=rawState(i), ph=photoProgress(i), dev=!!(d.no.trim()&&d.appr.trim()&&(d.result==="부적합"||d.valid)), left=[];
-  if(!dev) left.push("기기 정보"); if(ph.got<ph.need) left.push("사진 "+(ph.need-ph.got)+"장"); if(!raw.verdict) left.push("Raw data");
+  if(!dev) left.push("기기 정보"); if(!rOk(d.range)&&!raw.verdict) left.push("측정범위"); if(ph.got<ph.need) left.push("사진 "+(ph.need-ph.got)+"장"); if(!raw.verdict) left.push("Raw data");
   return {dev,raw,ph,left,fresh:!d.no&&!d.appr&&!raw.done&&!ph.got}; }
 function renderMain(){
   const el=$("#fpMain"), saved=editingId&&records.find(r=>r.id===editingId), site=saved?siteById(saved.siteId):siteById(curSite), loose=form.photos.filter(p=>!p.item||!form.items.includes(p.item));
@@ -1037,7 +1076,7 @@ function renderMain(){
   el.innerHTML='<section class="card"><div class="sumrow"><div><b>'+esc(form.date||"검사일자 없음")+(form.cat?' · '+CAT_LABEL[form.cat]:'')+'</b><div class="hint">'+esc([form.recvNo||"접수번호 없음",siteLabel(site)].join(" · "))+'</div></div><button class="edbtn" data-info>고치기</button></div></section>'+
     '<div id="fpItems">'+form.items.map(i=>{ const d=form.dev[i], s=itemState(i), bad=d.result==="부적합";
       return '<button class="card itrow" data-it="'+esc(i)+'"><div class="l1"><span class="badge '+form.cat+'">'+esc(i)+'</span><b>'+(s.fresh?"시작 전":s.left.length?esc(s.left.join(", "))+" 남음":esc(d.result))+'</b>'+(bad?'<span class="st b">부적합</span>':'')+'<i>›</i></div>'+
-        (d.no?'<div class="l2">'+esc(d.no)+(!bad&&d.valid?' · 유효기간 '+esc(d.valid)+'까지':'')+'</div>':'<div class="l2">기기번호 없음</div>')+
+        (d.no?'<div class="l2">'+esc(d.no)+(rOk(d.range)?' · 측정범위 '+esc(rText(i,d.range)):'')+(!bad&&d.valid?' · 유효기간 '+esc(d.valid)+'까지':'')+'</div>':'<div class="l2">기기번호 없음'+(rOk(d.range)?' · 측정범위 '+esc(rText(i,d.range)):'')+'</div>')+
         '<div class="sts"><span class="st'+(s.dev?' o">기기 ✓':(s.fresh?'':' w')+'">기기')+'</span><span class="st'+(s.raw.verdict?' o">Raw data ✓':(s.fresh?'':' w')+'">Raw data '+s.raw.done+'/'+s.raw.total)+'</span><span class="st'+(s.ph.got===s.ph.need?' o':s.fresh?'':' w')+'">사진 '+s.ph.got+'/'+s.ph.need+'</span></div></button>'; }).join("")+'</div>'+
     '<button class="btn ghost" style="width:100%;margin-bottom:12px" data-info>항목 추가·빼기</button>'+
     (loose.length?'<section class="card"><h2>분류 안 된 사진 ('+loose.length+')</h2><div class="thumbs">'+loose.map(p=>thumbHtml(p,true)).join("")+'</div></section>':'')+
@@ -1066,13 +1105,14 @@ function renderForm(){
     const drop=(L,fn)=>{ const h=L.filter(has); if(h.length) confirmBox(h.join(", ")+" 항목을 뺄까요? 넣은 기기 정보, Raw data, 사진도 기록에서 빠집니다.",()=>{ h.forEach(i=>{ delete form.dev[i]; form.photos=form.photos.filter(p=>p.item!==i); }); fn(); renderForm(); scheduleDraft(); }); else { fn(); renderForm(); } };
     chips.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ const i=c.dataset.i;
       if(form.items.includes(i)){ if(!photoBusy()) drop([i],()=>{ form.items=form.items.filter(x=>x!==i); }); return; }
-      form.items=ITEMS[form.cat].filter(x=>x===i||form.items.includes(x)); form.dev[i]=Object.assign(blankDev(),form.dev[i]||{});
+      form.items=ITEMS[form.cat].filter(x=>x===i||form.items.includes(x)); addItem(i);
       renderForm(); });
-    $("#allItems").onclick=()=>{ if(form.items.length===ITEMS[form.cat].length){ if(!photoBusy()) drop(form.items.slice(),()=>{ form.items=[]; }); return; } form.items=ITEMS[form.cat].slice(); form.items.forEach(i=>form.dev[i]=Object.assign(blankDev(),form.dev[i]||{})); renderForm(); };
+    $("#allItems").onclick=()=>{ if(form.items.length===ITEMS[form.cat].length){ if(!photoBusy()) drop(form.items.slice(),()=>{ form.items=[]; }); return; } form.items=ITEMS[form.cat].slice(); form.items.forEach(addItem); renderForm(); };
   }
   if(formPage==="main") renderMain(); else if(formPage==="item"){ renderItemCards(); renderPhotos(); }
   formCalc();
 }
+function addItem(i){ const nw=!form.dev[i], d=form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); if(nw) autoRange(i,d,form.date); }
 function syncResult(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); if(ev&&ev.verdict) d.result=ev.verdict; }
 function recompute(i){
   const d=form.dev[i]; syncResult(i); if(d.validManual&&d.result!=="부적합") return;
@@ -1122,7 +1162,8 @@ function renderItemCards(){
       '<label class="f"><span>종전 유효기간</span><input type="date" data-k="prevV" value="'+esc(d.prevV)+'"'+(+d.round===1?' disabled':'')+'></label></div>'+
       '<label class="f" style="margin-bottom:6px"><span>유효기간(만료일) '+(d.result==="적합"?'<b class="req">*</b>':'')+' 자동 산정, 직접 수정 가능</span><input type="date" data-k="valid" value="'+esc(d.valid)+'"'+(d.result==="부적합"?' disabled':'')+'></label>'+
       '<div data-calc>'+calcHtml(i)+'</div>'+
-      '<div class="hint">'+(two?esc(i)+': 주기 항상 2년':'주기: 1·2차 2년, 3차부터 1년')+'</div></div></section>'+resultBlock(i)+'</div>';
+      '<div class="hint">'+(two?esc(i)+': 주기 항상 2년':'주기: 1·2차 2년, 3차부터 1년')+'</div></div></section>'+
+      '<section class="card"><h2>측정범위</h2><label class="rngrow"><span>0 ~</span><input type="text" inputmode="decimal" data-k="range" aria-label="'+esc(i)+' 측정범위 상한" value="'+esc(d.range)+'" placeholder="직접 입력"><span>'+esc(CalcEngine.SPECS[i].unit)+'</span></label><div data-rnote>'+rangeNote(i,d,form.date)+'</div></section>'+resultBlock(i)+'</div>';
   wireCard(box.firstChild,i);
 }
 function refreshCalc(card,i){ recompute(i); const d=form.dev[i]; const vi=card.querySelector('[data-k=valid]'); if(vi) vi.value=d.valid; card.querySelector("[data-calc]").innerHTML=calcHtml(i); wireReset(card,i); }
@@ -1130,7 +1171,14 @@ function wireReset(card,i){ const b=card.querySelector("[data-reset]"); if(b) b.
 function wireCard(card,i){
   const d=form.dev[i];
   const no=card.querySelector('[data-k=no]'), sug=card.querySelector(".sug");
-  no.oninput=()=>{ d.no=no.value; d.devIdx=null; d.src=null; if((d.chk||[]).length){ d.chk=[]; const cb=card.querySelector("[data-chkbox]"); if(cb) cb.innerHTML=""; } no.classList.remove("err");
+  const rg=card.querySelector('[data-k=range]'), rn=card.querySelector("[data-rnote]");
+  const showRange=()=>{ if(rg.value!==d.range) rg.value=d.range; rn.innerHTML=rangeNote(i,d,form.date);
+    rn.querySelectorAll("[data-rset]").forEach(b=>b.onclick=e=>{ e.preventDefault(); typeRange(b.dataset.rset); showRange(); });
+    if(rawHas(d.raw)){ recompute(i); const t=document.createElement("div"); t.innerHTML=resultBlock(i); card.lastElementChild.replaceWith(t.firstChild); wireResult(card,i); refreshCalc(card,i); } };
+  const typeRange=v=>{ setRange(d,v.trim()); d.rangeManual=!!d.range; if(d.raw) d.raw.ra=0; scheduleDraft(); };
+  rg.oninput=()=>{ typeRange(rg.value); showRange(); };
+  showRange();
+  no.oninput=()=>{ d.no=no.value; d.devIdx=null; d.src=null; if(!d.rangeManual){ autoRange(i,d,form.date); } showRange(); if((d.chk||[]).length){ d.chk=[]; const cb=card.querySelector("[data-chkbox]"); if(cb) cb.innerHTML=""; } no.classList.remove("err");
     const q=no.value.trim(); if(q.length<2){ sug.classList.add("hidden"); return; }
     const qs=normSN(q), qf=q.replace(/\s/g,"").toLowerCase();
     const hits=DEVICES.filter(x=>x.item===i&&((qs&&x.k.includes(qs))||x.fk.includes(qf))).slice(0,8);
@@ -1138,7 +1186,7 @@ function wireCard(card,i){
     sug.innerHTML=hits.map(x=>'<button data-i="'+x.idx+'"><b>'+esc(x.sn)+'</b><small>'+esc(x.fac)+' · '+esc(x.model)+' · 유효 ~'+esc(x.lastV||"-")+'</small></button>').join("");
     sug.classList.remove("hidden");
     sug.querySelectorAll("button[data-i]").forEach(b=>{ b.onmousedown=ev=>ev.preventDefault(); b.onclick=ev=>{ ev.preventDefault();
-      const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); devOpen=false; if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
+      const x=DEVICES[+b.dataset.i]; Object.assign(d,devFromDB(x)); autoRange(i,d,form.date); devOpen=false; if(!form.fac){ form.fac=x.fac; $("#fFac").value=x.fac; }
       sug.classList.add("hidden"); renderItemCards(); toast(x.sn+" 기기 정보를 불러왔습니다."); }; });
   };
   no.onblur=()=>setTimeout(()=>sug.classList.add("hidden"),300);
@@ -1168,11 +1216,14 @@ function wireCard(card,i){
   wireReset(card,i);
   const ck=card.querySelector("[data-chkok]"); if(ck) ck.onclick=e=>{ e.preventDefault(); d.chk=[]; card.querySelector("[data-chkbox]").innerHTML=""; scheduleDraft(); };
   const dv=card.querySelector("[data-devopen]"); if(dv) dv.onclick=()=>{ devOpen=true; renderItemCards(); };
+  wireResult(card,i);
+}
+function wireResult(card,i){ const d=form.dev[i];
   card.querySelectorAll("[data-shots] .ph[data-pid]").forEach(p=>p.onclick=()=>viewPhoto(shotsOf(d.raw).find(x=>x.id===p.dataset.pid)));
   const rs=card.querySelector("[data-resseg]"); if(rs) rs.onclick=e=>{ e.preventDefault(); const b=e.target.closest("button"); if(!b||b.disabled) return; d.result=b.dataset.r; renderItemCards(); };
-  const calc=()=>openCalc(i,d.raw,raw=>{ d.raw=raw; },"form");
+  const calc=()=>openCalc(i,d.raw||Object.assign(blankRaw(i),{range:d.range,ra:0}),raw=>{ d.raw=raw; },"form");
   card.querySelector("[data-raw]").onclick=calc; const rp=card.querySelector("[data-rawphoto]"); if(rp) rp.onclick=()=>{ calc(); photoRead(); };
-  const pc=card.querySelector("[data-pullcalc]"); if(pc) pc.onclick=e=>{ e.preventDefault(); d.raw=JSON.parse(JSON.stringify(calcOffer[i])); delete calcOffer[i]; renderItemCards(); toast(i+" 계산 탭 값을 불러왔습니다."); };
+  const pc=card.querySelector("[data-pullcalc]"); if(pc) pc.onclick=e=>{ e.preventDefault(); d.raw=JSON.parse(JSON.stringify(calcOffer[i])); joinRange(i,d); delete calcOffer[i]; renderItemCards(); toast(i+" 계산 탭 값을 불러왔습니다."); };
 }
 // 형식승인번호 목록은 바깥을 누르면 닫는다
 document.addEventListener("click",e=>{ document.querySelectorAll("[data-apprsug]:not(.hidden)").forEach(p=>{ const l=p.previousElementSibling; if(!p.contains(e.target)&&!l.contains(e.target)) p.classList.add("hidden"); }); });
@@ -1196,9 +1247,10 @@ function facIndex(){
   records.forEach(r=>{ if(r.id===editingId) return; const f=fac(r.fac); if(!f) return;
     (r.items||[]).forEach(i=>{ const d=(r.dev||{})[i]||{}; if(!d.no&&!d.appr) return; const fail=d.result==="부적합"; const a=APPR_BY_KEY[akey(d.appr)]||{};
       add(f,{src:"app",item:i,cat:r.cat,sn:d.no||"",appr:d.appr||"",model:a.model||"",maker:a.maker||a.vendor||"",lastD:r.date||"",
-        lastV:fail?(d.prevV||""):(d.valid||""),round:fail?(+d.round||1):Math.min(3,(+d.round||1)+1),h:[[r.date||"",d.result||"적합",fail?"":(d.valid||""),r.recvNo||""]],devIdx:d.devIdx!=null?d.devIdx:null}); }); });
+        lastV:fail?(d.prevV||""):(d.valid||""),round:fail?(+d.round||1):Math.min(3,(+d.round||1)+1),h:[[r.date||"",d.result||"적합",fail?"":(d.valid||""),r.recvNo||""].concat(rOk(d.range)?[{r:String(d.range)}]:[])],devIdx:d.devIdx!=null?d.devIdx:null}); }); });
   return [...map.values()];
 }
+const rangeLine=e=>{ const x=(e.h||[]).filter(h=>h[4]&&h[4].r).sort((a,b)=>String(b[0]).localeCompare(String(a[0])))[0]; return x?"측정범위 "+rText(e.item,x[4].r)+(x[0]?" ("+x[0]+" 검사)":""):"측정범위 자료 없음"; };
 let facCache=null, facPickKey=null;
 function facSearch(){
   const inp=$("#fFac"), sug=$("#facSug"), q=facKey(inp.value);
@@ -1229,7 +1281,7 @@ function renderFacPick(){
     return '<label class="facdev"><input type="checkbox" data-n="'+n+'"'+(pre.has(e)?' checked':'')+'><div class="b"><b>'+esc(e.item)+'</b> · '+esc(e.sn||"기기번호 없음")+
       '<small>'+esc([e.model||(a&&a.model),e.maker||(a&&(a.maker||a.vendor))].filter(Boolean).join(" · ")||"모델 정보 없음")+'</small>'+
       '<small>형식승인 '+esc(e.appr||"-")+(a?' (승인 '+esc(a.date)+(a.status==="만료"?', 형식승인 만료':'')+')':'')+'</small>'+
-      '<small>최근 정도검사 '+esc(e.lastD||"-")+' · 유효기간 ~'+esc(e.lastV||"-")+' · 이번 '+nr+' 예상 · '+(e.src==="app"?"지난 기록":"실적 DB")+'</small>'+
+      '<small>'+esc(rangeLine(e))+'</small><small>최근 정도검사 '+esc(e.lastD||"-")+' · 유효기간 ~'+esc(e.lastV||"-")+' · 이번 '+nr+' 예상 · '+(e.src==="app"?"지난 기록":"실적 DB")+'</small>'+
       ((e.h||[]).length?'<details><summary>검사 이력 '+e.h.length+'건</summary>'+histHtml(e.h)+'</details>':'')+chkHtml(e.chk)+
       '</div></label>'; };
   box.innerHTML='<div class="facpick"><h3>'+esc(f.name)+' — 지난 검사 기기 '+devs.length+'대</h3><div class="hint">불러올 기기를 고르세요. 기록 하나에는 한 분야(수질/먹는물)와 항목마다 기기 한 대만 들어갑니다.</div>'+
@@ -1246,7 +1298,7 @@ function renderFacPick(){
     const apply=()=>{
       if(form.cat!==cat){ form.cat=cat; form.items=[]; form.dev={}; }
       pick.forEach(x=>{ const old=form.dev[x.item]||{};
-        form.dev[x.item]=Object.assign(blankDev(),{no:x.sn,appr:x.appr,round:x.round,prevV:x.round>1?(x.lastV||""):"",devIdx:x.devIdx,src:x.src,chk:(x.chk||[]).slice(),raw:old.raw||null,result:old.raw?old.result:"적합"});
+        form.dev[x.item]=Object.assign(blankDev(),{no:x.sn,appr:x.appr,round:x.round,prevV:x.round>1?(x.lastV||""):"",devIdx:x.devIdx,src:x.src,chk:(x.chk||[]).slice(),raw:old.raw||null,result:old.raw?old.result:"적합"}); autoRange(x.item,form.dev[x.item],form.date);
         if(!form.items.includes(x.item)) form.items.push(x.item); });
       form.items=ITEMS[cat].filter(i=>form.items.includes(i));
       facPickKey=null; renderFacPick(); renderForm(); scheduleDraft();
@@ -1394,7 +1446,7 @@ function parseTiff(v,t){ const le=v.getUint16(t)===0x4949, g16=o=>v.getUint16(o,
 /* ---------- 저장 ---------- */
 function buildRec(){ const old=editingId?records.find(r=>r.id===editingId):null, dev={};
   form.items.forEach(i=>{ const d=form.dev[i], raw=rawHas(d.raw)?d.raw:null; syncResult(i); const r=calcValidity(i,form.date,d.result,+d.round,d.prevV);
-    dev[i]={result:d.result,raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx}; });
+    dev[i]={result:d.result,raw,no:d.no.trim(),appr:d.appr.trim(),round:+d.round,prevV:d.prevV,valid:d.result==="부적합"?"":d.valid,validManual:d.validManual,why:d.validManual?"직접 입력":r.why,devIdx:d.devIdx,range:String(d.range||"").trim(),rangeManual:!!d.rangeManual}; });
   return {id:editingId||uid(),cat:form.cat,items:form.items.slice(),dev,date:form.date||(old?old.date:""),fac:form.fac.trim(),recvNo:(form.recvNo||"").trim(),photos:form.photos.filter(p=>!p.busy&&(!p.item||form.items.includes(p.item))),createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now(),siteId:(old&&old.siteId)||curSite}; }
 function putRec(rec){ const st=siteById(rec.siteId); if(st){ st.lastAt=Date.now(); saveSites(); }
   formBase=formKey(rec); rec=structuredClone(rec); records=records.filter(r=>r.id!==rec.id).concat([rec]); renderList(); return store.put(rec); }
@@ -1424,7 +1476,7 @@ $("#btnNew").onclick=()=>newForm();
 /* ---------- Raw data 계산기 ---------- */
 let calcCtx=null;
 const fmtN=x=>{ if(!Number.isFinite(x)) return "-"; const a=Math.abs(x); const d=a>=100?2:a>=1?4:6; return String(+x.toFixed(d)); };
-function blankRaw(i){ const s=CalcEngine.SPECS[i]; return {range:String(s.range),v:{},skip:{},cid:uid()}; }
+function blankRaw(i){ const s=CalcEngine.SPECS[i]; return {range:RANGE_FIX[i]||"",ra:1,v:{},skip:{},cid:uid()}; } // 측정범위는 기록·지난 검사에서 가져오거나 직접 입력
 function openCalc(item,raw,onDone,mode){
   calcCtx={item,raw:raw?JSON.parse(JSON.stringify(raw)):blankRaw(item),onDone,mode:mode||"standalone"};
   calcCtx.raw.v=calcCtx.raw.v||{}; calcCtx.raw.skip=calcCtx.raw.skip||{}; if(!calcCtx.raw.cid) calcCtx.raw.cid=uid();
@@ -1438,7 +1490,7 @@ function closeCalc(){
   calcCtx=null;
 }
 $("#btnCalcDone").onclick=closeCalc;
-$("#btnCalcReset").onclick=()=>confirmBox("입력한 값을 모두 지울까요?",()=>{ calcCtx.raw=blankRaw(calcCtx.item); renderCalc(); if(calcCtx.mode==="standalone") store.set("calc:"+calcCtx.item,null); });
+$("#btnCalcReset").onclick=()=>confirmBox("입력한 값을 모두 지울까요?",()=>{ const keep=calcCtx.raw.range; calcCtx.raw=blankRaw(calcCtx.item); if(calcCtx.mode==="form"){ calcCtx.raw.range=keep; calcCtx.raw.ra=0; } renderCalc(); if(calcCtx.mode==="standalone") store.set("calc:"+calcCtx.item,null); });
 
 /* ---------- Raw data 계산 탭·CSV 값 → 검사 기록에 반영 ---------- */
 // 계산 탭 값마다 고유 번호(cid)가 있고, 기록에 넣으면 cid도 같이 복사됨. 같은 cid를 가진 기록 = 이미 연결된 기록
@@ -1464,8 +1516,8 @@ const calcOf=(siteId,item)=>store.rawGet("s:"+siteId+":calc:"+item);
 const recLabel=r=>[r.recvNo,r.fac||"시설명 없음",r.date].filter(Boolean).join(" · ");
 // 지금 검사장소에서 이 항목을 넣을 수 있는 기록들 (작성 중 기록 포함)
 async function linkTargets(item){ const d=await store.get("draft"), df=d&&d.form, out=[];
-  if(df&&(df.items||[]).includes(item)&&!d.editingId) out.push({id:"draft",label:"작성 중인 기록 · "+recLabel(df),date:df.date,raw:((df.dev||{})[item]||{}).raw||null});
-  records.filter(r=>r.siteId===curSite&&r.items.includes(item)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(r=>out.push({id:r.id,label:recLabel(r),date:r.date,raw:(r.dev[item]||{}).raw||null}));
+  if(df&&(df.items||[]).includes(item)&&!d.editingId) out.push({id:"draft",label:"작성 중인 기록 · "+recLabel(df),date:df.date,raw:((df.dev||{})[item]||{}).raw||null,range:((df.dev||{})[item]||{}).range||""});
+  records.filter(r=>r.siteId===curSite&&r.items.includes(item)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(r=>out.push({id:r.id,label:recLabel(r),date:r.date,raw:(r.dev[item]||{}).raw||null,range:(r.dev[item]||{}).range||""}));
   return out; }
 // 자동 선택: 이미 연결된 기록 → 없으면 최근 31일 안의, 이 항목 값이 빈 기록이 딱 하나일 때만
 function linkPick(T,raw){ const l=T.find(t=>t.raw&&t.raw.cid&&t.raw.cid===raw.cid); if(l) return l.id;
@@ -1473,29 +1525,37 @@ function linkPick(T,raw){ const l=T.find(t=>t.raw&&t.raw.cid&&t.raw.cid===raw.ci
 async function renderLink(){ const c=calcCtx; if(!c||c.mode!=="standalone") return;
   const T=await linkTargets(c.item), el=$("#calcLink"); if(calcCtx!==c||!el) return;
   if(c.linkCid!==c.raw.cid||!T.some(t=>t.id===c.link)){ c.link=linkPick(T,c.raw); c.linkCid=c.raw.cid; }
+  linkRange(c,T);
   const st=siteLabel(siteById(curSite));
   el.innerHTML='<h2>반영할 검사 기록</h2>'+(T.length?
     '<select id="calcLinkSel" style="width:100%"><option value="">반영 안 함 (계산만)</option>'+T.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===c.link?' selected':'')+'>'+esc(t.label)+(rawHas(t.raw)?" (값 있음)":"")+'</option>').join("")+'</select>'+
     '<div class="hint"><b>완료</b>를 누르면 고른 기록의 '+esc(c.item)+' Raw data에 들어가고, 그 기록을 드라이브에 올릴 때 계산시트 엑셀에도 들어갑니다. 시설이 맞는지 확인하세요.</div>'
     :'<div class="hint" style="margin:0">'+esc(st)+'에 '+esc(c.item)+' 항목이 있는 검사 기록이 아직 없습니다. 값은 남아 있으니, 검사 기록을 만들 때 항목 카드에서 불러올 수 있습니다.</div>');
-  const sel=$("#calcLinkSel"); if(sel) sel.onchange=()=>{ c.link=sel.value; c.linkCid=c.raw.cid; }; }
+  const sel=$("#calcLinkSel"); if(sel) sel.onchange=()=>{ c.link=sel.value; c.linkCid=c.raw.cid; linkRange(c,T); }; }
+// 고른 검사 기록에 측정범위가 있으면 계산에도 그 값을 씀 (계산 화면에서 직접 적은 값은 그대로)
+function linkRange(c,T){ const t=T.find(x=>x.id===c.link), has=t&&rOk(t.range), rh=$("#rngHint");
+  if(has&&rangeAuto(c.item,c.raw)&&!rSame(c.raw.range,t.range)){ c.raw.range=t.range; c.raw.ra=1; const x=document.querySelector('#vCalc [data-p="range"]'); if(x) x.value=t.range; updateCalc(); }
+  c.recRange=has?t.range:""; if(rh) rangeHint(c); }
+function rangeHint(c){ const rh=$("#rngHint"); if(!rh) return; const r=c.recRange||"";
+  rh.innerHTML=!rOk(c.raw.range)?'<b>측정범위를 적어야 % 결과와 판정이 나옵니다.</b>'+(RANGE_USED[c.item]?' 최근 검사에서 쓴 범위: '+RANGE_USED[c.item].join(", "):''):r?(rSame(r,c.raw.range)?'고른 검사 기록의 측정범위와 같습니다.':'고른 검사 기록의 측정범위('+esc(rText(c.item,r))+')와 다릅니다. 반영하면 기록도 이 값으로 바뀝니다.'):''; }
 // 저장된 기록에 Raw data를 넣고 판정·유효기간도 다시 계산
 async function setRecRaw(id,item,raw){ const r=records.find(x=>x.id===id); if(!r||!r.items.includes(item)) return false;
   const copy=()=>JSON.parse(JSON.stringify(raw)), d=r.dev[item]=Object.assign(blankDev(),r.dev[item]||{});
-  d.raw=copy(); const ev=rawEval(item,d.raw); if(ev&&ev.verdict) d.result=ev.verdict;
+  d.raw=copy(); joinRange(item,d); const ev=rawEval(item,d.raw); if(ev&&ev.verdict) d.result=ev.verdict;
   if(d.result==="부적합"||!d.validManual||!d.valid){ const v=calcValidity(item,r.date,d.result,+d.round,d.prevV); d.valid=v.valid; d.why=v.why; if(d.result!=="부적합") d.validManual=false; }
   r.updatedAt=Date.now(); await store.put(r);
   // 같은 기록을 고치던 중이면 그쪽에도 넣어, 나중에 이어서 저장해도 값이 사라지지 않게 함
   const k="s:"+r.siteId+":draft", dr=await store.rawGet(k);
-  if(dr&&dr.form&&dr.editingId===id&&(dr.form.items||[]).includes(item)){ dr.form.dev[item]=Object.assign(blankDev(),dr.form.dev[item]||{},{raw:copy()}); dr.calc=null; await store.rawSet(k,dr); }
+  if(dr&&dr.form&&dr.editingId===id&&(dr.form.items||[]).includes(item)){ dr.form.dev[item]=Object.assign(blankDev(),dr.form.dev[item]||{},{raw:JSON.parse(JSON.stringify(d.raw)),range:d.range,rangeManual:d.rangeManual}); dr.calc=null; await store.rawSet(k,dr); }
   return true; }
 async function linkApply(c){ if(!rawHas(c.raw)) return;
   const T=await linkTargets(c.item); if(c.linkCid!==c.raw.cid) c.link=linkPick(T,c.raw);
   const t=T.find(x=>x.id===c.link); if(!t){ if(T.length) toast("검사 기록에는 넣지 않고 계산 탭에만 남겼습니다."); return; }
+  if(rOk(t.range)&&rangeAuto(c.item,c.raw)) c.raw.range=t.range;
   if(t.raw&&t.raw.cid===c.raw.cid&&rawSame(t.raw,c.raw)) return;
   const run=async()=>{
     if(t.id==="draft"){ const d=await store.get("draft"); if(!d||!d.form||!(d.form.items||[]).includes(c.item)) return;
-      d.form.dev[c.item]=Object.assign(blankDev(),d.form.dev[c.item]||{},{raw:JSON.parse(JSON.stringify(c.raw))}); d.calc=null; await store.set("draft",d); }
+      d.form.dev[c.item]=Object.assign(blankDev(),d.form.dev[c.item]||{},{raw:JSON.parse(JSON.stringify(c.raw))}); joinRange(c.item,d.form.dev[c.item]); d.calc=null; await store.set("draft",d); }
     else if(!await setRecRaw(t.id,c.item,c.raw)) return;
     renderList(); renderDraftBanner(); toast(c.item+" 값을 검사 기록에 넣었습니다: "+t.label); };
   if(rawLoses(t.raw,c.raw)) confirmBox("'"+t.label+"' 기록에 이미 다른 "+c.item+" Raw data가 있습니다. 지금 값으로 바꿀까요?",run); else await run(); }
@@ -1507,7 +1567,7 @@ async function formCalc(){ const f=form; if(!f) return; const offer={}, put=[];
     if(!c.cid){ c.cid=uid(); await store.rawSet("s:"+sid+":calc:"+i,c); }
     if(form!==f) return;
     if(!f.items.includes(i)||rawHas(f.dev[i].raw)||cidUsed(sid,i,c.cid)) continue;
-    if(!editingId&&c.at&&ymd(new Date(c.at))===f.date&&!calcAuto.has(c.cid)){ calcAuto.add(c.cid); f.dev[i].raw=JSON.parse(JSON.stringify(c)); put.push(i); }
+    if(!editingId&&c.at&&ymd(new Date(c.at))===f.date&&!calcAuto.has(c.cid)){ calcAuto.add(c.cid); f.dev[i].raw=JSON.parse(JSON.stringify(c)); joinRange(i,f.dev[i]); put.push(i); }
     else offer[i]=c; }
   if(form!==f) return; const ch=put.length||JSON.stringify(Object.keys(offer))!==JSON.stringify(Object.keys(calcOffer)); calcOffer=offer;
   if(ch){ renderItemCards(); scheduleDraft(); }
@@ -1522,7 +1582,7 @@ function renderCalc(){
     (crTest?'<div><label>직선성 주입농도 Cr ('+esc(s.unit)+')</label><input data-p="cr" inputmode="decimal" value="'+esc(raw.cr??"")+'" placeholder="" ></div>':'')+
     (eTest?'<div><label>사업장 배출허용기준 (mg/L)</label><input data-p="E" inputmode="decimal" value="'+esc(raw.E??"")+'" placeholder="선택"></div>':'')+
     (dTemp?dTemp.params.map(p=>'<div><label>'+esc(p.label)+'</label><input data-p="'+p.k+'" inputmode="decimal" value="'+esc(raw[p.k]??p.def)+'"></div>').join(""):'')+
-    '</div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
+    '</div><div class="hint" id="rngHint"></div>'+(crTest?'<div class="hint" id="crHint"></div>':'')+(s.crNote?'<div class="hint">'+esc(s.crNote)+'</div>':'')+'</section>';
   if(window.JDPhoto) h+='<section class="card" id="calcPhoto"><h2>기기 화면 사진으로 넣기</h2><button class="btn dark" style="width:100%" id="btnPhotoRead">사진으로 값 읽기</button><details class="help"><summary>도움말</summary>화면 사진에서 숫자를 읽어 칸에 넣습니다. 사진과 같은지 확인한 값만 들어갑니다. 판독은 이 기기 안에서만 하고, 값을 넣은 사진은 검사 기록에 함께 저장됩니다.</details></section>';
   if((raw.shots||[]).length) h+='<section class="card" id="calcShots"><h2>판독한 사진 ('+raw.shots.length+')</h2><div class="thumbs">'+raw.shots.map(p=>thumbHtml(p,true)).join("")+'</div><div class="hint">검사 폴더를 만들면 드라이브의 <b>07.신호기록계 파일/'+esc(dfItemDir(item))+'</b>에 들어갑니다.</div></section>';
   s.tests.forEach((t,ti)=>{ const v=raw.v[t.id]||{};
@@ -1535,7 +1595,7 @@ function renderCalc(){
   const el=$("#vCalc"); el.innerHTML=h;
   const pb=$("#btnPhotoRead"); if(pb) pb.onclick=photoRead;
   const xb=$("#btnXlsx"); if(xb) xb.onclick=()=>window.JDX.exportCalc(calcCtx.item,calcCtx.raw);
-  el.querySelectorAll("[data-p]").forEach(inp=>inp.oninput=()=>{ calcCtx.raw[inp.dataset.p]=inp.value; updateCalc();
+  el.querySelectorAll("[data-p]").forEach(inp=>inp.oninput=()=>{ calcCtx.raw[inp.dataset.p]=inp.value; if(inp.dataset.p==="range"){ calcCtx.raw.ra=0; const d=calcCtx.mode==="form"&&form&&form.dev[calcCtx.item]; if(d){ d.range=inp.value.trim(); d.rangeManual=!!d.range; } } updateCalc();
     if(inp.dataset.p==="E"&&!calcCtx.raw.basis){ const bs=document.querySelector("[data-basis]"); if(bs) bs.value=inp.value?"emis":"auto"; } });
   el.querySelectorAll(".tcard").forEach(card=>{ const tid=card.dataset.t;
     card.querySelectorAll("[data-f]").forEach(inp=>inp.oninput=()=>{ (calcCtx.raw.v[tid]=calcCtx.raw.v[tid]||{})[inp.dataset.f]=inp.value; updateCalc(); });
@@ -1564,7 +1624,7 @@ function updateCalc(){
   const sum=$("#cSum"); sum.className="vsum"+(ev.verdict==="적합"?" p":ev.verdict==="부적합"?" f":"");
   const fails=ev.res.filter(x=>x.r&&!x.r.pass).map(x=>x.t.name);
   sum.innerHTML='<div><div style="font-size:12px;opacity:.85">종합 판정</div><b>'+(ev.verdict||"입력 중")+'</b></div><div style="text-align:right;font-size:13px">'+ev.done+' / '+ev.total+' 시험 완료'+(fails.length?'<br>부적합: '+esc(fails.join(", ")):'')+'</div>';
-  const crH=$("#crHint"); if(crH) crH.textContent=(raw.cr===undefined||raw.cr==="")?"비워 두면 측정범위 × "+s.tests.find(t=>t.needsCr).crFactor+" = "+fmtN(ev.c.cr)+" 를 씁니다.":"";
+  const crH=$("#crHint"); if(crH) crH.textContent=(raw.cr===undefined||raw.cr==="")?"비워 두면 측정범위 × "+s.tests.find(t=>t.needsCr).crFactor+(Number.isFinite(ev.c.cr)?" = "+fmtN(ev.c.cr):"")+" 를 씁니다.":""; rangeHint(calcCtx);
   ev.res.forEach(x=>{ const card=document.querySelector('.tcard[data-t="'+x.t.id+'"]'); if(!card) return;
     const st=card.querySelector("[data-st]"), box=card.querySelector("[data-res]");
     if(x.skipped){ st.innerHTML='<span class="dday n">생략</span>'; box.className="rbox"; box.innerHTML='측정하지 않음'; return; }
@@ -2184,7 +2244,7 @@ let tt; function toast(t,ms){ const e=$("#toast"); e.textContent=t; e.classList.
   if("serviceWorker" in navigator && location.protocol==="https:" && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 // CSV·엑셀 변환 화면에서 쓰는 연결
-window.JD={store,blankRaw,openCalc,toast};
+window.JD={store,blankRaw,openCalc,toast,rangeFor:async(item,raw)=>{ const T=await linkTargets(item), t=T.find(t=>t.id===linkPick(T,raw)); return t&&rOk(t.range)?t.range:""; }};
 })();
 </script>
 <script>/*CSV-JS*/
@@ -2549,21 +2609,22 @@ async function buildRaw(F,k){
   const raw=blankRaw(item), ri=(F.rin&&F.rin[k])||{}, info=F.linfo&&F.linfo[k];
   if(saved){ ["cr20","cr30","basis"].forEach(p=>{ if(saved[p]!=null&&saved[p]!=="") raw[p]=saved[p]; }); }
   // 측정범위·주입농도: 변환 화면에서 넣은 값 → 없으면 스팬으로 추정한 값
-  const rg=+ri.range>0?+ri.range:(info&&info.range); if(rg) raw.range=String(rg);
+  const rg=+ri.range>0?+ri.range:(info&&info.range); if(rg) raw.range=String(rg); if(+ri.range>0) raw.ra=0;
+  const known=!(+ri.range>0)&&JD.rangeFor?await JD.rangeFor(item,raw):""; if(known) raw.range=known; // 검사 기록에 있는 측정범위가 추정값보다 먼저
   if(+ri.cr>0) raw.cr=String(ri.cr);
   let n=0, out=0;
   for(const [l,t] of Object.entries(L)){ if((F.sig||F.tabItem)&&l==="응답시간") continue; const f=labelToField(item,l,F.sig||F.tabItem); if(!f) continue; if(!sv.has(t)){ out++; continue; }
     (raw.v[f[0]]=raw.v[f[0]]||{})[f[1]]=String(sv.get(t)); n++; }
   const rs=F.resp&&F.resp[k]; if(+rs>0&&CalcEngine.SPECS[item].tests.some(t=>t.id==="resp")){ raw.v.resp={t:String(rs)}; n++; }
   raw.from={file:F.name,k,at:Date.now()}; raw.at=Date.now();
-  return {item,raw,n,out,rg,ri,info};
+  return {item,raw,n,out,rg,ri,info,known};
 }
 async function sendToCalc(F,k){
-  const b=await buildRaw(F,k); if(!b) return; const {item,raw,n,out,rg,ri,info}=b;
+  const b=await buildRaw(F,k); if(!b) return; const {item,raw,n,out,rg,ri,info,known}=b;
   if(!n){ toast("넘길 수 있는 검사항목 값이 없습니다."); return; }
   await store.set("calc:"+item,raw);
   openCalc(item,raw,null,"standalone");
-  const est=rg?'측정범위 <b>'+esc(String(rg))+'</b>'+(+ri.range>0?' (변환 화면에서 입력)':' (스팬 값으로 추정: 스팬 ≈ 측정범위의 90 %)')+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. ':'';
+  const est=known?'측정범위 <b>'+esc(known)+'</b> (검사 기록의 값)'+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. '+(rg&&Math.abs(rg/known-1)>0.15?'<b>스팬 값으로 추정하면 0 ~ '+esc(String(rg))+' 이라 다릅니다.</b> ':''):rg?'측정범위 <b>'+esc(String(rg))+'</b>'+(+ri.range>0?' (변환 화면에서 입력)':' (스팬 값으로 추정: 스팬 ≈ 측정범위의 90 %)')+(+ri.cr>0?', 직선성 주입농도 <b>'+esc(String(ri.cr))+'</b>':'')+'를 넣었습니다. ':'';
   const linNote=info&&info.sub?'직선성은 제로 직전 3회가 ±5 %를 벗어나 앞서 찍은 미들값 3회를 썼습니다. ':'';
   const v=document.getElementById("vCalc");
   v.insertAdjacentHTML("afterbegin",'<div class="note" style="margin-bottom:12px;border-color:#1f6feb">'+esc(F.name)+'에서 '+esc(item)+' 값 '+n+'개를 넣었습니다'+(out?' (구간 밖 '+out+'개 제외)':'')+'.<br>'+est+linNote+'<b>측정범위'+(item==="pH"?'':'와 직선성 주입농도')+'</b>가 이 기기와 맞는지 확인하세요.'+(raw.v.field?' 현장적용계수는 주시험법 값(A)을 직접 넣어야 합니다.':'')+(item==="TOC"?' 사업장 배출허용기준은 필요하면 직접 넣으세요.':'')+'</div>');
@@ -2689,10 +2750,10 @@ async function buildWorkbook(entries){
   let first=null;
   for(const {item,raw} of entries){
     const M=XL_MAP[item]; if(!M||M.tpl!==tpl) continue; const p=pathOf(M.sheet); let x=txt(p); if(first==null) first=M.sheet;
-    const spec=CalcEngine.SPECS[item], rng=xlNum(raw.range)||String(spec.range);
+    const spec=CalcEngine.SPECS[item], rng=xlNum(raw.range);
     for(const [k,ref] of Object.entries(M.params)){
       let v=k==="range"?rng:xlNum(raw[k]);
-      if(k==="cr"&&v==null){ const t=spec.tests.find(t=>t.needsCr); v=String(+(Number(rng)*(t?t.crFactor:0.45)).toPrecision(12)); }
+      if(k==="cr"&&v==null&&rng!=null){ const t=spec.tests.find(t=>t.needsCr); v=String(+(Number(rng)*(t?t.crFactor:0.45)).toPrecision(12)); }
       if((k==="cr20"||k==="cr30")&&v==null) v=k==="cr20"?"9.092":"7.559";
       x=xlSet(x,ref,v); }
     for(const [tid,fs] of Object.entries(M.cells)){ const vv=(raw.v&&raw.v[tid])||{}, skip=raw.skip&&raw.skip[tid];
