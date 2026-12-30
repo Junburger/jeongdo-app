@@ -1,4 +1,4 @@
-const V="0.26.0", CACHE="jeongdo-v"+V; // index.html의 verTag, 스크립트 주소의 ?v= 와 같은 번호
+const V="0.27.0", CACHE="jeongdo-v"+V; // index.html의 verTag, 스크립트 주소의 ?v= 와 같은 번호
 const OCR="jeongdo-ocr-1"; // 사진 판독 도구(ocr/, 약 30MB). 앱 버전이 바뀌어도 다시 받지 않게 따로 보관. ocr/ 파일을 바꾸면 photo-worker.js의 OCR_CACHE와 함께 번호를 올릴 것
 const PDF="jeongdo-pdf-1"; // PDF 읽는 도구(pdf/, 약 2MB). 처음 쓸 때 받아 둠. pdf/ 파일을 바꾸면 번호를 올릴 것
 const FILES=["./","index.html","photo-read.js?v="+V,"photo-worker.js","photo-table.js","excel-read.js?v="+V,"recorder-read.js?v="+V,"recorder-pdf.js?v="+V,"record-sheet.js?v="+V,"manifest.webmanifest","icon-192.png","icon-512.png"];
