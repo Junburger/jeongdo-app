@@ -370,7 +370,7 @@ table.it small{color:var(--sub);font-weight:400}
   <header>
     <button class="back hidden" id="backBtn" aria-label="뒤로">‹</button>
     <h1 id="title">정도검사 현장기록</h1>
-    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.27.0</span>
+    <span class="savst hidden" id="savSt">자동 저장됨</span><span class="tag" id="verTag">v0.27.1</span>
     <button class="back" id="setBtn" aria-label="설정" style="font-size:19px;padding:0 0 0 4px">⚙</button>
   </header>
 
@@ -695,11 +695,11 @@ return {SPECS,evaluate,fmt,num};
 
 </script>
 <!-- ?v= 는 앱 버전. 버전을 올릴 때 verTag, sw.js의 V와 함께 바꿀 것 (새 화면과 이전 스크립트가 섞이지 않게 함) -->
-<script src="photo-read.js?v=0.27.0"></script>
-<script src="excel-read.js?v=0.27.0"></script>
-<script src="recorder-read.js?v=0.27.0"></script>
-<script src="recorder-pdf.js?v=0.27.0"></script>
-<script src="record-sheet.js?v=0.27.0"></script>
+<script src="photo-read.js?v=0.27.1"></script>
+<script src="excel-read.js?v=0.27.1"></script>
+<script src="recorder-read.js?v=0.27.1"></script>
+<script src="recorder-pdf.js?v=0.27.1"></script>
+<script src="record-sheet.js?v=0.27.1"></script>
 <script>
 (function(){
 const ITEMS = { water:["COD","TOC","T-N","T-P","pH","DO","SS"], drink:["잔류염소","탁도"] };
@@ -725,8 +725,14 @@ function setDevices(D,meta){
   DEVICES=(D||[]).map(a=>({item:a[0],sn:a[1],appr:a[2],model:a[3],maker:a[4],fac:a[5],acq:a[6],first:a[7],lastV:a[8],lastD:a[9],rnd:a[10],h:a[11]||[],chk:a[12]||[],
     cat:(a[0]==="잔류염소"||a[0]==="탁도")?"drink":"water"}));
   DEVICES.forEach((d,i)=>{ d.idx=i; d.k=normSN(d.sn); d.fk=(d.fac||"").replace(/\s/g,"").toLowerCase(); d.ak=akey(d.appr); d.rk=recvKeys(d.h); });
-  SOURCE=meta||SOURCE;
+  SOURCE=meta||SOURCE; dbRange=DEVICES.some(d=>d.h.some(h=>h[4]&&h[4].r));
+  if(form&&!editingId) form.items.forEach(i=>{ if(form.dev[i]) fillRange(i,form.dev[i]); }); // 작성 중에 DB를 바꾼 경우
 }
+// 측정범위가 없는 예전 기기 DB(2026-12-30 이전에 만든 파일)인지
+let dbRange=false; const dbOld=()=>DEVICES.length>0&&!dbRange;
+const DB_OLD_MSG="측정범위가 없는 예전 기기 DB입니다. 새로 받은 파일로 다시 불러오세요.";
+// DB를 불러온 뒤 알림. 이름이 같은 예전 파일을 고르는 일이 잦아 만든 날짜를 함께 보임
+const dbToast=(from,tail)=>toast((dbOld()?"⚠ "+DB_OLD_MSG:from+"기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다.")+(SOURCE&&SOURCE.built?" (작성 "+SOURCE.built+")":"")+(tail||""),dbOld()?7000:3000);
 /* 검사 이력 한 건: [검사일, 결과, 유효기간, 접수번호, {chk:[확인 필요 항목], v:[[시험, 값, 판정]], r:"측정범위 상한"}] — 뒤의 두 칸은 없을 수 있음
    chk는 성적서 스캔에서 읽어 틀릴 수 있는 항목. 사용자가 "확인함"을 누르면 이 기기의 scanOk에 남긴다 */
 function recvKeys(h){ return (h||[]).map(x=>normSN(x[3])).filter(Boolean); }
@@ -822,6 +828,8 @@ function rangeHist(i,d,date){ const k=normSN(d.no), L=[], seen=new Set(); let la
   L.sort((a,b)=>a.date.localeCompare(b.date)); return {L,last}; }
 // 기기를 고르거나 번호를 적었을 때: 지난 측정범위를 넣음. 직접 적은 값은 건드리지 않음
 function autoRange(i,d,date){ if(d.rangeManual) return; const {L}=rangeHist(i,d,date); setRange(d,L.length?L[L.length-1].r:RANGE_FIX[i]||""); }
+// 비어 있을 때만 채움 (작성 중이던 기록을 다시 열 때, DB를 새로 불러왔을 때)
+function fillRange(i,d){ if(!rOk(d.range)) { d.rangeManual=false; autoRange(i,d,form.date); } }
 function setRange(d,r){ d.range=r; if(d.raw) d.raw.range=r; }
 // Raw data의 측정범위가 사람이 적은 값인지. ra=1: 비었거나 추정한 값, 예전 버전 값은 기본값과 같으면 추정으로 봄
 const rangeAuto=(i,raw)=>!rOk(raw.range)||raw.ra===1||(raw.ra===undefined&&raw.range===String(CalcEngine.SPECS[i].range));
@@ -839,7 +847,7 @@ function rangeNote(i,d,date){ const {L,last}=rangeHist(i,d,date), p=L[L.length-1
   else if(RANGE_FIX[i]) h='<div class="hint">지난 값이 없어 '+esc(i)+'에 주로 쓰는 범위를 넣었습니다. 다르면 고치세요.</div>';
   else { const fk=facKey(form&&form.fac), F=new Map(); if(fk) DEVICES.forEach(x=>{ if(x.item===i&&x.fk===fk) x.h.forEach(e=>{ if(e[4]&&e[4].r&&(!date||e[0]<=date)) F.set(e[4].r,Math.max(F.get(e[4].r)||0,+String(e[0]).replace(/-/g,"")||0)); }); });
     const here=[...F].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]), used=(RANGE_USED[i]||[]).map(String).filter(x=>!here.includes(x)), chip=r=>'<button type="button" class="chip'+(rSame(r,d.range)?' on':'')+'" data-rset="'+esc(r)+'">'+esc(r)+'</button>';
-    h='<div class="'+(rOk(d.range)?'hint':'info warn')+'">지난 측정범위가 없는 기기입니다. '+(after?'이 기기의 형식승인서(파생모델 포함)에 적힌 측정범위를 적으세요.':'기기에 설정된 측정범위를 적으세요.')+'</div>'+
+    h=dbOld()||!DEVICES.length?'<div class="info warn"><b>'+(DEVICES.length?esc(DB_OLD_MSG):'기기 DB를 아직 불러오지 않아 지난 측정범위를 찾을 수 없습니다.')+'</b> (⚙ → 기기 DB 파일 불러오기) 급하면 직접 적어도 됩니다.</div>':'<div class="'+(rOk(d.range)?'hint':'info warn')+'">지난 측정범위가 없는 기기입니다. '+(after?'이 기기의 형식승인서(파생모델 포함)에 적힌 측정범위를 적으세요.':'기기에 설정된 측정범위를 적으세요.')+'</div>'+
       (here.length?'<div class="hint">이 사업장의 다른 '+esc(i)+' 기기</div><div class="chips rchips">'+here.map(chip).join("")+'</div>':'')+
       (used.length?'<div class="hint">최근 검사에서 쓴 범위</div><div class="chips rchips">'+used.map(chip).join("")+'</div>':''); }
   return h; }
@@ -1052,7 +1060,7 @@ function openForm(rec,preset){
   leaveForm();
   editingId=rec?rec.id:null; calcOffer={}; calcAuto=new Set();
   form=preset||(rec?structuredClone({cat:rec.cat,items:rec.items,dev:rec.dev,date:rec.date,fac:rec.fac||"",recvNo:rec.recvNo||"",photos:rec.photos}):blankForm());
-  form.items.forEach(i=>{ const o=form.dev[i]||{}, d=form.dev[i]=Object.assign(blankDev(),o); if(o.range===undefined&&rawHas(d.raw)&&rOk(d.raw.range)){ d.range=String(d.raw.range); d.rangeManual=true; } });
+  form.items.forEach(i=>{ const o=form.dev[i]||{}, d=form.dev[i]=Object.assign(blankDev(),o); if(o.range===undefined&&rawHas(d.raw)&&rOk(d.raw.range)){ d.range=String(d.raw.range); d.rangeManual=true; } if(!rec) fillRange(i,d); });
   $("#fDate").value=form.date; $("#fDate").classList.remove("err"); $("#fFac").value=form.fac; $("#fRecv").value=form.recvNo||""; facPickKey=null; $("#facPick").innerHTML=""; $("#facSug").classList.add("hidden");
   $("#gpsStatus").textContent=""; photoCam=!DESK.matches;
   form.items.forEach(recompute); formBase=rec?formKey(buildRec()):""; formNew=rec||preset?"":formKey(form);
@@ -1125,7 +1133,7 @@ function renderForm(){
   if(formPage==="main") renderMain(); else if(formPage==="item"){ renderItemCards(); renderPhotos(); }
   formCalc();
 }
-function addItem(i){ const nw=!form.dev[i], d=form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); if(nw) autoRange(i,d,form.date); }
+function addItem(i){ const nw=!form.dev[i], d=form.dev[i]=Object.assign(blankDev(),form.dev[i]||{}); if(nw) autoRange(i,d,form.date); else fillRange(i,d); }
 function syncResult(i){ const d=form.dev[i]; const ev=rawEval(i,d.raw); if(ev&&ev.verdict) d.result=ev.verdict; }
 function recompute(i){
   const d=form.dev[i]; syncResult(i); if(d.validManual&&d.result!=="부적합") return;
@@ -1269,7 +1277,7 @@ function facSearch(){
   const inp=$("#fFac"), sug=$("#facSug"), q=facKey(inp.value);
   if(q.length<2){ sug.classList.add("hidden"); return; }
   facCache=facIndex();
-  const rq=normSN(q), all=facCache.filter(f=>f.k.includes(q)||[...f.devs.values()].some(e=>recvHit(recvKeys(e.h),rq))).sort((a,b)=>(a.k===q?-1:b.k===q?1:0)||b.last.localeCompare(a.last)), hits=all.slice(0,50);
+  const rq=normSN(q), st=natStation(inp.value), all=facCache.filter(f=>f.k.includes(q)||st&&natStation(f.name)===st||[...f.devs.values()].some(e=>recvHit(recvKeys(e.h),rq))).sort((a,b)=>(a.k===q?-1:b.k===q?1:0)||b.last.localeCompare(a.last)), hits=all.slice(0,50);
   if(!all.length){ sug.innerHTML='<div class="none">과거에 검사한 사업장이 아닙니다. 입력한 이름 그대로 둡니다.</div>'; sug.classList.remove("hidden"); return; }
   sug.innerHTML='<div class="fh"><span>과거 검사 사업장 <b style="color:var(--ink)">'+all.length+'곳</b>'+(all.length>hits.length?' (최근 '+hits.length+'곳 표시)':'')+(hits.length>3?' · 밀어서 더 보기':'')+'</span><button type="button" data-close>닫기 ✕</button></div><div class="fl">'+hits.map(f=>{ const items=[...new Set([...f.devs.values()].map(e=>e.item))];
     return '<button data-fk="'+esc(f.k)+'"><b>'+esc(f.name)+'</b><small>기기 '+f.devs.size+'대 ('+esc(items.join(", "))+') · 최근 검사 '+esc(f.last||"-")+' · '+(f.srcs.has("app")?(f.srcs.has("db")?"실적 DB · 지난 기록":"지난 기록"):"실적 DB")+'</small></button>'; }).join("")+'</div>';
@@ -1278,7 +1286,7 @@ function facSearch(){
   sug.querySelector("[data-close]").onclick=()=>sug.classList.add("hidden");
   sug.querySelectorAll("button[data-fk]").forEach(b=>b.onclick=ev=>{ ev.preventDefault();
     const f=facCache.find(x=>x.k===b.dataset.fk); if(!f) return;
-    form.fac=f.name; inp.value=f.name; sug.classList.add("hidden"); facPickKey=f.k; renderFacPick(); scheduleDraft(); });
+    form.fac=f.name; inp.value=f.name; facRanges(); sug.classList.add("hidden"); facPickKey=f.k; renderFacPick(); scheduleDraft(); });
 }
 function renderFacPick(){
   const box=$("#facPick"); const f=facPickKey&&(facCache||[]).find(x=>x.k===facPickKey);
@@ -1319,7 +1327,8 @@ function renderFacPick(){
     if(form.cat&&form.cat!==cat&&form.items.length) confirmBox("분야가 바뀌어 지금 선택한 항목과 기기 정보가 지워집니다. 불러올까요?",apply);
     else apply(); };
 }
-$("#fFac").oninput=e=>{ form.fac=e.target.value; facSearch(); if(!editingId) form.items.forEach(i=>autoRange(i,form.dev[i],form.date)); }; // 국가망 측정소면 그 측정범위로
+const facRanges=()=>{ form.items.forEach(i=>editingId?fillRange(i,form.dev[i]):autoRange(i,form.dev[i],form.date)); };
+$("#fFac").oninput=e=>{ form.fac=e.target.value; facSearch(); facRanges(); }; // 국가망 측정소면 그 측정범위로
 $("#fRecv").oninput=e=>{ form.recvNo=e.target.value; scheduleDraft(); };
 $("#fFac").onfocus=facSearch;
 
@@ -1548,6 +1557,8 @@ async function renderLink(){ const c=calcCtx; if(!c||c.mode!=="standalone") retu
 // 고른 검사 기록에 측정범위가 있으면 계산에도 그 값을 씀 (계산 화면에서 직접 적은 값은 그대로)
 function linkRange(c,T){ const t=T.find(x=>x.id===c.link), has=t&&rOk(t.range), rh=$("#rngHint");
   if(has&&rangeAuto(c.item,c.raw)&&!rSame(c.raw.range,t.range)){ c.raw.range=t.range; c.raw.ra=1; const x=document.querySelector('#vCalc [data-p="range"]'); if(x) x.value=t.range; updateCalc(); }
+  const nt=!has&&natRange(c.item,(siteById(curSite)||{}).name); // 기록이 없어도 검사장소가 국가망 측정소면 그 측정범위로
+  if(nt&&!rOk(c.raw.range)){ c.raw.range=nt.r; c.raw.ra=1; const x=document.querySelector('#vCalc [data-p="range"]'); if(x) x.value=nt.r; updateCalc(); }
   c.recRange=has?t.range:""; if(rh) rangeHint(c); }
 function rangeHint(c){ const rh=$("#rngHint"); if(!rh) return; const r=c.recRange||"";
   rh.innerHTML=!rOk(c.raw.range)?'<b>측정범위를 적어야 % 결과와 판정이 나옵니다.</b>'+(RANGE_USED[c.item]?' 최근 검사에서 쓴 범위: '+RANGE_USED[c.item].join(", "):''):r?(rSame(r,c.raw.range)?'고른 검사 기록의 측정범위와 같습니다.':'고른 검사 기록의 측정범위('+esc(rText(c.item,r))+')와 다릅니다. 반영하면 기록도 이 값으로 바뀝니다.'):''; }
@@ -1691,7 +1702,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 /* ---------- 설정 · 백업 ---------- */
 function renderSet(){
-  $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):''):'아직 불러오지 않았습니다.';
+  $("#setDbInfo").innerHTML=DEVICES.length?'불러온 기기 <b>'+DEVICES.length.toLocaleString()+'대</b> · '+esc((SOURCE&&SOURCE.period)||"")+(SOURCE&&SOURCE.built?' · 작성 '+esc(SOURCE.built):'')+(dbOld()?'<div class="info warn">'+esc(DB_OLD_MSG)+'</div>':'<br>측정범위 있음'+(SOURCE&&SOURCE.natl?', 국가망 측정범위 표 있음':'')):'아직 불러오지 않았습니다.';
   $("#setRecInfo").textContent='검사장소 '+sites.length+'곳, 검사 기록 '+records.length+'건, 사진 '+records.reduce((s,r)=>s+r.photos.length,0)+'장';
   renderGd(); renderKm(); renderInstall();
   $("#setAppInfo").innerHTML='형식승인 현황 '+APPR.length+'건 내장 (2026.9) · Raw data 계산: 국립환경과학원 고시 제2026-30호 양식 기준<br>'+(navigator.onLine?'온라인':'오프라인')+(navigator.serviceWorker&&navigator.serviceWorker.controller?' · 오프라인 사용 준비됨':'');
@@ -1723,7 +1734,7 @@ window.addEventListener("appinstalled",()=>{ installEvt=null; renderInstall(); t
 $("#btnInstall").onclick=async()=>{ if(!installEvt) return; const e=installEvt; installEvt=null; try{ e.prompt(); await e.userChoice; }catch(err){} renderInstall(); };
 $("#btnDbLoad").onclick=()=>$("#inDb").click();
 $("#inDb").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
-  try{ const j=JSON.parse(await f.text()); if(!Array.isArray(j.D)) throw 0; setDevices(j.D,j.meta); await store.set("devices",j); await store.set("dbSrc",{from:"파일 ("+f.name+")",modified:"",at:ymd(new Date())}); renderSet(); renderDB(); toast("기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."); }
+  try{ const j=JSON.parse(await f.text()); if(!Array.isArray(j.D)) throw 0; setDevices(j.D,j.meta); await store.set("devices",j); await store.set("dbSrc",{from:"파일 ("+f.name+")",modified:"",at:ymd(new Date())}); renderSet(); renderDB(); dbToast(""); }
   catch(err){ toast("기기 DB 파일 형식이 아닙니다."); } e.target.value=""; };
 /* ---------- 구글 드라이브 DB ---------- */
 const GD_BLOCKED=/claude|claudeusercontent/.test(location.host)||location.protocol!=="https:"&&location.hostname!=="localhost";
@@ -1824,7 +1835,7 @@ $("#btnGd").onclick=()=>{
     setDevices(j.D,j.meta); await store.set("devices",j);
     const mod=f.modifiedTime?new Date(f.modifiedTime):null;
     await store.set("dbSrc",{from:"구글 드라이브 ("+f.name+")",modified:mod?ymd(mod)+" "+pad(mod.getHours())+":"+pad(mod.getMinutes()):"",at:ymd(new Date())});
-    gdErr=""; renderSet(); renderDB(); toast("구글 드라이브에서 기기 "+DEVICES.length.toLocaleString()+"대를 불러왔습니다."+(L.files.length>1?" (같은 이름 파일 중 최신본)":""));
+    gdErr=""; renderSet(); renderDB(); dbToast("구글 드라이브에서 ",L.files.length>1?" (같은 이름 파일 중 최신본)":"");
   }catch(err){ gdErr=gdErrText(String(err&&err.message||err)); renderGd(); toast(gdErr.split(" (")[0]); }
   finally{ b.disabled=GD_BLOCKED; b.textContent="드라이브에서 최신 기기 DB 불러오기"; renderConn(); } })();
 };
